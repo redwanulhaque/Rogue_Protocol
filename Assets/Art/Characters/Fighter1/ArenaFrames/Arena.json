@@ -1,0 +1,13 @@
+{
+  "pivot": [
+    0.4323,
+    0.0385
+  ],
+  "pixelsPerUnit": 139.86,
+  "idleFps": 12,
+  "runFps": 24,
+  "crouchFps": 24,
+  "attackFps": 36,
+  "specialFps": 30,
+  "blockFps": 30
+}

@@ -1,0 +1,4292 @@
+fileFormatVersion: 2
+guid: 1b25284a4ea3b3549b4121752ec3eb33
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 717468192989943372
+    second: RainFar_0
+  - first:
+      213: 1446209868045913661
+    second: RainFar_1
+  - first:
+      213: -4721661402157176916
+    second: RainFar_2
+  - first:
+      213: -4275367845487776135
+    second: RainFar_3
+  - first:
+      213: 621486668868866873
+    second: RainFar_4
+  - first:
+      213: -4947511164655118672
+    second: RainFar_5
+  - first:
+      213: 7477056601587186955
+    second: RainFar_6
+  - first:
+      213: 1675198565342333870
+    second: RainFar_7
+  - first:
+      213: -692711149094127879
+    second: RainFar_8
+  - first:
+      213: 742201782498463013
+    second: RainFar_9
+  - first:
+      213: -1862858530733360772
+    second: RainFar_10
+  - first:
+      213: -940035864330735466
+    second: RainFar_11
+  - first:
+      213: -8806097636921011126
+    second: RainFar_12
+  - first:
+      213: 3366933225720779934
+    second: RainFar_13
+  - first:
+      213: -5030670477512439058
+    second: RainFar_14
+  - first:
+      213: 4714586912620520836
+    second: RainFar_15
+  - first:
+      213: -5396041777136118936
+    second: RainFar_16
+  - first:
+      213: 3176787276483342141
+    second: RainFar_17
+  - first:
+      213: -368701180196434571
+    second: RainFar_18
+  - first:
+      213: 201980702462518423
+    second: RainFar_19
+  - first:
+      213: 5372953618673361079
+    second: RainFar_20
+  - first:
+      213: 2859535994931452671
+    second: RainFar_21
+  - first:
+      213: 3529365448863490916
+    second: RainFar_22
+  - first:
+      213: -5728709478134820670
+    second: RainFar_23
+  - first:
+      213: 3470298653137814609
+    second: RainFar_24
+  - first:
+      213: 2497316258923948665
+    second: RainFar_25
+  - first:
+      213: -1563682388626008750
+    second: RainFar_26
+  - first:
+      213: 1594682983226527541
+    second: RainFar_27
+  - first:
+      213: 226907028024033334
+    second: RainFar_28
+  - first:
+      213: 568943335074066827
+    second: RainFar_29
+  - first:
+      213: 3536466843206420701
+    second: RainFar_30
+  - first:
+      213: 7646711768450091370
+    second: RainFar_31
+  - first:
+      213: -6586552121321772542
+    second: RainFar_32
+  - first:
+      213: 1045646838337350076
+    second: RainFar_33
+  - first:
+      213: 1425607589345610869
+    second: RainFar_34
+  - first:
+      213: -1488181286703995553
+    second: RainFar_35
+  - first:
+      213: -4401970079256505808
+    second: RainFar_36
+  - first:
+      213: -7212601168136178994
+    second: RainFar_37
+  - first:
+      213: 2498495610848328963
+    second: RainFar_38
+  - first:
+      213: -1938383820118155422
+    second: RainFar_39
+  - first:
+      213: -7831405010332827506
+    second: RainFar_40
+  - first:
+      213: 100732301072433387
+    second: RainFar_41
+  - first:
+      213: 6534222248921500458
+    second: RainFar_42
+  - first:
+      213: -176597746526490101
+    second: RainFar_43
+  - first:
+      213: 5701359292566091522
+    second: RainFar_44
+  - first:
+      213: -3357690662859973113
+    second: RainFar_45
+  - first:
+      213: -6712552113972657389
+    second: RainFar_46
+  - first:
+      213: -6445761490212166578
+    second: RainFar_47
+  - first:
+      213: -5082471026011750233
+    second: RainFar_48
+  - first:
+      213: -3282326002985216509
+    second: RainFar_49
+  - first:
+      213: 2084481446931613747
+    second: RainFar_50
+  - first:
+      213: -3160971838283768777
+    second: RainFar_51
+  - first:
+      213: -1422783005219038796
+    second: RainFar_52
+  - first:
+      213: 1438026816765661453
+    second: RainFar_53
+  - first:
+      213: 4948154064165085069
+    second: RainFar_54
+  - first:
+      213: 3009314959199297556
+    second: RainFar_55
+  - first:
+      213: -6125749235386220891
+    second: RainFar_56
+  - first:
+      213: -3624703263197051777
+    second: RainFar_57
+  - first:
+      213: 3017375880781811535
+    second: RainFar_58
+  - first:
+      213: -8839253187785984179
+    second: RainFar_59
+  - first:
+      213: 7067413207338520440
+    second: RainFar_60
+  - first:
+      213: 6801778560374936893
+    second: RainFar_61
+  - first:
+      213: -5542831478306502612
+    second: RainFar_62
+  - first:
+      213: 2746536057866552116
+    second: RainFar_63
+  - first:
+      213: -674648267893307097
+    second: RainFar_64
+  - first:
+      213: -940020966892706212
+    second: RainFar_65
+  - first:
+      213: 4785841352964383344
+    second: RainFar_66
+  - first:
+      213: -8355978659485976897
+    second: RainFar_67
+  - first:
+      213: 3263835402732504561
+    second: RainFar_68
+  - first:
+      213: 3317275031136181623
+    second: RainFar_69
+  - first:
+      213: -5914578192100277766
+    second: RainFar_70
+  - first:
+      213: 3365121105037196217
+    second: RainFar_71
+  - first:
+      213: 4842192994561585525
+    second: RainFar_72
+  - first:
+      213: -5642769787237295454
+    second: RainFar_73
+  - first:
+      213: -4935991381368586330
+    second: RainFar_74
+  - first:
+      213: 2689493586282053698
+    second: RainFar_75
+  - first:
+      213: -5351923973217124182
+    second: RainFar_76
+  - first:
+      213: 4407571905080673340
+    second: RainFar_77
+  - first:
+      213: 8619646692052319515
+    second: RainFar_78
+  - first:
+      213: 43366726617032683
+    second: RainFar_79
+  - first:
+      213: 8919232260329934858
+    second: RainFar_80
+  - first:
+      213: -2345234006618576532
+    second: RainFar_81
+  - first:
+      213: -8441264747909466093
+    second: RainFar_82
+  - first:
+      213: -4490689529706113504
+    second: RainFar_83
+  - first:
+      213: 6872065978370429915
+    second: RainFar_84
+  - first:
+      213: -6441345578798432068
+    second: RainFar_85
+  - first:
+      213: 3931958777397778972
+    second: RainFar_86
+  - first:
+      213: 4301694608621415193
+    second: RainFar_87
+  - first:
+      213: 6700962195038010797
+    second: RainFar_88
+  - first:
+      213: 8374152214925594480
+    second: RainFar_89
+  - first:
+      213: -5576101782145604548
+    second: RainFar_90
+  - first:
+      213: 8395166844014740378
+    second: RainFar_91
+  - first:
+      213: 1140559818767886904
+    second: RainFar_92
+  - first:
+      213: 7380270970252327692
+    second: RainFar_93
+  - first:
+      213: 3382289721383792524
+    second: RainFar_94
+  - first:
+      213: -2267414450980188294
+    second: RainFar_95
+  - first:
+      213: -5904934173158278933
+    second: RainFar_96
+  - first:
+      213: 3435550070332105085
+    second: RainFar_97
+  - first:
+      213: 802558460778271209
+    second: RainFar_98
+  - first:
+      213: 4176211431736853050
+    second: RainFar_99
+  - first:
+      213: 4681103510455345604
+    second: RainFar_100
+  - first:
+      213: 3587111884617203988
+    second: RainFar_101
+  - first:
+      213: 6332517934735625419
+    second: RainFar_102
+  - first:
+      213: -9133162289521529628
+    second: RainFar_103
+  - first:
+      213: 5515367593374680354
+    second: RainFar_104
+  - first:
+      213: 2116391098058613820
+    second: RainFar_105
+  - first:
+      213: -3832508271145668126
+    second: RainFar_106
+  - first:
+      213: -1490827608867437933
+    second: RainFar_107
+  - first:
+      213: 2523348598186557172
+    second: RainFar_108
+  - first:
+      213: 6311629951581730470
+    second: RainFar_109
+  - first:
+      213: -7210053635835734639
+    second: RainFar_110
+  - first:
+      213: -2097419325001767329
+    second: RainFar_111
+  - first:
+      213: 7115931695640034801
+    second: RainFar_112
+  - first:
+      213: -8307456249943484365
+    second: RainFar_113
+  - first:
+      213: 8220091219104370419
+    second: RainFar_114
+  - first:
+      213: 8096879086573874963
+    second: RainFar_115
+  - first:
+      213: -3079410752509342637
+    second: RainFar_116
+  - first:
+      213: 6763964077777247014
+    second: RainFar_117
+  - first:
+      213: 327624606497957036
+    second: RainFar_118
+  - first:
+      213: 312979087761343306
+    second: RainFar_119
+  - first:
+      213: 6275441131376616415
+    second: RainFar_120
+  - first:
+      213: -3295779483702552299
+    second: RainFar_121
+  - first:
+      213: 1728295323501730986
+    second: RainFar_122
+  - first:
+      213: -897427242021500169
+    second: RainFar_123
+  - first:
+      213: -1003361792225804045
+    second: RainFar_124
+  - first:
+      213: -7777779490637653855
+    second: RainFar_125
+  - first:
+      213: 1985797613811079524
+    second: RainFar_126
+  - first:
+      213: 6542519373795737213
+    second: RainFar_127
+  - first:
+      213: -4166931701340715718
+    second: RainFar_128
+  - first:
+      213: -2822092257732045818
+    second: RainFar_129
+  - first:
+      213: 6250874490027712557
+    second: RainFar_130
+  - first:
+      213: 5620852408202693131
+    second: RainFar_131
+  - first:
+      213: 8765437606182635012
+    second: RainFar_132
+  - first:
+      213: -5747231152572415922
+    second: RainFar_133
+  - first:
+      213: 1095481226255645770
+    second: RainFar_134
+  - first:
+      213: -2393071637832665859
+    second: RainFar_135
+  - first:
+      213: 6551952142520921935
+    second: RainFar_136
+  - first:
+      213: -1695746608663923097
+    second: RainFar_137
+  - first:
+      213: -4542262239674458493
+    second: RainFar_138
+  - first:
+      213: -3647460444258550983
+    second: RainFar_139
+  - first:
+      213: 3392017261886552901
+    second: RainFar_140
+  - first:
+      213: 3771224234173217964
+    second: RainFar_141
+  - first:
+      213: 7021710234730664824
+    second: RainFar_142
+  - first:
+      213: 6040405114136849743
+    second: RainFar_143
+  - first:
+      213: -1859336243772730470
+    second: RainFar_144
+  - first:
+      213: -5724778298470861426
+    second: RainFar_145
+  - first:
+      213: -8778496257493480303
+    second: RainFar_146
+  - first:
+      213: 54814194364747784
+    second: RainFar_147
+  - first:
+      213: 6388286809217630960
+    second: RainFar_148
+  - first:
+      213: 7487233210275347847
+    second: RainFar_149
+  - first:
+      213: -6053569217015977877
+    second: RainFar_150
+  - first:
+      213: 5084548029790158493
+    second: RainFar_151
+  - first:
+      213: 191885127070323469
+    second: RainFar_152
+  - first:
+      213: 1376073400491464807
+    second: RainFar_153
+  - first:
+      213: 1842946679346280749
+    second: RainFar_154
+  - first:
+      213: 8914033048529029984
+    second: RainFar_155
+  - first:
+      213: 8042653610461112190
+    second: RainFar_156
+  - first:
+      213: -3149755068570281793
+    second: RainFar_157
+  - first:
+      213: -3140398886044071597
+    second: RainFar_158
+  - first:
+      213: -106075065844108620
+    second: RainFar_159
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 0
+    wrapV: 0
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: RainFar_0
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 446
+        width: 16
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c469ecc2585f4f900800000000000000
+      internalID: 717468192989943372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_1
+      rect:
+        serializedVersion: 2
+        x: 83
+        y: 474
+        width: 47
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3e8a8f6638f11410800000000000000
+      internalID: 1446209868045913661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_2
+      rect:
+        serializedVersion: 2
+        x: 186
+        y: 490
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca7afbe98f9497eb0800000000000000
+      internalID: -4721661402157176916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_3
+      rect:
+        serializedVersion: 2
+        x: 246
+        y: 478
+        width: 24
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97ee29da897daa4c0800000000000000
+      internalID: -4275367845487776135
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_4
+      rect:
+        serializedVersion: 2
+        x: 274
+        y: 463
+        width: 28
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 933d19225d6ff9800800000000000000
+      internalID: 621486668868866873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_5
+      rect:
+        serializedVersion: 2
+        x: 326
+        y: 484
+        width: 7
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b6d37c0fc8e65bb0800000000000000
+      internalID: -4947511164655118672
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_6
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 479
+        width: 8
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0df71f2d57d3c760800000000000000
+      internalID: 7477056601587186955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_7
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 491
+        width: 53
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eab497738308f3710800000000000000
+      internalID: 1675198565342333870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_8
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 455
+        width: 22
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f6ba4a41eef266f0800000000000000
+      internalID: -692711149094127879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_9
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 400
+        width: 19
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52d8b7db694dc4a00800000000000000
+      internalID: 742201782498463013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_10
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 453
+        width: 6
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c79f4d0490cc526e0800000000000000
+      internalID: -1862858530733360772
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_11
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 450
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6907076ac5254f2f0800000000000000
+      internalID: -940035864330735466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_12
+      rect:
+        serializedVersion: 2
+        x: 171
+        y: 445
+        width: 6
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a449aed1bd47ac580800000000000000
+      internalID: -8806097636921011126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_13
+      rect:
+        serializedVersion: 2
+        x: 227
+        y: 413
+        width: 17
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e941c851eefb9be20800000000000000
+      internalID: 3366933225720779934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_14
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 459
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eea83d5bad77f2ab0800000000000000
+      internalID: -5030670477512439058
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_15
+      rect:
+        serializedVersion: 2
+        x: 311
+        y: 415
+        width: 16
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 485a37d61d39d6140800000000000000
+      internalID: 4714586912620520836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_16
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 447
+        width: 7
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86352a8d7986d15b0800000000000000
+      internalID: -5396041777136118936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_17
+      rect:
+        serializedVersion: 2
+        x: 333
+        y: 448
+        width: 6
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3f25c55237361c20800000000000000
+      internalID: 3176787276483342141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_18
+      rect:
+        serializedVersion: 2
+        x: 363
+        y: 457
+        width: 7
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57dcf16ea3c12eaf0800000000000000
+      internalID: -368701180196434571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_19
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 430
+        width: 6
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79423c5f0649dc200800000000000000
+      internalID: 201980702462518423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_20
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 407
+        width: 7
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b0ecab59d0909a40800000000000000
+      internalID: 5372953618673361079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_21
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 401
+        width: 28
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffa155046dc1fa720800000000000000
+      internalID: 2859535994931452671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_22
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 420
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 463ab062d23daf030800000000000000
+      internalID: 3529365448863490916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_23
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 406
+        width: 6
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c05c56e4198f70b0800000000000000
+      internalID: -5728709478134820670
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_24
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 417
+        width: 7
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 154cbc41d3af82030800000000000000
+      internalID: 3470298653137814609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_25
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 390
+        width: 19
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97a28f8f7ef38a220800000000000000
+      internalID: 2497316258923948665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_26
+      rect:
+        serializedVersion: 2
+        x: 413
+        y: 413
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 255996cf62fac4ae0800000000000000
+      internalID: -1563682388626008750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_27
+      rect:
+        serializedVersion: 2
+        x: 417
+        y: 399
+        width: 7
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53fc39869b3712610800000000000000
+      internalID: 1594682983226527541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_28
+      rect:
+        serializedVersion: 2
+        x: 425
+        y: 424
+        width: 6
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63089626db2262300800000000000000
+      internalID: 226907028024033334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_29
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 422
+        width: 6
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b817a68e2fa45e700800000000000000
+      internalID: 568943335074066827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_30
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 410
+        width: 9
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd8044d5bdd041130800000000000000
+      internalID: 3536466843206420701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_31
+      rect:
+        serializedVersion: 2
+        x: 499
+        y: 405
+        width: 7
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a694442e6d39e1a60800000000000000
+      internalID: 7646711768450091370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_32
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 356
+        width: 7
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20a25022ebdd794a0800000000000000
+      internalID: -6586552121321772542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_33
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 355
+        width: 7
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb9ab976242e28e00800000000000000
+      internalID: 1045646838337350076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_34
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 373
+        width: 6
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57ccb00ac86c8c310800000000000000
+      internalID: 1425607589345610869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_35
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 379
+        width: 6
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f55ef94210be85be0800000000000000
+      internalID: -1488181286703995553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_36
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 361
+        width: 11
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 032940a198f09e2c0800000000000000
+      internalID: -4401970079256505808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_37
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 376
+        width: 6
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec2fcaa9371b7eb90800000000000000
+      internalID: -7212601168136178994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_38
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 366
+        width: 6
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30dbc7d35807ca220800000000000000
+      internalID: 2498495610848328963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_39
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 317
+        width: 17
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26f1e738f2a7915e0800000000000000
+      internalID: -1938383820118155422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_40
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 366
+        width: 9
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e80c5eab2a2415390800000000000000
+      internalID: -7831405010332827506
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_41
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 387
+        width: 7
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be084de7e7fd56100800000000000000
+      internalID: 100732301072433387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_42
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 315
+        width: 22
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2b8b6ef3883eaa50800000000000000
+      internalID: 6534222248921500458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_43
+      rect:
+        serializedVersion: 2
+        x: 26
+        y: 335
+        width: 7
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b02772209499c8df0800000000000000
+      internalID: -176597746526490101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_44
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 346
+        width: 7
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 207364ac11c4f1f40800000000000000
+      internalID: 5701359292566091522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_45
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 352
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70ed596c1261761d0800000000000000
+      internalID: -3357690662859973113
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_46
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 339
+        width: 8
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 313cc5eba6938d2a0800000000000000
+      internalID: -6712552113972657389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_47
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 314
+        width: 9
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e44e205631e0c86a0800000000000000
+      internalID: -6445761490212166578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_48
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 344
+        width: 7
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a0ca59a78f6779b0800000000000000
+      internalID: -5082471026011750233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_49
+      rect:
+        serializedVersion: 2
+        x: 227
+        y: 327
+        width: 7
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 306d90b04e5d272d0800000000000000
+      internalID: -3282326002985216509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_50
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 308
+        width: 52
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3384049f4d09dec10800000000000000
+      internalID: 2084481446931613747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_51
+      rect:
+        serializedVersion: 2
+        x: 331
+        y: 331
+        width: 16
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73c15125cd8f124d0800000000000000
+      internalID: -3160971838283768777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_52
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 329
+        width: 7
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b9d47d1562414ce0800000000000000
+      internalID: -1422783005219038796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_53
+      rect:
+        serializedVersion: 2
+        x: 376
+        y: 329
+        width: 6
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d019dc655c5e4f310800000000000000
+      internalID: 1438026816765661453
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_54
+      rect:
+        serializedVersion: 2
+        x: 426
+        y: 335
+        width: 6
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8f1778a7ef5ba440800000000000000
+      internalID: 4948154064165085069
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_55
+      rect:
+        serializedVersion: 2
+        x: 443
+        y: 322
+        width: 7
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 410e758e20c33c920800000000000000
+      internalID: 3009314959199297556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_56
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 305
+        width: 13
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5aefea9a687fcfaa0800000000000000
+      internalID: -6125749235386220891
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_57
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 277
+        width: 7
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f74c0fc269772bdc0800000000000000
+      internalID: -3624703263197051777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_58
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 310
+        width: 25
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4fc4d7706fdfd920800000000000000
+      internalID: 3017375880781811535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_59
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 292
+        width: 9
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d47f64ede0aa45580800000000000000
+      internalID: -8839253187785984179
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_60
+      rect:
+        serializedVersion: 2
+        x: 107
+        y: 281
+        width: 6
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87f01580ede741260800000000000000
+      internalID: 7067413207338520440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_61
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 296
+        width: 6
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3514043095c46e50800000000000000
+      internalID: 6801778560374936893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_62
+      rect:
+        serializedVersion: 2
+        x: 185
+        y: 275
+        width: 17
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2800bd3328e313b0800000000000000
+      internalID: -5542831478306502612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_63
+      rect:
+        serializedVersion: 2
+        x: 228
+        y: 312
+        width: 6
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43300fb2ef7ad1620800000000000000
+      internalID: 2746536057866552116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_64
+      rect:
+        serializedVersion: 2
+        x: 336
+        y: 295
+        width: 6
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72903eb89fa23a6f0800000000000000
+      internalID: -674648267893307097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_65
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 280
+        width: 7
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c56e0fa39ef54f2f0800000000000000
+      internalID: -940020966892706212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_66
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 247
+        width: 11
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07221d2aa59ba6240800000000000000
+      internalID: 4785841352964383344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_67
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 256
+        width: 11
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb6f79a5ea9990c80800000000000000
+      internalID: -8355978659485976897
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_68
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 263
+        width: 25
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f5073991097b4d20800000000000000
+      internalID: 3263835402732504561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_69
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 271
+        width: 19
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77d152da014590e20800000000000000
+      internalID: 3317275031136181623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_70
+      rect:
+        serializedVersion: 2
+        x: 149
+        y: 241
+        width: 7
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af1479798723beda0800000000000000
+      internalID: -5914578192100277766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_71
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 199
+        width: 35
+        height: 95
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9bb79ebd0df43be20800000000000000
+      internalID: 3365121105037196217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_72
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 268
+        width: 7
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5717abe9fdce23340800000000000000
+      internalID: 4842192994561585525
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_73
+      rect:
+        serializedVersion: 2
+        x: 280
+        y: 246
+        width: 18
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2aa1a6276cad0b1b0800000000000000
+      internalID: -5642769787237295454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_74
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 271
+        width: 6
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6afb22b9df5df7bb0800000000000000
+      internalID: -4935991381368586330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_75
+      rect:
+        serializedVersion: 2
+        x: 415
+        y: 265
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 240880cca20035520800000000000000
+      internalID: 2689493586282053698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_76
+      rect:
+        serializedVersion: 2
+        x: 426
+        y: 238
+        width: 28
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa00f7780852ab5b0800000000000000
+      internalID: -5351923973217124182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_77
+      rect:
+        serializedVersion: 2
+        x: 484
+        y: 236
+        width: 28
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c34435c9b47da2d30800000000000000
+      internalID: 4407571905080673340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_78
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 207
+        width: 19
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1d36216ff22f9770800000000000000
+      internalID: 8619646692052319515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_79
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 227
+        width: 7
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be7641fdec11a9000800000000000000
+      internalID: 43366726617032683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_80
+      rect:
+        serializedVersion: 2
+        x: 92
+        y: 235
+        width: 7
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a009b221c7a77cb70800000000000000
+      internalID: 8919232260329934858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_81
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 224
+        width: 9
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c696558b81e047fd0800000000000000
+      internalID: -2345234006618576532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_82
+      rect:
+        serializedVersion: 2
+        x: 196
+        y: 221
+        width: 17
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31834dd7f6a9ada80800000000000000
+      internalID: -8441264747909466093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_83
+      rect:
+        serializedVersion: 2
+        x: 235
+        y: 235
+        width: 10
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0261d495aaddda1c0800000000000000
+      internalID: -4490689529706113504
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_84
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 227
+        width: 12
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd311d9f89b7e5f50800000000000000
+      internalID: 6872065978370429915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_85
+      rect:
+        serializedVersion: 2
+        x: 380
+        y: 248
+        width: 6
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb0cf24e25ebb96a0800000000000000
+      internalID: -6441345578798432068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_86
+      rect:
+        serializedVersion: 2
+        x: 415
+        y: 218
+        width: 6
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1a1646fcaf119630800000000000000
+      internalID: 3931958777397778972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_87
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 193
+        width: 7
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91ba7178470b2bb30800000000000000
+      internalID: 4301694608621415193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_88
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 212
+        width: 6
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dadff88fc999efc50800000000000000
+      internalID: 6700962195038010797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_89
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 209
+        width: 7
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07fc0b14217f63470800000000000000
+      internalID: 8374152214925594480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_90
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 186
+        width: 6
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c34e9cbf8f4bd92b0800000000000000
+      internalID: -5576101782145604548
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_91
+      rect:
+        serializedVersion: 2
+        x: 121
+        y: 177
+        width: 11
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a93c2afd3cf918470800000000000000
+      internalID: 8395166844014740378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_92
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 150
+        width: 35
+        height: 74
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83a6ebabc1514df00800000000000000
+      internalID: 1140559818767886904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_93
+      rect:
+        serializedVersion: 2
+        x: 227
+        y: 213
+        width: 9
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0b7408585dfb6660800000000000000
+      internalID: 7380270970252327692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_94
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 211
+        width: 6
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8f298ad49e40fe20800000000000000
+      internalID: 3382289721383792524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_95
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 205
+        width: 6
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7f0db2f1968880e0800000000000000
+      internalID: -2267414450980188294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_96
+      rect:
+        serializedVersion: 2
+        x: 493
+        y: 179
+        width: 7
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be8f5dab7a57d0ea0800000000000000
+      internalID: -5904934173158278933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_97
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 84
+        width: 22
+        height: 113
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d71a63e26968daf20800000000000000
+      internalID: 3435550070332105085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_98
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 138
+        width: 7
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e15c2efaa2432b00800000000000000
+      internalID: 802558460778271209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_99
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 140
+        width: 7
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a32c99fab22e4f930800000000000000
+      internalID: 4176211431736853050
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_100
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 131
+        width: 8
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c1668957de96f040800000000000000
+      internalID: 4681103510455345604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_101
+      rect:
+        serializedVersion: 2
+        x: 251
+        y: 143
+        width: 8
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 411c034f04bf7c130800000000000000
+      internalID: 3587111884617203988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_102
+      rect:
+        serializedVersion: 2
+        x: 259
+        y: 167
+        width: 6
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcc05b1b28f91e750800000000000000
+      internalID: 6332517934735625419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_103
+      rect:
+        serializedVersion: 2
+        x: 381
+        y: 161
+        width: 6
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ec6319894d704180800000000000000
+      internalID: -9133162289521529628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_104
+      rect:
+        serializedVersion: 2
+        x: 408
+        y: 142
+        width: 7
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2258cc0ca958a8c40800000000000000
+      internalID: 5515367593374680354
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_105
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 153
+        width: 7
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3425959d7eee5d10800000000000000
+      internalID: 2116391098058613820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_106
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 84
+        width: 25
+        height: 114
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e1bd9b680230dac0800000000000000
+      internalID: -3832508271145668126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_107
+      rect:
+        serializedVersion: 2
+        x: 74
+        y: 117
+        width: 7
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3928c1040348f4be0800000000000000
+      internalID: -1490827608867437933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_108
+      rect:
+        serializedVersion: 2
+        x: 316
+        y: 138
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4feb3674e2cb40320800000000000000
+      internalID: 2523348598186557172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_109
+      rect:
+        serializedVersion: 2
+        x: 438
+        y: 135
+        width: 6
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a6beb1200a679750800000000000000
+      internalID: 6311629951581730470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_110
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 113
+        width: 7
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1955f703b6eb0fb90800000000000000
+      internalID: -7210053635835734639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_111
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 114
+        width: 7
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f56ea3c8c3874e2e0800000000000000
+      internalID: -2097419325001767329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_112
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 92
+        width: 6
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1fd3194ec2ed0c260800000000000000
+      internalID: 7115931695640034801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_113
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 112
+        width: 6
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33815033e8cf5bc80800000000000000
+      internalID: -8307456249943484365
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_114
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 91
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fe06007961a31270800000000000000
+      internalID: 8220091219104370419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_115
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 106
+        width: 6
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31f668051a4ed5070800000000000000
+      internalID: 8096879086573874963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_116
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 101
+        width: 6
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35c892b6c3cb345d0800000000000000
+      internalID: -3079410752509342637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_117
+      rect:
+        serializedVersion: 2
+        x: 147
+        y: 99
+        width: 7
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62b5a61ed7d6edd50800000000000000
+      internalID: 6763964077777247014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_118
+      rect:
+        serializedVersion: 2
+        x: 202
+        y: 47
+        width: 14
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca4ecf108d4fb8400800000000000000
+      internalID: 327624606497957036
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_119
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 89
+        width: 8
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a43042472dce75400800000000000000
+      internalID: 312979087761343306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_120
+      rect:
+        serializedVersion: 2
+        x: 378
+        y: 30
+        width: 14
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd32494d578d61750800000000000000
+      internalID: 6275441131376616415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_121
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 103
+        width: 6
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51993e7750a0342d0800000000000000
+      internalID: -3295779483702552299
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_122
+      rect:
+        serializedVersion: 2
+        x: 417
+        y: 89
+        width: 6
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aac1a4890732cf710800000000000000
+      internalID: 1728295323501730986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_123
+      rect:
+        serializedVersion: 2
+        x: 455
+        y: 80
+        width: 7
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7facc8b9da2bb83f0800000000000000
+      internalID: -897427242021500169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_124
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 51
+        width: 7
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f08e2914c75312f0800000000000000
+      internalID: -1003361792225804045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_125
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 48
+        width: 7
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a8593ff2c6cf0490800000000000000
+      internalID: -7777779490637653855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_126
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 57
+        width: 7
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46917079868fe8b10800000000000000
+      internalID: 1985797613811079524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_127
+      rect:
+        serializedVersion: 2
+        x: 69
+        y: 54
+        width: 7
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7eb43be4b2bbca50800000000000000
+      internalID: 6542519373795737213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_128
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 67
+        width: 7
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a35c54ae1b51c26c0800000000000000
+      internalID: -4166931701340715718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_129
+      rect:
+        serializedVersion: 2
+        x: 171
+        y: 56
+        width: 6
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 604508e2b0ae5d8d0800000000000000
+      internalID: -2822092257732045818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_130
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 59
+        width: 7
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2027a9ea319fb650800000000000000
+      internalID: 6250874490027712557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_131
+      rect:
+        serializedVersion: 2
+        x: 213
+        y: 68
+        width: 6
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0a02d51c77410e40800000000000000
+      internalID: 5620852408202693131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_132
+      rect:
+        serializedVersion: 2
+        x: 238
+        y: 60
+        width: 7
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 406cd51cf0715a970800000000000000
+      internalID: 8765437606182635012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_133
+      rect:
+        serializedVersion: 2
+        x: 253
+        y: 53
+        width: 7
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e40ccd487bbbd30b0800000000000000
+      internalID: -5747231152572415922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_134
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 75
+        width: 6
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4cb3150f5ee33f00800000000000000
+      internalID: 1095481226255645770
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_135
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 39
+        width: 8
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df4fbe0460a1aced0800000000000000
+      internalID: -2393071637832665859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_136
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 67
+        width: 7
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4fa15882c53dea50800000000000000
+      internalID: 6551952142520921935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_137
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 0
+        width: 22
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7667381a17f7778e0800000000000000
+      internalID: -1695746608663923097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_138
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 14
+        width: 8
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38e98871f84a6f0c0800000000000000
+      internalID: -4542262239674458493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_139
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 0
+        width: 17
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93b3eaf0d0e916dc0800000000000000
+      internalID: -3647460444258550983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_140
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 27
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54bbdbe5abdd21f20800000000000000
+      internalID: 3392017261886552901
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_141
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 25
+        width: 7
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cac3d3ec574165430800000000000000
+      internalID: 3771224234173217964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_142
+      rect:
+        serializedVersion: 2
+        x: 211
+        y: 13
+        width: 7
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87398d08140227160800000000000000
+      internalID: 7021710234730664824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_143
+      rect:
+        serializedVersion: 2
+        x: 217
+        y: 34
+        width: 7
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4d6497a274d3d350800000000000000
+      internalID: 6040405114136849743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_144
+      rect:
+        serializedVersion: 2
+        x: 247
+        y: 0
+        width: 21
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a93dae7998f4236e0800000000000000
+      internalID: -1859336243772730470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_145
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 27
+        width: 6
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8577cdf7708d80b0800000000000000
+      internalID: -5724778298470861426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_146
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 26
+        width: 7
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19c410e0a248c2680800000000000000
+      internalID: -8778496257493480303
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_147
+      rect:
+        serializedVersion: 2
+        x: 317
+        y: 0
+        width: 16
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80092c7283db2c000800000000000000
+      internalID: 54814194364747784
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_148
+      rect:
+        serializedVersion: 2
+        x: 337
+        y: 8
+        width: 12
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f20bb2a101c7a850800000000000000
+      internalID: 6388286809217630960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_149
+      rect:
+        serializedVersion: 2
+        x: 353
+        y: 29
+        width: 6
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78d38f88feef7e760800000000000000
+      internalID: 7487233210275347847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_150
+      rect:
+        serializedVersion: 2
+        x: 362
+        y: 39
+        width: 6
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b68e58cced66dfba0800000000000000
+      internalID: -6053569217015977877
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_151
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 0
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9efd077e71ff8640800000000000000
+      internalID: 5084548029790158493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_152
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 3
+        width: 7
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0315b4a186b9a200800000000000000
+      internalID: 191885127070323469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_153
+      rect:
+        serializedVersion: 2
+        x: 90
+        y: 2
+        width: 6
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 768582d877bc81310800000000000000
+      internalID: 1376073400491464807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_154
+      rect:
+        serializedVersion: 2
+        x: 187
+        y: 0
+        width: 6
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d29bb629d36739910800000000000000
+      internalID: 1842946679346280749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_155
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 0
+        width: 6
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06b4aad34d105bb70800000000000000
+      internalID: 8914033048529029984
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_156
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 0
+        width: 7
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e772c0fc8de3d9f60800000000000000
+      internalID: 8042653610461112190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_157
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 0
+        width: 6
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb8d1680472d944d0800000000000000
+      internalID: -3149755068570281793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_158
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 0
+        width: 21
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3598f480adf0b64d0800000000000000
+      internalID: -3140398886044071597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainFar_159
+      rect:
+        serializedVersion: 2
+        x: 441
+        y: 0
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b2f5d42a45278ef0800000000000000
+      internalID: -106075065844108620
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      RainFar_0: 717468192989943372
+      RainFar_1: 1446209868045913661
+      RainFar_10: -1862858530733360772
+      RainFar_100: 4681103510455345604
+      RainFar_101: 3587111884617203988
+      RainFar_102: 6332517934735625419
+      RainFar_103: -9133162289521529628
+      RainFar_104: 5515367593374680354
+      RainFar_105: 2116391098058613820
+      RainFar_106: -3832508271145668126
+      RainFar_107: -1490827608867437933
+      RainFar_108: 2523348598186557172
+      RainFar_109: 6311629951581730470
+      RainFar_11: -940035864330735466
+      RainFar_110: -7210053635835734639
+      RainFar_111: -2097419325001767329
+      RainFar_112: 7115931695640034801
+      RainFar_113: -8307456249943484365
+      RainFar_114: 8220091219104370419
+      RainFar_115: 8096879086573874963
+      RainFar_116: -3079410752509342637
+      RainFar_117: 6763964077777247014
+      RainFar_118: 327624606497957036
+      RainFar_119: 312979087761343306
+      RainFar_12: -8806097636921011126
+      RainFar_120: 6275441131376616415
+      RainFar_121: -3295779483702552299
+      RainFar_122: 1728295323501730986
+      RainFar_123: -897427242021500169
+      RainFar_124: -1003361792225804045
+      RainFar_125: -7777779490637653855
+      RainFar_126: 1985797613811079524
+      RainFar_127: 6542519373795737213
+      RainFar_128: -4166931701340715718
+      RainFar_129: -2822092257732045818
+      RainFar_13: 3366933225720779934
+      RainFar_130: 6250874490027712557
+      RainFar_131: 5620852408202693131
+      RainFar_132: 8765437606182635012
+      RainFar_133: -5747231152572415922
+      RainFar_134: 1095481226255645770
+      RainFar_135: -2393071637832665859
+      RainFar_136: 6551952142520921935
+      RainFar_137: -1695746608663923097
+      RainFar_138: -4542262239674458493
+      RainFar_139: -3647460444258550983
+      RainFar_14: -5030670477512439058
+      RainFar_140: 3392017261886552901
+      RainFar_141: 3771224234173217964
+      RainFar_142: 7021710234730664824
+      RainFar_143: 6040405114136849743
+      RainFar_144: -1859336243772730470
+      RainFar_145: -5724778298470861426
+      RainFar_146: -8778496257493480303
+      RainFar_147: 54814194364747784
+      RainFar_148: 6388286809217630960
+      RainFar_149: 7487233210275347847
+      RainFar_15: 4714586912620520836
+      RainFar_150: -6053569217015977877
+      RainFar_151: 5084548029790158493
+      RainFar_152: 191885127070323469
+      RainFar_153: 1376073400491464807
+      RainFar_154: 1842946679346280749
+      RainFar_155: 8914033048529029984
+      RainFar_156: 8042653610461112190
+      RainFar_157: -3149755068570281793
+      RainFar_158: -3140398886044071597
+      RainFar_159: -106075065844108620
+      RainFar_16: -5396041777136118936
+      RainFar_17: 3176787276483342141
+      RainFar_18: -368701180196434571
+      RainFar_19: 201980702462518423
+      RainFar_2: -4721661402157176916
+      RainFar_20: 5372953618673361079
+      RainFar_21: 2859535994931452671
+      RainFar_22: 3529365448863490916
+      RainFar_23: -5728709478134820670
+      RainFar_24: 3470298653137814609
+      RainFar_25: 2497316258923948665
+      RainFar_26: -1563682388626008750
+      RainFar_27: 1594682983226527541
+      RainFar_28: 226907028024033334
+      RainFar_29: 568943335074066827
+      RainFar_3: -4275367845487776135
+      RainFar_30: 3536466843206420701
+      RainFar_31: 7646711768450091370
+      RainFar_32: -6586552121321772542
+      RainFar_33: 1045646838337350076
+      RainFar_34: 1425607589345610869
+      RainFar_35: -1488181286703995553
+      RainFar_36: -4401970079256505808
+      RainFar_37: -7212601168136178994
+      RainFar_38: 2498495610848328963
+      RainFar_39: -1938383820118155422
+      RainFar_4: 621486668868866873
+      RainFar_40: -7831405010332827506
+      RainFar_41: 100732301072433387
+      RainFar_42: 6534222248921500458
+      RainFar_43: -176597746526490101
+      RainFar_44: 5701359292566091522
+      RainFar_45: -3357690662859973113
+      RainFar_46: -6712552113972657389
+      RainFar_47: -6445761490212166578
+      RainFar_48: -5082471026011750233
+      RainFar_49: -3282326002985216509
+      RainFar_5: -4947511164655118672
+      RainFar_50: 2084481446931613747
+      RainFar_51: -3160971838283768777
+      RainFar_52: -1422783005219038796
+      RainFar_53: 1438026816765661453
+      RainFar_54: 4948154064165085069
+      RainFar_55: 3009314959199297556
+      RainFar_56: -6125749235386220891
+      RainFar_57: -3624703263197051777
+      RainFar_58: 3017375880781811535
+      RainFar_59: -8839253187785984179
+      RainFar_6: 7477056601587186955
+      RainFar_60: 7067413207338520440
+      RainFar_61: 6801778560374936893
+      RainFar_62: -5542831478306502612
+      RainFar_63: 2746536057866552116
+      RainFar_64: -674648267893307097
+      RainFar_65: -940020966892706212
+      RainFar_66: 4785841352964383344
+      RainFar_67: -8355978659485976897
+      RainFar_68: 3263835402732504561
+      RainFar_69: 3317275031136181623
+      RainFar_7: 1675198565342333870
+      RainFar_70: -5914578192100277766
+      RainFar_71: 3365121105037196217
+      RainFar_72: 4842192994561585525
+      RainFar_73: -5642769787237295454
+      RainFar_74: -4935991381368586330
+      RainFar_75: 2689493586282053698
+      RainFar_76: -5351923973217124182
+      RainFar_77: 4407571905080673340
+      RainFar_78: 8619646692052319515
+      RainFar_79: 43366726617032683
+      RainFar_8: -692711149094127879
+      RainFar_80: 8919232260329934858
+      RainFar_81: -2345234006618576532
+      RainFar_82: -8441264747909466093
+      RainFar_83: -4490689529706113504
+      RainFar_84: 6872065978370429915
+      RainFar_85: -6441345578798432068
+      RainFar_86: 3931958777397778972
+      RainFar_87: 4301694608621415193
+      RainFar_88: 6700962195038010797
+      RainFar_89: 8374152214925594480
+      RainFar_9: 742201782498463013
+      RainFar_90: -5576101782145604548
+      RainFar_91: 8395166844014740378
+      RainFar_92: 1140559818767886904
+      RainFar_93: 7380270970252327692
+      RainFar_94: 3382289721383792524
+      RainFar_95: -2267414450980188294
+      RainFar_96: -5904934173158278933
+      RainFar_97: 3435550070332105085
+      RainFar_98: 802558460778271209
+      RainFar_99: 4176211431736853050
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

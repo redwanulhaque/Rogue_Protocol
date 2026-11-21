@@ -1,0 +1,1874 @@
+fileFormatVersion: 2
+guid: c114544fddbfa804f8c8e5196e6e3f3c
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7734582644058908839
+    second: RainMid_0
+  - first:
+      213: -517168994369285738
+    second: RainMid_1
+  - first:
+      213: -7520491405602406351
+    second: RainMid_2
+  - first:
+      213: -8684164473968058442
+    second: RainMid_3
+  - first:
+      213: 5679587529693605110
+    second: RainMid_4
+  - first:
+      213: -6445192080842076222
+    second: RainMid_5
+  - first:
+      213: -6190821063704895751
+    second: RainMid_6
+  - first:
+      213: 3343311897767196549
+    second: RainMid_7
+  - first:
+      213: 8304272113961697721
+    second: RainMid_8
+  - first:
+      213: 6665664660441974315
+    second: RainMid_9
+  - first:
+      213: 7520155207207631296
+    second: RainMid_10
+  - first:
+      213: -1843872326033842803
+    second: RainMid_11
+  - first:
+      213: 287637883643026171
+    second: RainMid_12
+  - first:
+      213: 2432343736835395359
+    second: RainMid_13
+  - first:
+      213: 474907849940552795
+    second: RainMid_14
+  - first:
+      213: 1105176254366015954
+    second: RainMid_15
+  - first:
+      213: 2351440266034172516
+    second: RainMid_16
+  - first:
+      213: 1571110261875984704
+    second: RainMid_17
+  - first:
+      213: -4831130820859449048
+    second: RainMid_18
+  - first:
+      213: 5685687489275218508
+    second: RainMid_19
+  - first:
+      213: 4556146287081407253
+    second: RainMid_20
+  - first:
+      213: 2057492320961086522
+    second: RainMid_21
+  - first:
+      213: 8944513948248544401
+    second: RainMid_22
+  - first:
+      213: 5371391513364686690
+    second: RainMid_23
+  - first:
+      213: 8373541487896872084
+    second: RainMid_24
+  - first:
+      213: 5591031128169403013
+    second: RainMid_25
+  - first:
+      213: -3726124356182961522
+    second: RainMid_26
+  - first:
+      213: -1136244940573915878
+    second: RainMid_27
+  - first:
+      213: -1529842426361761633
+    second: RainMid_28
+  - first:
+      213: 7154346608474924591
+    second: RainMid_29
+  - first:
+      213: -6564569117540710766
+    second: RainMid_30
+  - first:
+      213: 5679955887767290620
+    second: RainMid_31
+  - first:
+      213: 591831399312313547
+    second: RainMid_32
+  - first:
+      213: -1697660225779142563
+    second: RainMid_33
+  - first:
+      213: 4612257166789356677
+    second: RainMid_34
+  - first:
+      213: -116281531679544414
+    second: RainMid_35
+  - first:
+      213: 4734921956830268848
+    second: RainMid_36
+  - first:
+      213: -6744911886283176566
+    second: RainMid_37
+  - first:
+      213: 5369666541862726351
+    second: RainMid_38
+  - first:
+      213: -2979532324468742254
+    second: RainMid_39
+  - first:
+      213: 6143497659345214177
+    second: RainMid_40
+  - first:
+      213: 7565393715039494689
+    second: RainMid_41
+  - first:
+      213: -5460500374213453185
+    second: RainMid_42
+  - first:
+      213: -2830129049354441198
+    second: RainMid_43
+  - first:
+      213: 6388930733130998561
+    second: RainMid_44
+  - first:
+      213: -8213624129922907017
+    second: RainMid_45
+  - first:
+      213: 6350717137517518149
+    second: RainMid_46
+  - first:
+      213: 4906469383724294869
+    second: RainMid_47
+  - first:
+      213: -6418891426111848441
+    second: RainMid_48
+  - first:
+      213: 7395525440690406918
+    second: RainMid_49
+  - first:
+      213: 1487697674530501319
+    second: RainMid_50
+  - first:
+      213: 5319619318895573922
+    second: RainMid_51
+  - first:
+      213: -4078054554190064951
+    second: RainMid_52
+  - first:
+      213: -9155905577405204571
+    second: RainMid_53
+  - first:
+      213: 8667006255991315363
+    second: RainMid_54
+  - first:
+      213: 5831548344021628571
+    second: RainMid_55
+  - first:
+      213: -6903480703223257664
+    second: RainMid_56
+  - first:
+      213: 7538452639220036807
+    second: RainMid_57
+  - first:
+      213: 6384893073608567299
+    second: RainMid_58
+  - first:
+      213: 3988706112574424291
+    second: RainMid_59
+  - first:
+      213: 2464565809623108364
+    second: RainMid_60
+  - first:
+      213: -7897121009412759252
+    second: RainMid_61
+  - first:
+      213: 4969698585549721005
+    second: RainMid_62
+  - first:
+      213: 2694761100431974897
+    second: RainMid_63
+  - first:
+      213: -6452678596531580800
+    second: RainMid_64
+  - first:
+      213: -6371068160570526886
+    second: RainMid_65
+  - first:
+      213: -414294909463743213
+    second: RainMid_66
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 0
+    wrapV: 0
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: RainMid_0
+      rect:
+        serializedVersion: 2
+        x: 179
+        y: 481
+        width: 13
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a868096fe1c65b60800000000000000
+      internalID: 7734582644058908839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_1
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 491
+        width: 12
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 691d5c92a85a2d8f0800000000000000
+      internalID: -517168994369285738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_2
+      rect:
+        serializedVersion: 2
+        x: 250
+        y: 480
+        width: 13
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 130c0b079e8d1a790800000000000000
+      internalID: -7520491405602406351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_3
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 502
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6bf111eeb66ab7780800000000000000
+      internalID: -8684164473968058442
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_4
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 491
+        width: 12
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6fc202a34c2f1de40800000000000000
+      internalID: 5679587529693605110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_5
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 471
+        width: 15
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2cf4f3853f31e86a0800000000000000
+      internalID: -6445192080842076222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_6
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 411
+        width: 15
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fe1dddfa09c51aa0800000000000000
+      internalID: -6190821063704895751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_7
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 413
+        width: 16
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58730c71574d56e20800000000000000
+      internalID: 3343311897767196549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_8
+      rect:
+        serializedVersion: 2
+        x: 277
+        y: 444
+        width: 15
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b18ede5d73be3370800000000000000
+      internalID: 8304272113961697721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_9
+      rect:
+        serializedVersion: 2
+        x: 140
+        y: 383
+        width: 14
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b26c48541b2318c50800000000000000
+      internalID: 6665664660441974315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_10
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 374
+        width: 13
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c93a654155fc5860800000000000000
+      internalID: 7520155207207631296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_11
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 401
+        width: 13
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8d549383ef3966e0800000000000000
+      internalID: -1843872326033842803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_12
+      rect:
+        serializedVersion: 2
+        x: 212
+        y: 391
+        width: 15
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfadc769125edf300800000000000000
+      internalID: 287637883643026171
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_13
+      rect:
+        serializedVersion: 2
+        x: 282
+        y: 373
+        width: 12
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1f48b5ddbb61c120800000000000000
+      internalID: 2432343736835395359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_14
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 380
+        width: 14
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5c40c06c26379600800000000000000
+      internalID: 474907849940552795
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_15
+      rect:
+        serializedVersion: 2
+        x: 333
+        y: 380
+        width: 12
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d1eea7a2ff565f00800000000000000
+      internalID: 1105176254366015954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_16
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 373
+        width: 14
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4625487a67ef1a020800000000000000
+      internalID: 2351440266034172516
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_17
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 388
+        width: 13
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 049c6168574bdc510800000000000000
+      internalID: 1571110261875984704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_18
+      rect:
+        serializedVersion: 2
+        x: 124
+        y: 341
+        width: 13
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8213b376d1064fcb0800000000000000
+      internalID: -4831130820859449048
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_19
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 346
+        width: 14
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4ac12eb5ae97ee40800000000000000
+      internalID: 5685687489275218508
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_20
+      rect:
+        serializedVersion: 2
+        x: 175
+        y: 341
+        width: 13
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 513c33a98eeaa3f30800000000000000
+      internalID: 4556146287081407253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_21
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 294
+        width: 14
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a34caf66d5ead8c10800000000000000
+      internalID: 2057492320961086522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_22
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 295
+        width: 15
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19491edbb0c412c70800000000000000
+      internalID: 8944513948248544401
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_23
+      rect:
+        serializedVersion: 2
+        x: 315
+        y: 276
+        width: 23
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26766af5f140b8a40800000000000000
+      internalID: 5371391513364686690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_24
+      rect:
+        serializedVersion: 2
+        x: 420
+        y: 303
+        width: 14
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 494c61a4e9bc43470800000000000000
+      internalID: 8373541487896872084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_25
+      rect:
+        serializedVersion: 2
+        x: 461
+        y: 288
+        width: 15
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58250b24035579d40800000000000000
+      internalID: 5591031128169403013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_26
+      rect:
+        serializedVersion: 2
+        x: 213
+        y: 226
+        width: 15
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8298c0d3a52a4cc0800000000000000
+      internalID: -3726124356182961522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_27
+      rect:
+        serializedVersion: 2
+        x: 248
+        y: 253
+        width: 14
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a15c1432f3f3b30f0800000000000000
+      internalID: -1136244940573915878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_28
+      rect:
+        serializedVersion: 2
+        x: 352
+        y: 252
+        width: 14
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f90b26e2b68e4cae0800000000000000
+      internalID: -1529842426361761633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_29
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 229
+        width: 12
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f262b26c558594360800000000000000
+      internalID: 7154346608474924591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_30
+      rect:
+        serializedVersion: 2
+        x: 478
+        y: 240
+        width: 13
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2968c7d0b27f5e4a0800000000000000
+      internalID: -6564569117540710766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_31
+      rect:
+        serializedVersion: 2
+        x: 11
+        y: 196
+        width: 15
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf2024649c143de40800000000000000
+      internalID: 5679955887767290620
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_32
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 214
+        width: 14
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcccee2a58b963800800000000000000
+      internalID: 591831399312313547
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_33
+      rect:
+        serializedVersion: 2
+        x: 69
+        y: 199
+        width: 14
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d50ff1de403b078e0800000000000000
+      internalID: -1697660225779142563
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_34
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 182
+        width: 14
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58caa37d477020040800000000000000
+      internalID: 4612257166789356677
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_35
+      rect:
+        serializedVersion: 2
+        x: 259
+        y: 181
+        width: 15
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ab6d422092e26ef0800000000000000
+      internalID: -116281531679544414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_36
+      rect:
+        serializedVersion: 2
+        x: 312
+        y: 189
+        width: 15
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bdc01cde62d5b140800000000000000
+      internalID: 4734921956830268848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_37
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 213
+        width: 13
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8508c020624562a0800000000000000
+      internalID: -6744911886283176566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_38
+      rect:
+        serializedVersion: 2
+        x: 411
+        y: 185
+        width: 14
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fca27062543e48a40800000000000000
+      internalID: 5369666541862726351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_39
+      rect:
+        serializedVersion: 2
+        x: 90
+        y: 173
+        width: 15
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2972f3b132396a6d0800000000000000
+      internalID: -2979532324468742254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_40
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 183
+        width: 13
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ea17bf4296124550800000000000000
+      internalID: 6143497659345214177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_41
+      rect:
+        serializedVersion: 2
+        x: 393
+        y: 150
+        width: 15
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 122e6ea208dadf860800000000000000
+      internalID: 7565393715039494689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_42
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 108
+        width: 15
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7a9e1337d76834b0800000000000000
+      internalID: -5460500374213453185
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_43
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 111
+        width: 13
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21ee6b0df9c59b8d0800000000000000
+      internalID: -2830129049354441198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_44
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 119
+        width: 13
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12369dad6aa0aa850800000000000000
+      internalID: 6388930733130998561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_45
+      rect:
+        serializedVersion: 2
+        x: 266
+        y: 115
+        width: 16
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7744e591f58530e80800000000000000
+      internalID: -8213624129922907017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_46
+      rect:
+        serializedVersion: 2
+        x: 268
+        y: 124
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54d97bac697422850800000000000000
+      internalID: 6350717137517518149
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_47
+      rect:
+        serializedVersion: 2
+        x: 308
+        y: 108
+        width: 15
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d2673ea8e7471440800000000000000
+      internalID: 4906469383724294869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_48
+      rect:
+        serializedVersion: 2
+        x: 322
+        y: 108
+        width: 12
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7008dc6b1448be6a0800000000000000
+      internalID: -6418891426111848441
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_49
+      rect:
+        serializedVersion: 2
+        x: 333
+        y: 78
+        width: 18
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60647b3843f22a660800000000000000
+      internalID: 7395525440690406918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_50
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 103
+        width: 14
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c2b09f172d55a410800000000000000
+      internalID: 1487697674530501319
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_51
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 103
+        width: 12
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ab7313069513d940800000000000000
+      internalID: 5319619318895573922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_52
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 78
+        width: 14
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c256da4df6d767c0800000000000000
+      internalID: -4078054554190064951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_53
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 67
+        width: 13
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a7bebd2360bfe080800000000000000
+      internalID: -9155905577405204571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_54
+      rect:
+        serializedVersion: 2
+        x: 357
+        y: 78
+        width: 12
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ab53722544674870800000000000000
+      internalID: 8667006255991315363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_55
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 79
+        width: 13
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b963def6252dde050800000000000000
+      internalID: 5831548344021628571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_56
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 92
+        width: 14
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c52d9a60e8e130a0800000000000000
+      internalID: -6903480703223257664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_57
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 71
+        width: 13
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c4f0d42cb6fd9860800000000000000
+      internalID: 7538452639220036807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_58
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 17
+        width: 12
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30a6a4dfb62bb9850800000000000000
+      internalID: 6384893073608567299
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_59
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 15
+        width: 14
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e48d69831bba5730800000000000000
+      internalID: 3988706112574424291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_60
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 7
+        width: 14
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0b8828cb85e33220800000000000000
+      internalID: 2464565809623108364
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_61
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 23
+        width: 13
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c21adad584ac76290800000000000000
+      internalID: -7897121009412759252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_62
+      rect:
+        serializedVersion: 2
+        x: 247
+        y: 11
+        width: 13
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dadc370788ae7f440800000000000000
+      internalID: 4969698585549721005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_63
+      rect:
+        serializedVersion: 2
+        x: 254
+        y: 9
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f1e9c181f6b56520800000000000000
+      internalID: 2694761100431974897
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_64
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 0
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08018f3110b7376a0800000000000000
+      internalID: -6452678596531580800
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_65
+      rect:
+        serializedVersion: 2
+        x: 321
+        y: 0
+        width: 10
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a537469634b6597a0800000000000000
+      internalID: -6371068160570526886
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainMid_66
+      rect:
+        serializedVersion: 2
+        x: 456
+        y: 0
+        width: 10
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 315392199f0204af0800000000000000
+      internalID: -414294909463743213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      RainMid_0: 7734582644058908839
+      RainMid_1: -517168994369285738
+      RainMid_10: 7520155207207631296
+      RainMid_11: -1843872326033842803
+      RainMid_12: 287637883643026171
+      RainMid_13: 2432343736835395359
+      RainMid_14: 474907849940552795
+      RainMid_15: 1105176254366015954
+      RainMid_16: 2351440266034172516
+      RainMid_17: 1571110261875984704
+      RainMid_18: -4831130820859449048
+      RainMid_19: 5685687489275218508
+      RainMid_2: -7520491405602406351
+      RainMid_20: 4556146287081407253
+      RainMid_21: 2057492320961086522
+      RainMid_22: 8944513948248544401
+      RainMid_23: 5371391513364686690
+      RainMid_24: 8373541487896872084
+      RainMid_25: 5591031128169403013
+      RainMid_26: -3726124356182961522
+      RainMid_27: -1136244940573915878
+      RainMid_28: -1529842426361761633
+      RainMid_29: 7154346608474924591
+      RainMid_3: -8684164473968058442
+      RainMid_30: -6564569117540710766
+      RainMid_31: 5679955887767290620
+      RainMid_32: 591831399312313547
+      RainMid_33: -1697660225779142563
+      RainMid_34: 4612257166789356677
+      RainMid_35: -116281531679544414
+      RainMid_36: 4734921956830268848
+      RainMid_37: -6744911886283176566
+      RainMid_38: 5369666541862726351
+      RainMid_39: -2979532324468742254
+      RainMid_4: 5679587529693605110
+      RainMid_40: 6143497659345214177
+      RainMid_41: 7565393715039494689
+      RainMid_42: -5460500374213453185
+      RainMid_43: -2830129049354441198
+      RainMid_44: 6388930733130998561
+      RainMid_45: -8213624129922907017
+      RainMid_46: 6350717137517518149
+      RainMid_47: 4906469383724294869
+      RainMid_48: -6418891426111848441
+      RainMid_49: 7395525440690406918
+      RainMid_5: -6445192080842076222
+      RainMid_50: 1487697674530501319
+      RainMid_51: 5319619318895573922
+      RainMid_52: -4078054554190064951
+      RainMid_53: -9155905577405204571
+      RainMid_54: 8667006255991315363
+      RainMid_55: 5831548344021628571
+      RainMid_56: -6903480703223257664
+      RainMid_57: 7538452639220036807
+      RainMid_58: 6384893073608567299
+      RainMid_59: 3988706112574424291
+      RainMid_6: -6190821063704895751
+      RainMid_60: 2464565809623108364
+      RainMid_61: -7897121009412759252
+      RainMid_62: 4969698585549721005
+      RainMid_63: 2694761100431974897
+      RainMid_64: -6452678596531580800
+      RainMid_65: -6371068160570526886
+      RainMid_66: -414294909463743213
+      RainMid_7: 3343311897767196549
+      RainMid_8: 8304272113961697721
+      RainMid_9: 6665664660441974315
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

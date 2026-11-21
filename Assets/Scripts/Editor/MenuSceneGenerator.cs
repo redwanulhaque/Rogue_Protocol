@@ -1,0 +1,1946 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using RogueProtocol.Core;
+using RogueProtocol.Gameplay;
+using RogueProtocol.UI;
+using RogueProtocol.UI.Effects;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace RogueProtocol.EditorTools
+{
+    /// <summary>
+    /// Builds the five scenes in the menu flow, wires their buttons and adds them
+    /// to Build Settings in order. Run from: Rogue Protocol > Generate Menu Scenes.
+    /// Placeholder visuals only; restyle the scenes freely afterwards.
+    /// </summary>
+    public static class MenuSceneGenerator
+    {
+        private const string SceneFolder = "Assets/Scenes";
+
+        // Neon palette
+        private static readonly Color Background = new Color(0.04f, 0.03f, 0.10f);
+        private static readonly Color Cyan = new Color(0.0f, 0.95f, 1.0f);
+        private static readonly Color Magenta = new Color(1.0f, 0.15f, 0.75f);
+        private static readonly Color ButtonFill = new Color(0.10f, 0.08f, 0.22f);
+        private static readonly Color TextLight = new Color(0.90f, 0.95f, 1.0f);
+
+        /// <summary>How a fighter's character select art is posed.</summary>
+        private enum ArtPose
+        {
+            /// <summary>Stands in front of the bench.</summary>
+            Standing,
+            /// <summary>Faces the camera, sitting on the bench seat.</summary>
+            SeatedFront,
+        }
+
+        // Roster: name, accent colour, character art (null = placeholder until the art exists), the
+        // art's pose, and which bench (index into LockerBenches: 0 front-left, 1 back-left, 2 back-right,
+        // 3 front-right). Roster order is the fighter index saved in GameSession.
+        private static readonly (string name, Color accent, string art, ArtPose pose, int bench)[] PlaceholderFighters =
+        {
+            ("NYX HALCYON", new Color(0.75f, 0.35f, 1.00f), null, ArtPose.Standing, 1),
+            ("BRUTE-04", new Color(0.30f, 1.00f, 0.40f), null, ArtPose.Standing, 2),
+            ("SENTRY", new Color(1.00f, 0.22f, 0.28f), "Assets/Art/Characters/Fighter1/Portrait_Seated.png", ArtPose.SeatedFront, 0),
+        };
+
+        private const string BenchFolder = "Assets/Art/UI/LockerBench";
+
+        /// <summary>Optional overlays that bring a bench to life (Bench{n}Life.json, made by
+        /// Tools/make_fighter1_bench.py): contact shadows and flickering neon strips, drawn behind the fighter.
+        /// Rects are pixels of the 1024x572 locker-room art: x0, y0, x1, y1.</summary>
+        [System.Serializable]
+        private class BenchLife
+        {
+            public float[] neon, shadow;
+        }
+
+        private static BenchLife LoadBenchLife(int benchNumber)
+        {
+            string path = $"{BenchFolder}/Bench{benchNumber}Life.json";
+            if (!File.Exists(path)) return null;
+            return JsonUtility.FromJson<BenchLife>(File.ReadAllText(path));
+        }
+
+        /// <summary>Optional character select animation next to a fighter's art, in {art folder}/MenuFrames
+        /// (made by Tools/make_fighter1_menu_frames.py): StandUp_NN (seated -> standing), Greet_NNN (played once
+        /// after standing up) and Idle_NNN (looped), plus Menu.json. Rect is pixels of the 1024x572
+        /// locker-room art: x0, y0, x1, y1.</summary>
+        [System.Serializable]
+        private class MenuFramesLayout
+        {
+            public float[] rect;
+            public float standUpFps = 24f;
+            public float loopFps = 12f;
+        }
+
+        private class MenuFrames
+        {
+            public Sprite[] standUp, greet, idle;
+            public MenuFramesLayout layout;
+        }
+
+        private static MenuFrames LoadMenuFrames(string art)
+        {
+            string folder = Path.GetDirectoryName(art).Replace('\\', '/') + "/MenuFrames";
+            string json = folder + "/Menu.json";
+            if (!File.Exists(json)) return null;
+            var layout = JsonUtility.FromJson<MenuFramesLayout>(File.ReadAllText(json));
+            if (layout?.rect?.Length != 4) return null;
+            var paths = AssetDatabase.FindAssets("t:Texture2D", new[] { folder })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .OrderBy(path => path, System.StringComparer.Ordinal)
+                .ToArray();
+            Sprite[] Group(string prefix) => paths
+                .Where(path => Path.GetFileName(path).StartsWith(prefix + "_"))
+                .Select(path => ImportCharacterSprite(path, 100f, new Vector2(0.5f, 0f)))
+                .Where(sprite => sprite != null)
+                .ToArray();
+            var frames = new MenuFrames { standUp = Group("StandUp"), greet = Group("Greet"), idle = Group("Idle"), layout = layout };
+            return frames.standUp.Length > 0 ? frames : null;
+        }
+
+        private static Vector4 V4(float[] a) => new Vector4(a[0], a[1], a[2], a[3]);
+
+        private static readonly string[] PlaceholderModes =
+        {
+            "EASY", "MEDIUM", "HARD"
+        };
+
+        private static Font _font;
+
+        [MenuItem("Rogue Protocol/Generate Menu Scenes")]
+        public static void Generate()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            var existing = SceneNames.BuildOrder.Where(n => File.Exists(PathFor(n))).ToArray();
+            if (existing.Length > 0 &&
+                !EditorUtility.DisplayDialog("Overwrite scenes?",
+                    "These scenes already exist and will be replaced:\n\n" + string.Join("\n", existing),
+                    "Overwrite", "Cancel"))
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(SceneFolder);
+            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            BuildIntro();
+            BuildMainMenu();
+            BuildCharacterSelect();
+            BuildModeSelect();
+            BuildGameplay();
+
+            EditorBuildSettings.scenes = SceneNames.BuildOrder
+                .Select(n => new EditorBuildSettingsScene(PathFor(n), true))
+                .ToArray();
+
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.OpenScene(PathFor(SceneNames.Intro));
+            Debug.Log("Rogue Protocol: menu scenes generated and added to Build Settings.");
+        }
+
+        // ---------- Scenes ----------
+
+        [MenuItem("Rogue Protocol/Regenerate Single Scene/01 Intro")]
+        public static void GenerateIntroOnly() => RegenerateOne(BuildIntro, SceneNames.Intro);
+
+        [MenuItem("Rogue Protocol/Regenerate Single Scene/02 Main Menu")]
+        public static void GenerateMainMenuOnly() => RegenerateOne(BuildMainMenu, SceneNames.MainMenu);
+
+        [MenuItem("Rogue Protocol/Regenerate Single Scene/03 Character Select")]
+        public static void GenerateCharacterSelectOnly() => RegenerateOne(BuildCharacterSelect, SceneNames.CharacterSelect);
+
+        [MenuItem("Rogue Protocol/Regenerate Single Scene/04 Mode Select")]
+        public static void GenerateModeSelectOnly() => RegenerateOne(BuildModeSelect, SceneNames.ModeSelect);
+
+        [MenuItem("Rogue Protocol/Regenerate Single Scene/05 Gameplay")]
+        public static void GenerateGameplayOnly() => RegenerateOne(BuildGameplay, SceneNames.Gameplay);
+
+        private static void RegenerateOne(System.Action build, string sceneName)
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Directory.CreateDirectory(SceneFolder);
+            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            build();
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.OpenScene(PathFor(sceneName));
+            Debug.Log($"Rogue Protocol: {sceneName} regenerated.");
+        }
+
+        private const string MainMenuBackgroundPath = "Assets/Art/UI/MainMenuBackground.png";
+
+        /// <summary>
+        /// Full-screen image behind the UI that covers the screen at any aspect ratio
+        /// (crops edges rather than stretching). Must be created before other UI so it draws first.
+        /// Returns the image's transform (null if missing): UI parented to it with fractional
+        /// anchors stays locked to the same spot in the artwork at any resolution.
+        /// </summary>
+        private static Transform CreateFullscreenBackground(Transform canvas, string spritePath)
+        {
+            // Full-screen art: no block compression (it smears the fog gradients and neon).
+            if (AssetImporter.GetAtPath(spritePath) is TextureImporter bgImporter &&
+                (bgImporter.textureCompression != TextureImporterCompression.Uncompressed ||
+                 bgImporter.maxTextureSize < 4096))
+            {
+                bgImporter.textureCompression = TextureImporterCompression.Uncompressed;
+                bgImporter.maxTextureSize = 4096;
+                bgImporter.SaveAndReimport();
+            }
+            var sprite = LoadSprite(spritePath);
+            if (sprite == null)
+            {
+                Debug.LogWarning($"Background not found at {spritePath}; using plain color.");
+                return null;
+            }
+
+            var go = new GameObject("Background", typeof(RectTransform));
+            go.transform.SetParent(canvas, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(1920, 1080);
+
+            var image = go.AddComponent<Image>();
+            image.sprite = sprite;
+            image.raycastTarget = false;
+
+            var fitter = go.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = sprite.rect.width / sprite.rect.height;
+            return go.transform;
+        }
+
+        private const string IntroBackgroundPath = "Assets/Art/UI/IntroBackground.png";
+
+        private static void BuildIntro()
+        {
+            var (scene, canvas) = NewMenuScene();
+
+            // The title and button labels are painted into the artwork, so the
+            // buttons are invisible hit areas placed over that text.
+            var frame = CreateFullscreenBackground(canvas, IntroBackgroundPath);
+            if (frame != null)
+            {
+                // Fractions of the image (0,0 = bottom-left, 1,1 = top-right).
+                var start = CreateHotspot(frame, "StartGameButton", new Vector2(0.410f, 0.226f), new Vector2(0.590f, 0.274f));
+                var settings = CreateHotspot(frame, "SettingsButton", new Vector2(0.432f, 0.172f), new Vector2(0.568f, 0.218f));
+                var exit = CreateHotspot(frame, "ExitButton", new Vector2(0.465f, 0.120f), new Vector2(0.535f, 0.166f));
+
+                var menu = new GameObject("IntroMenu").AddComponent<IntroMenu>();
+                Assign(menu, "startButton", start);
+                Assign(menu, "settingsButton", settings);
+                Assign(menu, "exitButton", exit);
+
+                AddIntroEffects(canvas, frame);
+                AddMenuMusic();
+                AddOpeningSequence(canvas, frame);
+
+                // Menu sounds and rain ambience.
+                var hover = LoadClip("UiHover");
+                var click = LoadClip("UiClick");
+                foreach (var b in new[] { start, settings, exit })
+                    b.gameObject.AddComponent<RogueProtocol.Audio.UiSound>().Configure(hover, click);
+                var ambience = new GameObject("RainAmbience", typeof(AudioSource));
+                ambience.AddComponent<RogueProtocol.Audio.AmbientLoop>().Configure(LoadClip("RainAmbience"), 0.3f);
+            }
+            else
+            {
+                Debug.LogWarning($"Intro background not found at {IntroBackgroundPath}; using plain layout.");
+                CreateText(canvas, "Title", "ROGUE PROTOCOL", 110, Cyan, new Vector2(0, 180), new Vector2(1400, 160));
+                var start = CreateButton(canvas, "StartButton", "START GAME", new Vector2(0, -100));
+                var settings = CreateButton(canvas, "SettingsButton", "SETTINGS", new Vector2(0, -220));
+                var exit = CreateButton(canvas, "ExitButton", "EXIT", new Vector2(0, -340));
+
+                var menu = new GameObject("IntroMenu").AddComponent<IntroMenu>();
+                Assign(menu, "startButton", start);
+                Assign(menu, "settingsButton", settings);
+                Assign(menu, "exitButton", exit);
+            }
+
+            Save(scene, SceneNames.Intro);
+        }
+
+        private const string FxFolder = "Assets/Art/FX/";
+
+        /// <summary>
+        /// Ambient effects for the title screen, driven by IntroAnimator.
+        /// Glows are children of the artwork (they move with its drift); rain, vignette,
+        /// scanlines and lightning are full-screen layers above it. None block clicks.
+        /// </summary>
+        private static void AddIntroEffects(Transform canvas, Transform art)
+        {
+            var glowSprite = LoadSprite(FxFolder + "Glow.png");
+
+            // Neon glow behind the painted ROGUE PROTOCOL title.
+            var titleGlow = CreateFractionImage(art, "TitleGlow",
+                (new Vector2(0.24f, 0.40f), new Vector2(0.76f, 0.72f)));
+            titleGlow.sprite = glowSprite;
+            titleGlow.color = new Color(0.25f, 0.85f, 1f, 0f);
+            titleGlow.transform.SetAsFirstSibling();
+
+            // Breathing glow behind the painted START GAME label.
+            var startPulse = CreateFractionImage(art, "StartPulse",
+                (new Vector2(0.38f, 0.205f), new Vector2(0.62f, 0.295f)));
+            startPulse.sprite = glowSprite;
+            startPulse.color = new Color(1f, 0.25f, 0.45f, 0f);
+            startPulse.transform.SetSiblingIndex(1);
+
+            AddCityLife(art, glowSprite);
+
+            // Low fog drifting across the lower part of the city.
+            var fog = CreateFullscreenRaw(canvas, "Fog", LoadRepeatingTexture(FxFolder + "Fog.png"),
+                new Rect(0, 0, 1.3f, 1f), new Color(1f, 1f, 1f, 0.16f));
+            FitFraction(fog.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.6f));
+
+            // Rain in three depths. Tiles are square on screen (512, 768, 1536 px), and the
+            // scroll speed's x/y ratio matches the streaks' 14 degree slant. A screen-space
+            // mask thins the rain over the menu and title.
+            var rainMat = GetOrCreateMaterial("RainScreenMasked", "RogueProtocol/UI/ScreenMasked",
+                m => m.SetTexture("_ScreenMask", LoadClampTexture(FxFolder + "RainScreenMask.png")));
+            var rainFar = CreateFullscreenRaw(canvas, "RainFar", LoadRepeatingTexture(FxFolder + "RainFar.png"),
+                new Rect(0, 0, 3.75f, 2.1f), new Color(1f, 1f, 1f, 0.45f));
+            var rainMid = CreateFullscreenRaw(canvas, "RainMid", LoadRepeatingTexture(FxFolder + "RainMid.png"),
+                new Rect(0, 0, 2.5f, 1.4f), new Color(1f, 1f, 1f, 0.45f));
+            var rainNear = CreateFullscreenRaw(canvas, "RainNear", LoadRepeatingTexture(FxFolder + "RainNear.png"),
+                new Rect(0, 0, 1.25f, 0.7f), new Color(1f, 1f, 1f, 0.38f));
+            rainFar.material = rainMid.material = rainNear.material = rainMat;
+
+            var vignette = CreateFractionImage(canvas, "Vignette", (Vector2.zero, Vector2.one));
+            vignette.sprite = LoadSprite(FxFolder + "Vignette.png");
+
+            var scanlines = CreateFullscreenRaw(canvas, "Scanlines",
+                LoadRepeatingTexture(FxFolder + "Scanlines.png", FilterMode.Point),
+                new Rect(0, 0, 1f, 270f), new Color(1f, 1f, 1f, 0.12f));
+
+            // Lightning lights up the sky only (gradient fading out above the road), behind the UI.
+            var lightning = CreateFractionImage(art, "Lightning", (new Vector2(0f, 0.35f), Vector2.one));
+            lightning.sprite = LoadSprite(FxFolder + "SkyFlash.png");
+            lightning.color = new Color(0.6f, 0.75f, 1f, 0f);
+            lightning.transform.SetSiblingIndex(art.Find("CityLife").GetSiblingIndex() + 1); // above city life, below the buttons
+
+            var animator = new GameObject("IntroAnimator").AddComponent<IntroAnimator>();
+            var so = new SerializedObject(animator);
+            so.FindProperty("background").objectReferenceValue = art;
+            so.FindProperty("titleGlow").objectReferenceValue = titleGlow;
+            so.FindProperty("startPulse").objectReferenceValue = startPulse;
+            var layers = new[] { rainFar, rainMid, rainNear, fog };
+            var speeds = new[]
+            {
+                new Vector2(0.25f, 1.0f), new Vector2(0.32f, 1.3f), new Vector2(0.31f, 1.25f), new Vector2(0.008f, 0f),
+            };
+            var layersProp = so.FindProperty("rainLayers");
+            var speedsProp = so.FindProperty("rainSpeeds");
+            layersProp.arraySize = speedsProp.arraySize = layers.Length;
+            for (int i = 0; i < layers.Length; i++)
+            {
+                layersProp.GetArrayElementAtIndex(i).objectReferenceValue = layers[i];
+                speedsProp.GetArrayElementAtIndex(i).vector2Value = speeds[i];
+            }
+            so.FindProperty("scanlines").objectReferenceValue = scanlines;
+            so.FindProperty("lightning").objectReferenceValue = lightning;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Neon signs in the intro artwork (fractions of the image) and their glow colors.
+        private static readonly (Vector2 min, Vector2 max, Color color)[] IntroSigns =
+        {
+            (new Vector2(0.060f, 0.700f), new Vector2(0.155f, 1.000f), new Color(0.2f, 0.9f, 1f)),   // GEN-CORP logo
+            (new Vector2(0.000f, 0.390f), new Vector2(0.065f, 0.770f), new Color(1f, 0.3f, 0.8f)),   // left pink panel
+            (new Vector2(0.060f, 0.230f), new Vector2(0.140f, 0.670f), new Color(0.2f, 0.9f, 1f)),   // left cyan panel
+            (new Vector2(0.268f, 0.450f), new Vector2(0.308f, 0.720f), new Color(1f, 0.3f, 0.8f)),   // center-left billboard
+            (new Vector2(0.727f, 0.460f), new Vector2(0.772f, 0.675f), new Color(1f, 0.3f, 0.7f)),   // center-right billboard
+            (new Vector2(0.810f, 0.660f), new Vector2(0.912f, 0.850f), new Color(0.2f, 0.9f, 1f)),   // CYBERNETIC ENHANCEMENT
+            (new Vector2(0.815f, 0.835f), new Vector2(0.895f, 1.000f), new Color(1f, 0.3f, 0.8f)),   // top-right billboard
+            (new Vector2(0.832f, 0.320f), new Vector2(0.900f, 0.640f), new Color(0.2f, 0.9f, 1f)),   // right hologram
+            (new Vector2(0.925f, 0.370f), new Vector2(0.995f, 0.965f), new Color(1f, 0.2f, 0.25f)),  // red vertical sign
+        };
+
+        private const string IntroCarsFolder = "Assets/Art/UI/IntroCars/";
+
+        // Hover-car traffic. Paths are quadratic curves in fractions of the image
+        // (from, bend, to). Lanes avoid the painted title and menu. Scales fake depth:
+        // cars shrink and fade into the haze as they fly away, or grow as they approach.
+        private static readonly (string file, Vector2 from, Vector2 bend, Vector2 to, float seconds,
+            float offset, Vector2 scale, float ease, float alpha)[] IntroCars =
+        {
+            // Close car sweeping in from the left and banking away between the left towers.
+            ("HoverCarA", new Vector2(-0.10f, 0.40f), new Vector2(0.14f, 0.50f), new Vector2(0.25f, 0.70f), 9f, 0.10f,
+                new Vector2(1.25f, 0.30f), 0.75f, 1f),
+            // Distant car appearing out of the haze on the right and rushing past the camera.
+            ("HoverCarB", new Vector2(0.72f, 0.66f), new Vector2(0.86f, 0.62f), new Vector2(1.15f, 0.42f), 7f, 0.55f,
+                new Vector2(0.25f, 1.35f), 1.8f, 1f),
+            // High lane: slow traffic crossing the sky above the skyline, right to left.
+            ("HoverCarA", new Vector2(1.08f, 0.86f), new Vector2(0.50f, 0.79f), new Vector2(-0.08f, 0.88f), 19f, 0.30f,
+                new Vector2(0.55f, 0.55f), 1f, 0.9f),
+            // Far lane, left to right, small and hazy.
+            ("HoverCarB", new Vector2(-0.06f, 0.77f), new Vector2(0.40f, 0.73f), new Vector2(1.06f, 0.80f), 26f, 0.80f,
+                new Vector2(0.4f, 0.4f), 1f, 0.8f),
+            // Car leaving the left skyline and diving toward the camera on the lower left.
+            ("HoverCarB", new Vector2(0.20f, 0.74f), new Vector2(0.10f, 0.62f), new Vector2(-0.15f, 0.46f), 8f, 0.25f,
+                new Vector2(0.28f, 1.2f), 1.7f, 1f),
+            // Right side, receding up into the towers.
+            ("HoverCarA", new Vector2(1.12f, 0.36f), new Vector2(0.86f, 0.42f), new Vector2(0.76f, 0.72f), 10f, 0.70f,
+                new Vector2(1.15f, 0.30f), 0.75f, 1f),
+        };
+
+        // Size of a hover car at scale 1, in canvas units (sprite is 384x128).
+        private static readonly Vector2 HoverCarSize = new Vector2(180f, 60f);
+
+        // Red warning lights on the central tower.
+        private static readonly Vector2[] TowerLights =
+        {
+            new Vector2(0.471f, 0.804f), new Vector2(0.535f, 0.811f),
+            new Vector2(0.501f, 0.694f), new Vector2(0.438f, 0.738f),
+        };
+
+        /// <summary>
+        /// Moving and blinking details layered onto the intro artwork: buzzing neon signs,
+        /// tower warning lights, flying cars and road traffic. All are children of the art
+        /// so they stay pinned to it while it drifts.
+        /// </summary>
+        private static void AddCityLife(Transform art, Sprite glowSprite)
+        {
+            var life = new GameObject("CityLife", typeof(RectTransform));
+            life.transform.SetParent(art, false);
+            FitFraction(life.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+            life.transform.SetSiblingIndex(2); // above the art's glows, below the buttons
+
+            var artTexture = art.GetComponent<Image>().sprite.texture;
+            AddWetGround(art, artTexture);
+            AddSignGlitches(life.transform, artTexture);
+            AddNeonCharacters(life.transform, artTexture);
+
+            for (int i = 0; i < IntroSigns.Length; i++)
+            {
+                var s = IntroSigns[i];
+                var sign = CreateFractionImage(life.transform, $"SignGlow_{i}", (s.min, s.max));
+                sign.sprite = glowSprite;
+                sign.color = new Color(s.color.r, s.color.g, s.color.b, 0f);
+                // Most signs hum steadily; a couple are "broken" and stutter more often.
+                sign.gameObject.AddComponent<NeonFlicker>()
+                    .Configure(Random.Range(0.14f, 0.24f), i % 4 == 1 ? 0.5f : Random.Range(0.04f, 0.12f));
+            }
+
+            for (int i = 0; i < TowerLights.Length; i++)
+            {
+                var p = TowerLights[i];
+                var light = CreateFractionImage(life.transform, $"TowerLight_{i}",
+                    (p - new Vector2(0.008f, 0.014f), p + new Vector2(0.008f, 0.014f)));
+                light.sprite = glowSprite;
+                light.color = new Color(1f, 0.15f, 0.15f, 0f);
+                light.gameObject.AddComponent<BlinkLight>().Configure(1.8f, i * 0.23f);
+            }
+
+            // Hover cars with a speed-stretched light trail behind them.
+            var trailSprite = LoadSprite(FxFolder + "CarTrail.png");
+            for (int i = 0; i < IntroCars.Length; i++)
+            {
+                var c = IntroCars[i];
+                var sprite = LoadSprite($"{IntroCarsFolder}{c.file}.png");
+                var img = CreateMoverImage(life.transform, $"FlyingCar_{i}", sprite, HoverCarSize, Color.white);
+
+                var trail = CreateMoverImage(img.transform, "Trail", trailSprite, new Vector2(0f, 26f),
+                    new Color(0.75f, 0.9f, 1f));
+                var trt = trail.rectTransform;
+                trt.anchorMin = trt.anchorMax = new Vector2(0.04f, 0.47f); // at the tail-light
+                trt.pivot = new Vector2(1f, 0.5f);
+                trt.anchoredPosition = Vector2.zero;
+
+                // Head/tail-light glows so the car reads as lights even when small and far.
+                var head = CreateMoverImage(img.transform, "HeadGlow", glowSprite, new Vector2(46f, 28f),
+                    new Color(0.85f, 0.95f, 1f));
+                head.rectTransform.anchorMin = head.rectTransform.anchorMax = new Vector2(0.96f, 0.42f);
+                var tail = CreateMoverImage(img.transform, "TailGlow", glowSprite, new Vector2(34f, 24f),
+                    new Color(1f, 0.15f, 0.2f));
+                tail.rectTransform.anchorMin = tail.rectTransform.anchorMax = new Vector2(0.045f, 0.5f);
+
+                img.gameObject.AddComponent<FlyingCar>()
+                    .Configure(c.from, c.bend, c.to, c.seconds, c.offset, c.scale, c.ease, c.alpha, trt,
+                        new Graphic[] { head, tail });
+            }
+
+            var lights = LoadSprite(FxFolder + "CarLights.png");
+            var vanish = new Vector2(0.512f, 0.36f); // where the bridge road meets the horizon
+            // Tail-lights driving away (fast near the camera, slowing into the distance).
+            for (int i = 0; i < 3; i++)
+            {
+                var img = CreateMoverImage(life.transform, $"TailLights_{i}", lights, new Vector2(64, 24),
+                    new Color(1f, 0.15f, 0.2f));
+                img.gameObject.AddComponent<AnchorPathMover>()
+                    .Configure(new Vector2(0.56f, -0.05f), vanish + new Vector2(0.004f, 0f), 7f, i / 3f,
+                        new Vector2(1.6f, 0.12f), 0.45f, 0.9f);
+            }
+            // Headlights coming toward the camera (slow far away, rushing past up close).
+            for (int i = 0; i < 2; i++)
+            {
+                var img = CreateMoverImage(life.transform, $"Headlights_{i}", lights, new Vector2(64, 24),
+                    new Color(0.85f, 0.95f, 1f));
+                img.gameObject.AddComponent<AnchorPathMover>()
+                    .Configure(vanish - new Vector2(0.004f, 0f), new Vector2(0.44f, -0.08f), 6f, 0.2f + i * 0.5f,
+                        new Vector2(0.12f, 1.8f), 2.2f, 0.95f);
+            }
+        }
+
+        // Wet areas of the intro art (fractions) where raindrop ripples land.
+        private static readonly Vector4[] RippleAreas =
+        {
+            new Vector4(0.32f, 0.00f, 0.78f, 0.10f), // bridge road, near
+            new Vector4(0.36f, 0.00f, 0.70f, 0.06f), // (listed twice: most visible rain lands up close)
+            new Vector4(0.46f, 0.30f, 0.55f, 0.36f), // bridge road, far
+            new Vector4(0.13f, 0.02f, 0.30f, 0.20f), // left street
+            new Vector4(0.70f, 0.05f, 0.84f, 0.24f), // right ground
+        };
+
+        /// <summary>
+        /// Shimmering reflections on the wet road and streets (the bottom 40% of the art
+        /// redrawn through a wobble shader, masked to the wet areas), plus raindrop ripples.
+        /// </summary>
+        private static void AddWetGround(Transform art, Texture artTexture)
+        {
+            var region = new Rect(0f, 0f, 1f, 0.40f);
+            var mat = GetOrCreateMaterial("WetShimmer", "RogueProtocol/UI/WetShimmer", m =>
+            {
+                m.SetTexture("_WetMask", LoadClampTexture(FxFolder + "WetMask.png"));
+                m.SetTexture("_Noise", LoadRepeatingTexture(FxFolder + "Noise.png"));
+                m.SetVector("_Region", new Vector4(region.x, region.y, region.width, region.height));
+                m.SetFloat("_Strength", 0.006f);
+                m.SetFloat("_Speed", 0.25f);
+                m.SetFloat("_Sparkle", 0.7f);
+            });
+            var wet = CreateFullscreenRaw(art, "WetShimmer", artTexture, region, Color.white);
+            FitFraction(wet.rectTransform, region.min, region.max);
+            wet.material = mat;
+            wet.transform.SetAsFirstSibling();
+
+            var ripples = new GameObject("RainRipples", typeof(RectTransform));
+            ripples.transform.SetParent(art, false);
+            FitFraction(ripples.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+            ripples.transform.SetSiblingIndex(1);
+            ripples.AddComponent<RainRipples>().Configure(LoadSprite(FxFolder + "Ripple.png"), RippleAreas);
+        }
+
+        /// <summary>Glitch bursts and a rolling refresh bar on the digital billboards.</summary>
+        private static void AddSignGlitches(Transform parent, Texture artTexture)
+        {
+            var bar = LoadSprite(FxFolder + "Glow.png");
+            // Every sign except the last one (the red neon tube sign, which flickers per character).
+            for (int i = 0; i < IntroSigns.Length - 1; i++)
+            {
+                var s = IntroSigns[i];
+                var go = new GameObject($"SignGlitch_{i}", typeof(RectTransform));
+                go.transform.SetParent(parent, false);
+                FitFraction(go.GetComponent<RectTransform>(), s.min, s.max);
+                var uv = new Rect(s.min, s.max - s.min);
+                var tint = new Color(s.color.r, s.color.g, s.color.b, 0.10f);
+                go.AddComponent<SignGlitch>().Configure(artTexture, uv, bar, tint, i == 7 ? 1.6f : 1f);
+            }
+        }
+
+        // Characters of the red vertical neon sign, in intro-art pixels (1024x572): x0, y0, x1, y1 (top-down).
+        private static readonly Vector4[] NeonChars =
+        {
+            new Vector4(963, 42, 998, 80), new Vector4(963, 80, 998, 120),
+            new Vector4(963, 120, 998, 160), new Vector4(963, 160, 998, 194),
+            new Vector4(968, 202, 1006, 240), new Vector4(968, 240, 1006, 276),
+            new Vector4(968, 276, 1006, 312), new Vector4(968, 312, 1006, 346),
+        };
+
+        private const string RevealFolder = "Assets/Art/UI/IntroReveal/";
+
+        // Text-free patches over the painted title, year and menu (intro-art pixels: x0, y0, x1, y1, top-down).
+        private static readonly Vector4 TitleCoverPx = new Vector4(272, 177, 753, 323);
+        private static readonly Vector4 YearCoverPx = new Vector4(402, 287, 623, 356);
+        private static readonly Vector4 MenuCoverPx = new Vector4(397, 387, 628, 526);
+
+        private static (Vector2 min, Vector2 max) PxToFraction(Vector4 px) =>
+            (new Vector2(px.x / 1024f, 1f - px.w / 572f), new Vector2(px.z / 1024f, 1f - px.y / 572f));
+
+        private static readonly string[] BootText =
+        {
+            "NEO-TOKYO CITYNET // NODE 7-B // 2099",
+            "> BIO-ENHANCEMENT PROTOCOL ...... LOADED",
+            "> NEURAL LINK INTEGRITY ......... 98.2%",
+            "WARNING: ROGUE PROTOCOL DETECTED",
+        };
+
+        /// <summary>
+        /// Opening animation on first launch: boot screen, city reveal, title power-on.
+        /// Builds the overlays it needs and wires them to an IntroSequence.
+        /// </summary>
+        private static void AddOpeningSequence(Transform canvas, Transform art)
+        {
+            var artTexture = art.GetComponent<Image>().sprite.texture;
+
+            // Covers that hide the painted text until it powers on (on top of the art and city life).
+            Image Cover(string file, Vector4 px)
+            {
+                var img = CreateFractionImage(art, $"{file}", PxToFraction(px));
+                img.sprite = LoadSprite($"{RevealFolder}{file}.png");
+                return img;
+            }
+            var titleCover = Cover("IntroTitleCover", TitleCoverPx);
+            var yearCover = Cover("IntroYearCover", YearCoverPx);
+            var menuCover = Cover("IntroMenuCover", MenuCoverPx);
+
+            // Chromatic glitch slices on the title (also glitches now and then while idle).
+            var titleRect = PxToFraction(new Vector4(290, 195, 735, 305));
+            var glitchGo = new GameObject("TitleGlitch", typeof(RectTransform));
+            glitchGo.transform.SetParent(art, false);
+            FitFraction(glitchGo.GetComponent<RectTransform>(), titleRect.min, titleRect.max);
+            var titleGlitch = glitchGo.AddComponent<SignGlitch>();
+            titleGlitch.Configure(artTexture, new Rect(titleRect.min, titleRect.max - titleRect.min),
+                null, Color.clear, 0.4f);
+
+            var flash = CreateFractionImage(art, "TitleFlash",
+                (titleRect.min - new Vector2(0.06f, 0.08f), titleRect.max + new Vector2(0.06f, 0.08f)));
+            flash.sprite = LoadSprite(FxFolder + "Glow.png");
+            flash.color = new Color(0.55f, 0.9f, 1f, 0f);
+
+            // Out-of-focus copy of the (text-free) art, and a darkness layer, for the reveal.
+            var blur = CreateFractionImage(art, "RevealBlur", (Vector2.zero, Vector2.one));
+            blur.sprite = LoadSprite(RevealFolder + "IntroBackgroundBlur.png");
+            var dark = CreateFractionImage(art, "RevealDark", (Vector2.zero, Vector2.one));
+            dark.color = Color.black;
+            flash.transform.SetAsLastSibling();
+
+            // Click blocker until the menu is ready.
+            var blocker = CreateFractionImage(canvas, "IntroInputBlocker", (Vector2.zero, Vector2.one));
+            blocker.color = Color.clear;
+            blocker.raycastTarget = true;
+
+            // Boot screen.
+            var bootGo = new GameObject("BootScreen", typeof(RectTransform));
+            bootGo.transform.SetParent(canvas, false);
+            FitFraction(bootGo.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+            var bootGroup = bootGo.AddComponent<CanvasGroup>();
+            bootGroup.blocksRaycasts = true;
+            var bootBg = bootGo.AddComponent<Image>();
+            bootBg.color = new Color(0.01f, 0.02f, 0.03f);
+
+            var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/ShareTechMono-Regular.ttf") ?? _font;
+            var lines = new Text[BootText.Length];
+            for (int i = 0; i < BootText.Length; i++)
+            {
+                bool header = i == 0, warning = i == BootText.Length - 1;
+                var line = CreateText(bootGo.transform, $"BootLine_{i}", BootText[i], warning ? 50 : 34,
+                    warning ? new Color(1f, 0.22f, 0.32f) : header ? new Color(0.3f, 0.75f, 0.7f) : new Color(0.4f, 1f, 0.85f),
+                    Vector2.zero, new Vector2(1600, 70));
+                line.font = font;
+                line.fontStyle = FontStyle.Normal;
+                line.alignment = TextAnchor.MiddleLeft;
+                var rt = line.rectTransform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = new Vector2(170f, warning ? -560f : -330f - i * 62f);
+                lines[i] = line;
+            }
+
+            var scan = CreateFullscreenRaw(bootGo.transform, "BootScanlines",
+                LoadRepeatingTexture(FxFolder + "Scanlines.png", FilterMode.Point),
+                new Rect(0, 0, 1f, 270f), new Color(1f, 1f, 1f, 0.25f));
+            scan.transform.SetAsLastSibling();
+
+            // Neon sign glows that switch on one by one.
+            var signs = art.GetComponentsInChildren<NeonFlicker>(true);
+
+            var seq = new GameObject("IntroSequence").AddComponent<IntroSequence>();
+            var so = new SerializedObject(seq);
+            so.FindProperty("boot").objectReferenceValue = bootGroup;
+            SetArray(so.FindProperty("bootLines"), lines);
+            so.FindProperty("animator").objectReferenceValue = Object.FindFirstObjectByType<IntroAnimator>();
+            so.FindProperty("blurOverlay").objectReferenceValue = blur;
+            so.FindProperty("darkOverlay").objectReferenceValue = dark;
+            SetArray(so.FindProperty("signs"), signs);
+            so.FindProperty("titleCover").objectReferenceValue = titleCover;
+            so.FindProperty("yearCover").objectReferenceValue = yearCover;
+            so.FindProperty("menuCover").objectReferenceValue = menuCover;
+            so.FindProperty("titleGlitch").objectReferenceValue = titleGlitch;
+            so.FindProperty("titleFlash").objectReferenceValue = flash;
+            so.FindProperty("inputBlocker").objectReferenceValue = blocker;
+            so.FindProperty("typeClick").objectReferenceValue = LoadClip("TypeClick");
+            so.FindProperty("bootBeep").objectReferenceValue = LoadClip("BootBeep");
+            so.FindProperty("glitchHit").objectReferenceValue = LoadClip("GlitchHit");
+            so.FindProperty("revealBoom").objectReferenceValue = LoadClip("RevealBoom");
+            so.FindProperty("neonPowerOn").objectReferenceValue = LoadClip("NeonPowerOn");
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetArray(SerializedProperty prop, Object[] items)
+        {
+            prop.arraySize = items.Length;
+            for (int i = 0; i < items.Length; i++)
+                prop.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
+
+        private const string SfxFolder = "Assets/Audio/SFX/";
+
+        private static AudioClip LoadClip(string name)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{SfxFolder}{name}.wav");
+            if (clip == null) Debug.LogWarning($"Sound missing: {SfxFolder}{name}.wav");
+            return clip;
+        }
+
+        private const string MenuMusicPath = "Assets/Audio/IntroMusic.wav";
+
+        /// <summary>Looping music that starts on the title screen and carries through the menus.</summary>
+        private static void AddMenuMusic()
+        {
+            // Long music: stream it from disk, compressed, instead of decoding it all into memory.
+            if (AssetImporter.GetAtPath(MenuMusicPath) is AudioImporter importer &&
+                importer.defaultSampleSettings.loadType != AudioClipLoadType.Streaming)
+            {
+                var settings = importer.defaultSampleSettings;
+                settings.loadType = AudioClipLoadType.Streaming;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.quality = 0.7f;
+                importer.defaultSampleSettings = settings;
+                importer.SaveAndReimport();
+            }
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(MenuMusicPath);
+            if (clip == null)
+            {
+                Debug.LogWarning($"Menu music not found at {MenuMusicPath}");
+                return;
+            }
+            var go = new GameObject("MenuMusic", typeof(AudioSource));
+            go.AddComponent<RogueProtocol.Audio.MenuMusic>().Configure(clip, 0.6f);
+        }
+
+        // Area of the intro art covered by NeonSignOff.png, in pixels: x0, y0, x1, y1 (top-down).
+        private static readonly Vector4 NeonOffCrop = new Vector4(955, 36, 1012, 352);
+
+        /// <summary>Per-character tube failures on the red vertical neon sign.</summary>
+        private static void AddNeonCharacters(Transform parent, Texture artTexture)
+        {
+            var root = new GameObject("NeonSignCharacters", typeof(RectTransform));
+            root.transform.SetParent(parent, false);
+            FitFraction(root.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+
+            // NeonSignOff.png holds just the sign's red tube pixels, darkened (alpha = how much
+            // of a pixel is neon), cropped from the art at NeonOffCrop. Showing a character's part
+            // of it makes that tube look switched off without darkening the building around it.
+            var offTexture = LoadClampTexture(FxFolder + "NeonSignOff.png");
+            var crop = NeonOffCrop;
+            var overlays = new Graphic[NeonChars.Length];
+            for (int i = 0; i < NeonChars.Length; i++)
+            {
+                var c = NeonChars[i];
+                var min = new Vector2(c.x / 1024f, 1f - c.w / 572f);
+                var max = new Vector2(c.z / 1024f, 1f - c.y / 572f);
+                var uv = Rect.MinMaxRect(
+                    (c.x - crop.x) / (crop.z - crop.x), (crop.w - c.w) / (crop.w - crop.y),
+                    (c.z - crop.x) / (crop.z - crop.x), (crop.w - c.y) / (crop.w - crop.y));
+                var dead = CreateFullscreenRaw(root.transform, $"DeadTube_{i}", offTexture,
+                    uv, new Color(1f, 1f, 1f, 0f));
+                FitFraction(dead.rectTransform, min, max);
+                overlays[i] = dead;
+            }
+            root.AddComponent<NeonCharFlicker>().Configure(overlays, broken: 5);
+        }
+
+        private const string MaterialFolder = "Assets/Art/FX/Materials";
+
+        /// <summary>Loads or creates a material asset (so the shader is included in builds).</summary>
+        private static Material GetOrCreateMaterial(string name, string shaderName, System.Action<Material> setup)
+        {
+            var shader = Shader.Find(shaderName);
+            if (shader == null)
+            {
+                Debug.LogWarning($"Shader not found: {shaderName}");
+                return null;
+            }
+            if (!AssetDatabase.IsValidFolder(MaterialFolder))
+                AssetDatabase.CreateFolder("Assets/Art/FX", "Materials");
+            string path = $"{MaterialFolder}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.shader = shader;
+            setup(mat);
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssets();
+            return mat;
+        }
+
+        /// <summary>Loads a non-tiling mask texture.</summary>
+        private static Texture2D LoadClampTexture(string path)
+        {
+            if (AssetImporter.GetAtPath(path) is TextureImporter importer &&
+                (importer.textureType != TextureImporterType.Default ||
+                 importer.wrapMode != TextureWrapMode.Clamp || importer.mipmapEnabled))
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.SaveAndReimport();
+            }
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (tex == null) Debug.LogWarning($"Effect texture missing: {path}");
+            return tex;
+        }
+
+        private static Image CreateMoverImage(Transform parent, string name, Sprite sprite, Vector2 size, Color tint)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(-1f, -1f); // off-screen until the mover runs
+            rt.sizeDelta = size;
+            var image = go.AddComponent<Image>();
+            image.sprite = sprite;
+            image.color = new Color(tint.r, tint.g, tint.b, 0f);
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static RawImage CreateFullscreenRaw(Transform parent, string name, Texture texture, Rect uv, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            FitFraction(go.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+            var raw = go.AddComponent<RawImage>();
+            raw.texture = texture;
+            raw.uvRect = uv;
+            raw.color = color;
+            raw.raycastTarget = false;
+            return raw;
+        }
+
+        /// <summary>Loads a texture set up to tile (for scrolling RawImage effects).</summary>
+        private static Texture2D LoadRepeatingTexture(string path, FilterMode filter = FilterMode.Bilinear)
+        {
+            if (AssetImporter.GetAtPath(path) is TextureImporter importer &&
+                (importer.textureType != TextureImporterType.Default ||
+                 importer.wrapMode != TextureWrapMode.Repeat ||
+                 importer.mipmapEnabled || importer.filterMode != filter))
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.filterMode = filter;
+                importer.SaveAndReimport();
+            }
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (tex == null) Debug.LogWarning($"Effect texture missing: {path}");
+            return tex;
+        }
+
+        /// <summary>
+        /// Invisible button over painted artwork that glows faintly on hover/press.
+        /// When disabled it darkens the art underneath, so a painted button reads as inactive.
+        /// </summary>
+        private static Button CreateHotspot(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
+            Color? glow = null)
+        {
+            var g = glow ?? Cyan;
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            FitFraction(go.GetComponent<RectTransform>(), anchorMin, anchorMax);
+
+            var image = go.AddComponent<Image>();
+            image.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            image.type = Image.Type.Sliced;
+            image.color = Color.white;
+
+            var button = go.AddComponent<Button>();
+            var colors = button.colors;
+            colors.normalColor = new Color(1f, 1f, 1f, 0f);
+            colors.highlightedColor = new Color(g.r, g.g, g.b, 0.18f);
+            colors.selectedColor = new Color(g.r, g.g, g.b, 0.18f);
+            colors.pressedColor = new Color(Magenta.r, Magenta.g, Magenta.b, 0.30f);
+            colors.disabledColor = new Color(0f, 0f, 0f, 0.55f);
+            button.colors = colors;
+            return button;
+        }
+
+        /// <summary>Stretches a RectTransform over a fractional rectangle of its parent.</summary>
+        private static void FitFraction(RectTransform rt, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+        }
+
+        private static Sprite LoadSprite(string path)
+        {
+            // Full-screen art must be a single sprite. Unity sometimes imports large images
+            // as "Multiple" (a sprite sheet), and then there is no top-level Sprite to load.
+            if (AssetImporter.GetAtPath(path) is TextureImporter importer &&
+                (importer.textureType != TextureImporterType.Sprite ||
+                 importer.spriteImportMode != SpriteImportMode.Single ||
+                 importer.mipmapEnabled))
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path)
+                   ?? AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().FirstOrDefault();
+        }
+
+        private const string MonoFontPath = "Assets/Art/Fonts/ShareTechMono-Regular.ttf";
+        private static readonly Color PanelFill = new Color(0.02f, 0.04f, 0.09f, 0.82f);
+        private static readonly Color LockedRed = new Color(1f, 0.25f, 0.35f);
+
+        /// <summary>
+        /// Game type select, in the intro's neon-terminal style: glitching title, framed buttons
+        /// that glitch in one after another, neon hover highlight, sparks, fog and scanlines.
+        /// </summary>
+        private static void BuildMainMenu()
+        {
+            var (scene, canvas) = NewMenuScene();
+            var art = CreateFullscreenBackground(canvas, MainMenuBackgroundPath);
+            var mono = AssetDatabase.LoadAssetAtPath<Font>(MonoFontPath) ?? _font;
+            var glow = LoadSprite(FxFolder + "Glow.png");
+            if (art != null)
+            {
+                AddRoomLife(art, glow, CorridorLife);
+                AddLabLife(art, glow, mono);
+            }
+
+            var fog = AddMenuAtmosphere(canvas, glow, (new Vector2(0.22f, 0.1f), new Vector2(0.78f, 0.95f)));
+
+            // --- header ---
+            var header = new GameObject("Header", typeof(RectTransform));
+            header.transform.SetParent(canvas, false);
+            Place(header.GetComponent<RectTransform>(), new Vector2(0, 320), new Vector2(1400, 240));
+            header.AddComponent<UiEntrance>().Configure(0.1f, new Vector2(0f, 30f));
+
+            var titleGlow = CreateFractionImage(header.transform, "TitleGlow", (Vector2.zero, Vector2.one));
+            titleGlow.sprite = glow;
+            titleGlow.color = new Color(0.2f, 0.85f, 1f, 0.18f);
+            titleGlow.rectTransform.offsetMin = new Vector2(80f, 40f);
+            titleGlow.rectTransform.offsetMax = new Vector2(-80f, -40f);
+
+            var title = MonoText(header.transform, "Title", "SELECT GAME TYPE", 96, Cyan, mono,
+                new Vector2(0, 18), new Vector2(1400, 120));
+            var shadow = title.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            shadow.effectDistance = new Vector2(4, -4);
+            title.gameObject.AddComponent<GlitchText>();
+
+            var divider = CreateFractionImage(header.transform, "Divider", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+            divider.sprite = glow;
+            divider.color = new Color(Cyan.r, Cyan.g, Cyan.b, 0.9f);
+            Place(divider.rectTransform, new Vector2(0, -52), new Vector2(980, 8));
+
+            // --- buttons ---
+            var hover = LoadClip("UiHover");
+            var click = LoadClip("UiClick");
+            var campaign = CreateNeonButton(canvas, "CampaignButton", "CAMPAIGN",
+                new Vector2(0, 60), false, mono, 0.3f, hover, click);
+            var multiplayer = CreateNeonButton(canvas, "MultiplayerButton", "MULTIPLAYER",
+                new Vector2(0, -70), true, mono, 0.4f, hover, click);
+            var training = CreateNeonButton(canvas, "TrainingButton", "TRAINING",
+                new Vector2(0, -200), false, mono, 0.5f, hover, click);
+            var back = CreateNeonButton(canvas, "BackButton", "BACK",
+                new Vector2(-760, -450), false, mono, 0.7f, hover, click, new Vector2(240, 84));
+
+            AddButtonShine(campaign, glow, 2.5f);
+            AddButtonShine(training, glow, 3.4f);
+
+            AddScanlinesAndDrift(canvas, art, fog);
+
+            var menu = new GameObject("MainMenu").AddComponent<MainMenu>();
+            Assign(menu, "campaignButton", campaign);
+            Assign(menu, "multiplayerButton", multiplayer);
+            Assign(menu, "trainingButton", training);
+            Assign(menu, "backButton", back);
+            var menuSo = new SerializedObject(menu);
+            menuSo.FindProperty("transitionFont").objectReferenceValue = mono;
+            var sounds = menuSo.FindProperty("transitionSounds");
+            sounds.FindPropertyRelative("glitch").objectReferenceValue = LoadClip("GlitchHit");
+            sounds.FindPropertyRelative("powerOff").objectReferenceValue = LoadClip("UiClick");
+            sounds.FindPropertyRelative("powerOn").objectReferenceValue = LoadClip("BootBeep");
+            menuSo.ApplyModifiedPropertiesWithoutUndo();
+            Save(scene, SceneNames.MainMenu);
+        }
+
+        /// <summary>Animated details for a menu background, in pixels of the 1024x572 art
+        /// (rects are x0, y0 from the top-left, x1, y1). Leave a list empty to skip it.</summary>
+        private class RoomLife
+        {
+            public Vector4[] ceilingLights = new Vector4[0];
+            public int brokenLight = -1;              // this ceiling light stutters
+            public Vector4[] stripLights = new Vector4[0]; // small cool-white lights that hum
+            public Vector2[] alarms = new Vector2[0];  // centres of red blinking lights
+            public Vector4[] brackets = new Vector4[0]; // red target brackets, pulsing together
+            public Vector4[] holoScreens = new Vector4[0];
+            public Color holoColor = new Color(1f, 0.2f, 0.25f);
+            public Vector4[] monitors = new Vector4[0];
+            public Vector4? tubesGlow;
+            public Vector4[] tubes = new Vector4[0];   // insides, for bubbles
+        }
+
+        private static readonly RoomLife CorridorLife = new RoomLife
+        {
+            ceilingLights = new[] { new Vector4(430, 42, 595, 88), new Vector4(462, 158, 561, 190), new Vector4(474, 205, 549, 232) },
+            brokenLight = 1,
+            alarms = new[] { new Vector2(66, 135), new Vector2(253, 189), new Vector2(296, 309), new Vector2(763, 316), new Vector2(600, 290) },
+            holoScreens = new[] { new Vector4(292, 262, 337, 313), new Vector4(903, 160, 993, 302), new Vector4(713, 255, 729, 306) },
+            monitors = new[] { new Vector4(676, 272, 703, 306), new Vector4(920, 364, 966, 420), new Vector4(871, 311, 894, 333), new Vector4(312, 341, 346, 363) },
+            tubesGlow = new Vector4(70, 195, 285, 405),
+            tubes = new[] { new Vector4(102, 228, 218, 378), new Vector4(222, 246, 262, 378) },
+        };
+
+        private static readonly RoomLife LockerRoomLife = new RoomLife
+        {
+            ceilingLights = new[] { new Vector4(430, 34, 585, 64), new Vector4(462, 156, 557, 182), new Vector4(476, 218, 544, 238) },
+            brokenLight = 2,
+            stripLights = new[] { new Vector4(110, 203, 162, 223), new Vector4(192, 231, 228, 248), new Vector4(292, 262, 316, 277) },
+            alarms = new[] { new Vector2(30, 127), new Vector2(232, 186), new Vector2(342, 249), new Vector2(605, 291) },
+            brackets = new[] { new Vector4(426, 164, 462, 200), new Vector4(571, 164, 607, 200), new Vector4(449, 226, 476, 252), new Vector4(549, 226, 576, 252) },
+            holoScreens = new[] { new Vector4(923, 152, 1022, 306) },
+            holoColor = new Color(0.3f, 0.9f, 1f),
+            monitors = new[] { new Vector4(382, 326, 399, 341), new Vector4(892, 317, 919, 338), new Vector4(944, 372, 995, 432) },
+        };
+
+        /// <summary>
+        /// Brings a menu background to life: humming ceiling lights (one broken), blinking alarms,
+        /// pulsing target brackets, breathing tubes with bubbles, glitching holograms and
+        /// flickering monitors. All children of the artwork, so they follow its drift.
+        /// </summary>
+        private static void AddRoomLife(Transform art, Sprite glow, RoomLife room)
+        {
+            var life = new GameObject("RoomLife", typeof(RectTransform));
+            life.transform.SetParent(art, false);
+            FitFraction(life.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+            var artTexture = art.GetComponent<Image>().sprite.texture;
+
+            Image Glow(string name, Vector4 px, Color color)
+            {
+                var img = CreateFractionImage(life.transform, name, PxToFraction(px));
+                img.sprite = glow;
+                img.color = new Color(color.r, color.g, color.b, 0f);
+                return img;
+            }
+
+            var coolWhite = new Color(0.8f, 0.95f, 1f);
+            for (int i = 0; i < room.ceilingLights.Length; i++)
+                Glow($"CeilingLight_{i}", room.ceilingLights[i], coolWhite).gameObject.AddComponent<NeonFlicker>()
+                    .Configure(0.35f, i == room.brokenLight ? 0.8f : 0.05f);
+
+            for (int i = 0; i < room.stripLights.Length; i++)
+                Glow($"StripLight_{i}", room.stripLights[i], coolWhite).gameObject.AddComponent<NeonFlicker>()
+                    .Configure(0.3f, 0.06f);
+
+            for (int i = 0; i < room.alarms.Length; i++)
+            {
+                var c = room.alarms[i];
+                Glow($"Alarm_{i}", new Vector4(c.x - 18, c.y - 14, c.x + 18, c.y + 14), new Color(1f, 0.15f, 0.12f))
+                    .gameObject.AddComponent<BlinkLight>().Configure(1.4f + 0.3f * i, i * 0.37f);
+            }
+
+            for (int i = 0; i < room.brackets.Length; i++)
+                Glow($"Bracket_{i}", room.brackets[i], new Color(1f, 0.2f, 0.2f))
+                    .gameObject.AddComponent<BlinkLight>().Configure(1.2f, 0f); // all in step, like a target lock
+
+            if (room.tubesGlow.HasValue)
+                Glow("TubeGlow", room.tubesGlow.Value, new Color(0.3f, 0.9f, 1f)).gameObject.AddComponent<NeonFlicker>()
+                    .Configure(0.22f, 0.03f);
+            for (int i = 0; i < room.tubes.Length; i++)
+            {
+                var go = new GameObject($"TubeBubbles_{i}", typeof(RectTransform));
+                go.transform.SetParent(life.transform, false);
+                var r = PxToFraction(room.tubes[i]);
+                FitFraction(go.GetComponent<RectTransform>(), r.min, r.max);
+                go.AddComponent<RectMask2D>(); // keep bubbles inside the glass
+                go.AddComponent<FloatingSparks>().Configure(glow, i == 0 ? 14 : 6,
+                    new Vector2(4f, 10f), new Vector2(30f, 70f), new Vector2(2f, 8f), new Vector2(3f, 6f),
+                    new Color(0.7f, 1f, 1f), Color.white, 0.25f);
+            }
+
+            for (int i = 0; i < room.holoScreens.Length; i++)
+            {
+                var px = room.holoScreens[i];
+                var hc = room.holoColor;
+                Glow($"HoloGlow_{i}", px + new Vector4(-14, -14, 14, 14), hc).gameObject.AddComponent<NeonFlicker>()
+                    .Configure(0.2f, 0.25f);
+                AddScreenGlitch(life.transform, $"HoloGlitch_{i}", artTexture, px, glow,
+                    new Color(Mathf.Lerp(hc.r, 1f, 0.3f), Mathf.Lerp(hc.g, 1f, 0.3f), Mathf.Lerp(hc.b, 1f, 0.3f), 0.14f), 1.4f);
+            }
+
+            for (int i = 0; i < room.monitors.Length; i++)
+            {
+                var px = room.monitors[i];
+                Glow($"MonitorGlow_{i}", px + new Vector4(-8, -8, 8, 8), new Color(0.35f, 1f, 0.85f))
+                    .gameObject.AddComponent<NeonFlicker>().Configure(0.22f, 0.15f);
+                AddScreenGlitch(life.transform, $"MonitorGlitch_{i}", artTexture, px, glow,
+                    new Color(0.6f, 1f, 0.9f, 0.18f), 0.6f);
+            }
+        }
+
+        // Game type screen extras (pixels of the 1024x572 corridor art): the cryo tubes get a bio-scan line,
+        // the red hologram panel on the right a scrolling readout.
+        private static readonly Vector4[] LabScanTubes = { new Vector4(90, 216, 226, 394), new Vector4(226, 240, 260, 382) };
+        private static readonly Vector4 LabDataPanel = new Vector4(909, 168, 987, 296);
+
+        /// <summary>Bio-scan lines sweeping down the cryo tubes, and scrolling telemetry on the hologram.</summary>
+        private static void AddLabLife(Transform art, Sprite glow, Font mono)
+        {
+            var scanColor = new Color(0.45f, 1f, 1f);
+            for (int i = 0; i < LabScanTubes.Length; i++)
+            {
+                var r = PxToFraction(LabScanTubes[i]);
+                var area = new GameObject($"BioScan_{i}", typeof(RectTransform));
+                area.transform.SetParent(art, false);
+                FitFraction(area.GetComponent<RectTransform>(), r.min, r.max);
+                area.AddComponent<RectMask2D>();
+
+                var beam = CreateFractionImage(area.transform, "Beam", (new Vector2(0f, 1f), new Vector2(1f, 1f)));
+                beam.sprite = glow;
+                beam.color = new Color(scanColor.r, scanColor.g, scanColor.b, 0.55f);
+                beam.rectTransform.sizeDelta = new Vector2(0f, 46f);
+                var core = CreateFractionImage(beam.transform, "Core", (new Vector2(0f, 0.5f), new Vector2(1f, 0.5f)));
+                core.color = new Color(0.85f, 1f, 1f, 0.9f);
+                core.rectTransform.sizeDelta = new Vector2(0f, 2f);
+                // Both tubes scan together, the small one a beat behind, every few seconds.
+                area.AddComponent<SweepBeam>().Configure(beam.rectTransform, true, 2.2f, 3.8f, 1.2f + 0.35f * i, 0.8f);
+            }
+
+            var pr = PxToFraction(LabDataPanel);
+            var panel = new GameObject("DataStream", typeof(RectTransform));
+            panel.transform.SetParent(art, false);
+            FitFraction(panel.GetComponent<RectTransform>(), pr.min, pr.max);
+            panel.AddComponent<RectMask2D>();
+            var text = MonoText(panel.transform, "Readout", "", 13, new Color(1f, 0.45f, 0.5f, 0.55f), mono,
+                Vector2.zero, Vector2.zero);
+            var trt = text.rectTransform;
+            trt.anchorMin = new Vector2(0f, 1f);
+            trt.anchorMax = new Vector2(1f, 1f);
+            trt.pivot = new Vector2(0.5f, 1f);
+            trt.offsetMin = new Vector2(8f, -400f);
+            trt.offsetMax = new Vector2(-6f, 0f);
+            text.alignment = TextAnchor.UpperLeft;
+            text.gameObject.AddComponent<DataScroll>();
+            text.gameObject.AddComponent<NeonFlicker>().Configure(0.5f, 0.08f); // hologram hum
+        }
+
+        /// <summary>A soft diagonal light streak that crosses the button every few seconds (under the label).</summary>
+        private static void AddButtonShine(Button button, Sprite glow, float delay)
+        {
+            var area = new GameObject("Shine", typeof(RectTransform));
+            area.transform.SetParent(button.transform, false);
+            area.transform.SetSiblingIndex(0);
+            FitFraction(area.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+            area.AddComponent<RectMask2D>();
+            var streak = CreateFractionImage(area.transform, "Streak", (new Vector2(0f, 0.5f), new Vector2(0f, 0.5f)));
+            streak.sprite = glow;
+            streak.color = new Color(0.6f, 0.95f, 1f, 0.35f);
+            streak.rectTransform.sizeDelta = new Vector2(70f, 260f);
+            streak.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -22f);
+            area.AddComponent<SweepBeam>().Configure(streak.rectTransform, false, 0.9f, 5.5f, delay, 1f);
+        }
+
+        private static void AddScreenGlitch(Transform parent, string name, Texture artTexture, Vector4 px, Sprite bar,
+            Color barTint, float rate)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var r = PxToFraction(px);
+            FitFraction(go.GetComponent<RectTransform>(), r.min, r.max);
+            go.AddComponent<SignGlitch>().Configure(artTexture, new Rect(r.min, r.max - r.min), bar, barTint, rate);
+        }
+
+        private static Text MonoText(Transform parent, string name, string content, int size, Color color, Font font,
+            Vector2 position, Vector2 dimensions)
+        {
+            var text = CreateText(parent, name, content, size, color, position, dimensions);
+            text.font = font;
+            text.fontStyle = FontStyle.Normal;
+            return text;
+        }
+
+        /// <summary>
+        /// Sci-fi menu button: dark panel, thin frame with bright corner brackets, accent bar and
+        /// a centred label. Uses MenuHighlight for hover (the frame lights up) and UiEntrance to
+        /// glitch in. A locked button is styled red and dimmed, with a [LOCKED] tag.
+        /// </summary>
+        private static Button CreateNeonButton(Transform parent, string name, string label,
+            Vector2 position, bool locked, Font font, float entranceDelay, AudioClip hover, AudioClip click,
+            Vector2? size = null)
+        {
+            var dims = size ?? new Vector2(660, 112);
+            var accent = locked ? LockedRed : Cyan;
+            bool small = dims.y < 100f;
+
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            Place(go.GetComponent<RectTransform>(), position, dims);
+            var fill = go.AddComponent<Image>();
+            fill.color = locked ? new Color(0.03f, 0.03f, 0.06f, 0.65f) : PanelFill;
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = fill;
+            button.transition = Selectable.Transition.None;
+
+            var accents = AddNeonFrame(go.transform, accent, true);
+
+            var labelText = MonoText(go.transform, "Label", label, small ? 34 : 44,
+                locked ? new Color(0.55f, 0.58f, 0.65f) : TextLight, font, Vector2.zero, Vector2.zero);
+            FitFraction(labelText.rectTransform, Vector2.zero, Vector2.one);
+
+            if (locked)
+            {
+                var tag = MonoText(go.transform, "LockedTag", "[LOCKED]", 20,
+                    new Color(accent.r, accent.g, accent.b, 0.85f), font, Vector2.zero, new Vector2(140, 50));
+                var trt = tag.rectTransform;
+                trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(1f, 0.5f);
+                trt.anchoredPosition = new Vector2(-24f, 0f);
+                tag.alignment = TextAnchor.MiddleRight;
+            }
+
+            AddNeonHighlight(go, accent, accents, true);
+            go.AddComponent<UiEntrance>().Configure(entranceDelay, new Vector2(-80f, 0f));
+            go.AddComponent<RogueProtocol.Audio.UiSound>().Configure(hover, click);
+            return button;
+        }
+
+        /// <summary>
+        /// Thin frame with bright corner brackets (and optionally an accent bar down the left).
+        /// Returns the pieces, for MenuHighlight to light up on hover.
+        /// </summary>
+        private static System.Collections.Generic.List<Graphic> AddNeonFrame(Transform parent, Color accent,
+            bool accentBar)
+        {
+            var pieces = new System.Collections.Generic.List<Graphic>();
+            void Bar(string n, Vector2 aMin, Vector2 aMax, Vector2 oMin, Vector2 oMax, float alpha)
+            {
+                var img = CreateFractionImage(parent, n, (aMin, aMax));
+                img.rectTransform.offsetMin = oMin;
+                img.rectTransform.offsetMax = oMax;
+                img.color = new Color(accent.r, accent.g, accent.b, alpha);
+                pieces.Add(img);
+            }
+
+            Bar("FrameTop", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -2), Vector2.zero, 0.3f);
+            Bar("FrameBottom", Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 2), 0.3f);
+            Bar("FrameLeft", Vector2.zero, new Vector2(0, 1), Vector2.zero, new Vector2(2, 0), 0.3f);
+            Bar("FrameRight", new Vector2(1, 0), Vector2.one, new Vector2(-2, 0), Vector2.zero, 0.3f);
+
+            const float arm = 26f, thick = 3f;
+            for (int cx = 0; cx <= 1; cx++)
+            for (int cy = 0; cy <= 1; cy++)
+            {
+                var corner = new Vector2(cx, cy);
+                float sx = cx == 0 ? 1f : -1f, sy = cy == 0 ? 1f : -1f; // pointing inwards
+                Bar($"Corner{cx}{cy}H", corner, corner,
+                    new Vector2(Mathf.Min(0, sx * arm), Mathf.Min(0, sy * thick)),
+                    new Vector2(Mathf.Max(0, sx * arm), Mathf.Max(0, sy * thick)), 0.85f);
+                Bar($"Corner{cx}{cy}V", corner, corner,
+                    new Vector2(Mathf.Min(0, sx * thick), Mathf.Min(0, sy * arm)),
+                    new Vector2(Mathf.Max(0, sx * thick), Mathf.Max(0, sy * arm)), 0.85f);
+            }
+
+            if (accentBar)
+                Bar("AccentBar", Vector2.zero, new Vector2(0, 1), new Vector2(10, 14), new Vector2(16, -14), 0.7f);
+            return pieces;
+        }
+
+        /// <summary>Neon hover highlight; with keepGraphic the button's own panel stays visible.</summary>
+        private static void AddNeonHighlight(GameObject go, Color accent,
+            System.Collections.Generic.List<Graphic> accents, bool keepGraphic)
+        {
+            var highlight = go.AddComponent<MenuHighlight>();
+            var so = new SerializedObject(highlight);
+            so.FindProperty("keepButtonGraphic").boolValue = keepGraphic;
+            so.FindProperty("color").colorValue = accent;
+            var accentsProp = so.FindProperty("accents");
+            accentsProp.arraySize = accents?.Count ?? 0;
+            for (int i = 0; i < accentsProp.arraySize; i++)
+                accentsProp.GetArrayElementAtIndex(i).objectReferenceValue = accents[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private const string CharacterSelectBackgroundPath = "Assets/Art/UI/CharacterSelectLockerRoom.png";
+
+        // Buttons painted into the locker-room art (pixels of the 1024x572 image).
+        private static readonly Vector4 LockerBackPx = new Vector4(46, 505, 173, 550);
+        private static readonly Vector4 LockerDeployPx = new Vector4(857, 505, 985, 550);
+
+        // Where each fighter sits, left to right: front-left, back-left, back-right and front-right
+        // bench (pixels of the 1024x572 image: x0, y0 from the top-left, x1, y1).
+        // seat = the seated character's art (also the click area); floor = selection glow;
+        // stand = where a standing character's art goes, in front of the bench, feet on the floor.
+        private static readonly (Vector4 seat, Vector4 floor, Vector4 stand)[] LockerBenches =
+        {
+            (new Vector4(204, 239, 338, 477), new Vector4(228, 488, 364, 520), new Vector4(75, 225, 335, 505)),
+            (new Vector4(272, 262, 378, 420), new Vector4(255, 395, 395, 450), new Vector4(268, 215, 392, 425)),
+            (new Vector4(660, 262, 768, 420), new Vector4(645, 395, 785, 450), new Vector4(648, 215, 772, 425)),
+            (new Vector4(735, 220, 910, 495), new Vector4(710, 440, 935, 540), new Vector4(640, 132, 980, 500)),
+        };
+        // Front benches are drawn last, so their fighters stand in front of the back ones.
+        private static readonly int[] BenchDrawOrder = { 1, 2, 0, 3 };
+        private static readonly Vector2 StandingFeetPivot = new Vector2(0.447f, 0.004f);
+        // Seated art is lowered a little inside the seat rect so the hips rest on the seat
+        // and the feet reach the floor in front of the bench (pixels of the 1024x572 image).
+        private static readonly Vector4 SeatedArtOffset = new Vector4(0, 28, 0, 28);
+
+        /// <summary>
+        /// Fighter select over the locker-room art. Nothing is drawn on top of the image: each
+        /// fighter has an invisible slot on a bench where their seated art goes (set Portrait on
+        /// the CharacterSelectMenu component), with a floor glow in their colour while selected.
+        /// The painted BACK and DEPLOY get invisible hotspots; DEPLOY is dimmed until a pick.
+        /// </summary>
+        private static void BuildCharacterSelect()
+        {
+            var (scene, canvas) = NewMenuScene();
+            var art = CreateFullscreenBackground(canvas, CharacterSelectBackgroundPath);
+            if (art == null)
+            {
+                // Throw (not return) so the regenerate command stops and doesn't report success.
+                throw new System.InvalidOperationException(
+                    $"Character select needs a sprite at {CharacterSelectBackgroundPath}. Scene was not saved.");
+            }
+            var glow = LoadSprite(FxFolder + "Glow.png");
+            var hover = LoadClip("UiHover");
+            var click = LoadClip("UiClick");
+
+            AddRoomLife(art, glow, LockerRoomLife);
+
+            // --- fighters on the benches ---
+            var menu = new GameObject("CharacterSelectMenu").AddComponent<CharacterSelectMenu>();
+            var so = new SerializedObject(menu);
+
+            // Clicking empty space (anywhere not on a fighter or button) clears the pick.
+            var deselect = CreateHotspot(art, "DeselectArea", Vector2.zero, Vector2.one);
+            deselect.transition = Selectable.Transition.None;
+            deselect.GetComponent<Image>().color = Color.clear; // invisible, still clickable
+            so.FindProperty("deselectArea").objectReferenceValue = deselect;
+
+            var slotsProp = so.FindProperty("slots");
+            slotsProp.arraySize = PlaceholderFighters.Length;
+            foreach (int b in BenchDrawOrder)
+            {
+                // i = the fighter on bench b (their slot / fighter index); empty benches are skipped.
+                int i = System.Array.FindIndex(PlaceholderFighters, x => x.bench == b);
+                if (i < 0) continue;
+                var f = PlaceholderFighters[i];
+                var bench = LockerBenches[b];
+                var slotRoot = new GameObject($"Bench_{b + 1}", typeof(RectTransform));
+                slotRoot.transform.SetParent(art, false);
+                FitFraction(slotRoot.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+
+                // Seated art goes on the bench seat; standing art stands in front of the bench.
+                // Fighters without art keep the seat spot as their click area.
+                var sprite = f.art != null ? ImportCharacterSprite(f.art, 100f, StandingFeetPivot) : null;
+                bool standing = sprite != null && f.pose == ArtPose.Standing;
+                var menuFrames = f.art != null ? LoadMenuFrames(f.art) : null;
+                if (menuFrames != null) sprite = menuFrames.standUp[0];
+                var area = PxToFraction(menuFrames != null ? V4(menuFrames.layout.rect)
+                    : standing ? bench.stand
+                    : sprite != null ? bench.seat + SeatedArtOffset
+                    : bench.seat);
+                var floor = bench.floor;
+                if (standing) // glow under the standing fighter's feet
+                    floor = new Vector4(bench.stand.x + 40, bench.stand.w - 34, bench.stand.z - 40, bench.stand.w + 26);
+
+                // Draw order: floor glow, [bench shadows, bench neon], the fighter.
+                var floorGlow = CreateFractionImage(slotRoot.transform, "SelectionGlow", PxToFraction(floor));
+                floorGlow.sprite = glow;
+                floorGlow.enabled = false;
+
+                // Bench overlays (behind the fighter): contact shadows, then buzzing neon strips.
+                var benchLife = LoadBenchLife(b + 1);
+                if (benchLife != null)
+                {
+                    if (benchLife.shadow?.Length == 4)
+                    {
+                        var shadow = CreateFractionImage(slotRoot.transform, "BenchShadow", PxToFraction(V4(benchLife.shadow)));
+                        shadow.sprite = ImportCharacterSprite($"{BenchFolder}/Bench{b + 1}Shadow.png", 100f, new Vector2(0.5f, 0.5f));
+                        shadow.enabled = shadow.sprite != null;
+                    }
+                    if (benchLife.neon?.Length == 4)
+                    {
+                        var neon = CreateFractionImage(slotRoot.transform, "BenchNeon", PxToFraction(V4(benchLife.neon)));
+                        neon.sprite = ImportCharacterSprite($"{BenchFolder}/Bench{b + 1}Neon.png", 100f, new Vector2(0.5f, 0.5f));
+                        neon.enabled = neon.sprite != null;
+                        neon.gameObject.AddComponent<NeonFlicker>().Configure(0.9f, 0.06f);
+                    }
+                }
+
+                var portrait = CreateFractionImage(slotRoot.transform, "Portrait", area);
+                portrait.enabled = false;
+
+                UiPoseFrames player = null;
+                if (menuFrames != null)
+                {
+                    // Selected: stands up, waves, then idles. Pick cleared: sits back down.
+                    player = portrait.gameObject.AddComponent<UiPoseFrames>();
+                    var poseFrames = new SerializedObject(player);
+                    poseFrames.FindProperty("target").objectReferenceValue = portrait;
+                    SetArray(poseFrames.FindProperty("standUp"), menuFrames.standUp);
+                    SetArray(poseFrames.FindProperty("greet"), menuFrames.greet);
+                    SetArray(poseFrames.FindProperty("idle"), menuFrames.idle);
+                    poseFrames.FindProperty("standUpFps").floatValue = menuFrames.layout.standUpFps;
+                    poseFrames.FindProperty("loopFps").floatValue = menuFrames.layout.loopFps;
+                    poseFrames.FindProperty("playWhenEnabled").objectReferenceValue = floorGlow;
+                    poseFrames.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                if (sprite != null)
+                {
+                    // Breathing and a gentle sway; flexes and breathes faster while selected.
+                    // Seated characters sway less, so their hips stay on the seat. With menu frames it only
+                    // runs while seated: the rendered idle animation takes over once the fighter is up.
+                    var life = new SerializedObject(portrait.gameObject.AddComponent<UiIdleLife>());
+                    life.FindProperty("readyWhenEnabled").objectReferenceValue = floorGlow;
+                    if (!standing) life.FindProperty("swayDegrees").floatValue = 0.25f;
+                    if (player != null)
+                    {
+                        life.FindProperty("flexAmount").floatValue = 0f;
+                        life.FindProperty("stillWhileUp").objectReferenceValue = player;
+                    }
+                    life.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                var button = CreateHotspot(slotRoot.transform, "SelectButton", area.min, area.max);
+                button.transition = Selectable.Transition.None;
+                button.GetComponent<Image>().color = Color.clear; // invisible, still clickable
+                button.gameObject.AddComponent<RogueProtocol.Audio.UiSound>().Configure(hover, click);
+
+                var element = slotsProp.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative("fighterName").stringValue = f.name;
+                element.FindPropertyRelative("accent").colorValue = f.accent;
+                element.FindPropertyRelative("portrait").objectReferenceValue = sprite;
+                element.FindPropertyRelative("button").objectReferenceValue = button;
+                element.FindPropertyRelative("portraitImage").objectReferenceValue = portrait;
+                element.FindPropertyRelative("selectionHighlight").objectReferenceValue = floorGlow;
+                // Fighters who stand up when picked don't need the floor glow to show it.
+                element.FindPropertyRelative("showHighlight").boolValue = menuFrames == null;
+                element.FindPropertyRelative("nameLabel").objectReferenceValue = null;
+            }
+
+            // Painted BACK and DEPLOY: invisible hotspots with the neon hover.
+            Button PaintedButton(string name, Vector4 px)
+            {
+                var r = PxToFraction(px);
+                var b = CreateHotspot(art, name, r.min, r.max);
+                AddNeonHighlight(b.gameObject, Cyan, null, false);
+                b.gameObject.AddComponent<RogueProtocol.Audio.UiSound>().Configure(hover, click);
+                return b;
+            }
+            var back = PaintedButton("BackButton", LockerBackPx);
+            var deploy = PaintedButton("DeployButton", LockerDeployPx);
+            var deployLocked = CreateFractionImage(art, "DeployLocked", PxToFraction(LockerDeployPx + new Vector4(-2, -2, 2, 2)));
+            deployLocked.color = new Color(0.01f, 0.02f, 0.04f, 0.65f);
+
+            // Ambience (no dark pool: nothing to read on top of the image).
+            var fog = AddMenuAtmosphere(canvas, glow, null);
+            AddScanlinesAndDrift(canvas, art, fog, drift: false); // art stays still: fighters sit on the benches
+
+            so.FindProperty("startButton").objectReferenceValue = deploy;
+            so.FindProperty("backButton").objectReferenceValue = back;
+            so.FindProperty("startLockedOverlay").objectReferenceValue = deployLocked;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            Save(scene, SceneNames.CharacterSelect);
+        }
+
+        /// <summary>Fog, drifting sparks, an optional dark pool behind the menu (for readability) and a
+        /// vignette. Returns the fog layer, for <see cref="AddScanlinesAndDrift"/> to scroll.</summary>
+        private static RawImage AddMenuAtmosphere(Transform canvas, Sprite glow, (Vector2 min, Vector2 max)? shadeRect)
+        {
+            var fog = CreateFullscreenRaw(canvas, "Fog", LoadRepeatingTexture(FxFolder + "Fog.png"),
+                new Rect(0, 0, 1.3f, 1f), new Color(0.6f, 0.85f, 1f, 0.10f));
+            FitFraction(fog.rectTransform, Vector2.zero, new Vector2(1f, 0.55f));
+
+            var sparks = new GameObject("Sparks", typeof(RectTransform));
+            sparks.transform.SetParent(canvas, false);
+            FitFraction(sparks.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+            sparks.AddComponent<FloatingSparks>().Configure(glow);
+
+            if (shadeRect.HasValue)
+            {
+                var shade = CreateFractionImage(canvas, "MenuShade", shadeRect.Value);
+                shade.sprite = glow;
+                shade.color = new Color(0f, 0f, 0f, 0.6f);
+            }
+
+            var vignette = CreateFractionImage(canvas, "Vignette", (Vector2.zero, Vector2.one));
+            vignette.sprite = LoadSprite(FxFolder + "Vignette.png");
+            return fog;
+        }
+
+        /// <summary>Scanlines on top of everything and scrolling fog, plus (optionally) a slow camera
+        /// drift (zoom and pan) on the art.</summary>
+        private static void AddScanlinesAndDrift(Transform canvas, Transform art, RawImage fog, bool drift = true)
+        {
+            var scanlines = CreateFullscreenRaw(canvas, "Scanlines",
+                LoadRepeatingTexture(FxFolder + "Scanlines.png", FilterMode.Point),
+                new Rect(0, 0, 1f, 270f), new Color(1f, 1f, 1f, 0.10f));
+
+            var animator = new GameObject("MenuAnimator").AddComponent<IntroAnimator>();
+            var so = new SerializedObject(animator);
+            so.FindProperty("background").objectReferenceValue = drift ? art : null;
+            var layers = so.FindProperty("rainLayers");
+            var speeds = so.FindProperty("rainSpeeds");
+            layers.arraySize = speeds.arraySize = 1;
+            layers.GetArrayElementAtIndex(0).objectReferenceValue = fog;
+            speeds.GetArrayElementAtIndex(0).vector2Value = new Vector2(0.008f, 0f);
+            so.FindProperty("scanlines").objectReferenceValue = scanlines;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Image CreateFractionImage(Transform parent, string name, (Vector2 min, Vector2 max) rect)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            FitFraction(go.GetComponent<RectTransform>(), rect.min, rect.max);
+            var image = go.AddComponent<Image>();
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>Pins a RectTransform to a corner/edge (anchor = pivot) with an offset.</summary>
+        private static void Anchor(RectTransform rt, Vector2 corner, Vector2 offset)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = corner;
+            rt.anchoredPosition = offset;
+        }
+
+        private static void BuildModeSelect()
+        {
+            var (scene, canvas) = NewMenuScene();
+            CreateText(canvas, "Title", "SELECT DIFFICULTY", 80, Cyan, new Vector2(0, 320), new Vector2(1400, 120));
+            var menu = new GameObject("ModeSelectMenu").AddComponent<ModeSelectMenu>();
+            BuildCarousel(canvas, menu, PlaceholderModes);
+            Save(scene, SceneNames.ModeSelect);
+        }
+
+        /// <summary>Imports a character image as a crisp sprite whose pivot sits at the feet.</summary>
+        private static Sprite ImportCharacterSprite(string path, float pixelsPerUnit, Vector2 pivot)
+        {
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
+            {
+                Debug.LogWarning($"Character art not found at {path}.");
+                return null;
+            }
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = pixelsPerUnit;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+            settings.spritePivot = pivot;
+            importer.SetTextureSettings(settings);
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        private const string ArenaBackgroundPath = "Assets/Art/Backgrounds/RooftopArena.png";
+        private const string UnlitSpriteMaterial =
+            "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+        // The arena art is 1920x1080 at 108 px per unit, so it exactly fills the 10-unit-tall camera.
+        private const float ArenaPixelsPerUnit = 108f;
+        // Where the fighters' feet touch the rooftop (pixel row 905 of 1080).
+        private const float ArenaGroundY = 5f - 905f / ArenaPixelsPerUnit;
+
+        // SENTRY's side-view sprites for the training arena (made by Tools/make_fighter1_arena_frames.py).
+        private const string ArenaFramesFolder = "Assets/Art/Characters/Fighter1/ArenaFrames";
+
+        [System.Serializable]
+        private class ArenaFramesLayout
+        {
+            public float[] pivot;
+            public float pixelsPerUnit = 100f;
+            public float idleFps = 12f, runFps = 24f, crouchFps = 24f;
+            public float attackFps = 36f, specialFps = 30f, blockFps = 30f;
+        }
+
+        /// <summary>
+        /// Training arena: SENTRY (side-view frames driven by TrainingFighter), a holographic sparring
+        /// dummy made from the same frames, and the HUD (health, energy, special, dummy health, popups).
+        /// </summary>
+        private static void AddTrainingFighter(Scene scene, Material unlit, Transform canvas)
+        {
+            string json = ArenaFramesFolder + "/Arena.json";
+            if (!File.Exists(json))
+            {
+                Debug.LogWarning($"Training fighter frames missing in {ArenaFramesFolder}. " +
+                                 "Run Tools/fighter1_arena_frames.py and Tools/make_fighter1_arena_frames.py.");
+                return;
+            }
+            var layout = JsonUtility.FromJson<ArenaFramesLayout>(File.ReadAllText(json));
+            var pivot = layout.pivot?.Length == 2 ? new Vector2(layout.pivot[0], layout.pivot[1]) : new Vector2(0.5f, 0f);
+            var paths = AssetDatabase.FindAssets("t:Texture2D", new[] { ArenaFramesFolder })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .OrderBy(path => path, System.StringComparer.Ordinal)
+                .ToArray();
+            Sprite[] Group(string prefix) => paths
+                .Where(path => Path.GetFileName(path).StartsWith(prefix + "_"))
+                .Select(path => ImportCharacterSprite(path, layout.pixelsPerUnit, pivot))
+                .Where(sprite => sprite != null)
+                .ToArray();
+            var idle = Group("Idle");
+            var run = Group("Run");
+            var crouch = Group("Crouch");
+            var attack = Group("Attack");
+            var crouchAttack = Group("CrouchAttack");
+            var airAttack = Group("AirAttack");
+            var special = Group("Special");
+            var block = Group("Block");
+            var holoIdle = Group("HoloIdle");          // bright scanlined copies for the sparring dummy
+            var holoAttack = Group("HoloAttack");
+
+            var fighter = new GameObject("SENTRY");
+            SceneManager.MoveGameObjectToScene(fighter, scene);
+            fighter.transform.position = new Vector3(-3.5f, ArenaGroundY, 0f);
+
+            // Soft shadow on the floor under his feet.
+            var shadowSprite = LoadSprite(FxFolder + "Glow.png");
+            Transform shadow = null;
+            if (shadowSprite != null)
+            {
+                var shadowRenderer = new GameObject("Shadow").AddComponent<SpriteRenderer>();
+                shadowRenderer.transform.SetParent(fighter.transform, false);
+                shadowRenderer.sprite = shadowSprite;
+                shadowRenderer.color = new Color(0f, 0f, 0f, 0.6f);
+                shadowRenderer.sortingOrder = 5;
+                if (unlit != null) shadowRenderer.sharedMaterial = unlit;
+                var size = shadowSprite.bounds.size;
+                shadowRenderer.transform.localScale = new Vector3(1.9f / size.x, 0.35f / size.y, 1f);
+                shadow = shadowRenderer.transform;
+            }
+
+            var body = new GameObject("Body").AddComponent<SpriteRenderer>();
+            body.transform.SetParent(fighter.transform, false);
+            body.sprite = idle.Length > 0 ? idle[0] : null;
+            body.sortingOrder = 10;
+            // Unlit: the scene has no 2D lights and the frames already have their lighting rendered in.
+            if (unlit != null) body.sharedMaterial = unlit;
+
+            // Energy shield in front of him while blocking (cyan; white during the parry window).
+            SpriteRenderer shield = null;
+            if (shadowSprite != null)
+            {
+                shield = new GameObject("Shield").AddComponent<SpriteRenderer>();
+                shield.transform.SetParent(fighter.transform, false);
+                shield.sprite = shadowSprite;
+                shield.color = Color.clear;
+                shield.sortingOrder = 11;
+                if (unlit != null) shield.sharedMaterial = unlit;
+                var size = shadowSprite.bounds.size;
+                shield.transform.localPosition = new Vector3(0.85f, 2.4f, 0f);
+                shield.transform.localScale = new Vector3(1.1f / size.x, 3.6f / size.y, 1f);
+            }
+
+            var dummy = AddTrainingDummy(scene, unlit, shadowSprite,
+                holoIdle.Length > 0 ? holoIdle : idle, holoAttack.Length > 0 ? holoAttack : attack,
+                holoIdle.Length > 0 ? layout.idleFps / 2f : layout.idleFps, layout.attackFps);
+            var hud = AddTrainingHud(canvas);
+
+            var controller = fighter.AddComponent<TrainingFighter>();
+            var so = new SerializedObject(controller);
+            so.FindProperty("body").objectReferenceValue = body;
+            SetArray(so.FindProperty("idle"), idle);
+            SetArray(so.FindProperty("run"), run);
+            SetArray(so.FindProperty("crouch"), crouch);
+            so.FindProperty("idleFps").floatValue = layout.idleFps;
+            so.FindProperty("runFps").floatValue = layout.runFps;
+            so.FindProperty("crouchFps").floatValue = layout.crouchFps;
+            so.FindProperty("shadow").objectReferenceValue = shadow;
+            SetArray(so.FindProperty("attack"), attack);
+            SetArray(so.FindProperty("crouchAttack"), crouchAttack);
+            SetArray(so.FindProperty("airAttack"), airAttack);
+            SetArray(so.FindProperty("special"), special);
+            SetArray(so.FindProperty("block"), block);
+            so.FindProperty("attackFps").floatValue = layout.attackFps;
+            so.FindProperty("specialFps").floatValue = layout.specialFps;
+            so.FindProperty("blockFps").floatValue = layout.blockFps;
+            so.FindProperty("shieldGlow").objectReferenceValue = shield;
+            so.FindProperty("opponent").objectReferenceValue = dummy;
+            so.FindProperty("hud").objectReferenceValue = hud;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var dso = new SerializedObject(dummy);
+            dso.FindProperty("target").objectReferenceValue = controller;
+            dso.FindProperty("hud").objectReferenceValue = hud;
+            dso.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Translucent neon copy of the fighter, facing the player, for sparring.</summary>
+        private static TrainingDummy AddTrainingDummy(Scene scene, Material unlit, Sprite glow,
+                                                      Sprite[] idle, Sprite[] attack, float idleFps, float attackFps)
+        {
+            var go = new GameObject("HoloDummy");
+            SceneManager.MoveGameObjectToScene(go, scene);
+            go.transform.position = new Vector3(3.5f, ArenaGroundY, 0f);
+
+            if (glow != null)
+            {
+                var pad = new GameObject("Projector").AddComponent<SpriteRenderer>();   // glowing floor pad
+                pad.transform.SetParent(go.transform, false);
+                pad.sprite = glow;
+                pad.color = new Color(0.2f, 0.85f, 1f, 0.45f);
+                pad.sortingOrder = 5;
+                if (unlit != null) pad.sharedMaterial = unlit;
+                var size = glow.bounds.size;
+                pad.transform.localScale = new Vector3(2.2f / size.x, 0.4f / size.y, 1f);
+            }
+
+            var body = new GameObject("Body").AddComponent<SpriteRenderer>();
+            body.transform.SetParent(go.transform, false);
+            body.sprite = idle.Length > 0 ? idle[0] : null;
+            body.sortingOrder = 8;
+            if (unlit != null) body.sharedMaterial = unlit;
+
+            var dummy = go.AddComponent<TrainingDummy>();
+            var so = new SerializedObject(dummy);
+            so.FindProperty("body").objectReferenceValue = body;
+            SetArray(so.FindProperty("idle"), idle);
+            SetArray(so.FindProperty("attack"), attack);
+            so.FindProperty("idleFps").floatValue = idleFps;
+            so.FindProperty("attackFps").floatValue = attackFps * 0.8f;   // a touch slower than the player's jab
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return dummy;
+        }
+
+        /// <summary>Health / energy bars for SENTRY (top left), the dummy's health (top right), popups.</summary>
+        private static TrainingHud AddTrainingHud(Transform canvas)
+        {
+            var hudGo = new GameObject("TrainingHud", typeof(RectTransform));
+            hudGo.transform.SetParent(canvas, false);
+            FitFraction(hudGo.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+            var hud = hudGo.AddComponent<TrainingHud>();
+            var t = hudGo.transform;
+
+            var name = CreateText(t, "PlayerName", "SENTRY", 34, new Color(1f, 0.25f, 0.3f), new Vector2(-640, 470), new Vector2(560, 50));
+            name.alignment = TextAnchor.MiddleLeft;
+            var health = CreateBar(t, "PlayerHealth", new Vector2(-640, 430), new Vector2(560, 26), new Color(1f, 0.25f, 0.3f));
+            var energy = CreateBar(t, "PlayerEnergy", new Vector2(-710, 398), new Vector2(420, 14), new Color(1f, 0.3f, 0.8f));
+            var marker = new GameObject("SpecialCost", typeof(RectTransform)).AddComponent<Image>();
+            marker.transform.SetParent(energy.parent, false);
+            marker.color = Color.white;
+            marker.raycastTarget = false;
+            var mrt = marker.rectTransform;
+            mrt.anchorMin = new Vector2(0.5f, 0f); mrt.anchorMax = new Vector2(0.5f, 1f);
+            mrt.sizeDelta = new Vector2(3f, 8f);
+            var special = CreateText(t, "SpecialLabel", "", 22, TextLight, new Vector2(-640, 368), new Vector2(560, 34));
+            special.alignment = TextAnchor.MiddleLeft;
+
+            var dummyName = CreateText(t, "DummyName", "HOLO DUMMY", 34, Cyan, new Vector2(640, 470), new Vector2(560, 50));
+            dummyName.alignment = TextAnchor.MiddleRight;
+            var dummyHealth = CreateBar(t, "DummyHealth", new Vector2(640, 430), new Vector2(560, 26), Cyan);
+
+            var popup = CreateText(t, "PopupTemplate", "", 36, Color.white, Vector2.zero, new Vector2(500, 70));
+            popup.fontStyle = FontStyle.Bold;
+            popup.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.8f);
+
+            var so = new SerializedObject(hud);
+            so.FindProperty("playerHealthFill").objectReferenceValue = health;
+            so.FindProperty("playerEnergyFill").objectReferenceValue = energy;
+            so.FindProperty("specialCostMarker").objectReferenceValue = mrt;
+            so.FindProperty("specialLabel").objectReferenceValue = special;
+            so.FindProperty("dummyHealthFill").objectReferenceValue = dummyHealth;
+            so.FindProperty("popupTemplate").objectReferenceValue = popup;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return hud;
+        }
+
+        /// <summary>A dark bar with a coloured fill; returns the fill (its anchorMax.x is the value).</summary>
+        private static RectTransform CreateBar(Transform parent, string name, Vector2 position, Vector2 size, Color fill)
+        {
+            var bg = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+            bg.transform.SetParent(parent, false);
+            bg.color = new Color(0.03f, 0.05f, 0.09f, 0.85f);
+            bg.raycastTarget = false;
+            bg.rectTransform.anchoredPosition = position;
+            bg.rectTransform.sizeDelta = size;
+            bg.gameObject.AddComponent<Outline>().effectColor = new Color(fill.r, fill.g, fill.b, 0.6f);
+
+            var f = new GameObject("Fill", typeof(RectTransform)).AddComponent<Image>();
+            f.transform.SetParent(bg.transform, false);
+            f.color = fill;
+            f.raycastTarget = false;
+            var rt = f.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(3f, 3f);
+            rt.offsetMax = new Vector2(-3f, -3f);
+            return rt;
+        }
+
+        /// <summary>
+        /// Training arena on the rooftop: SENTRY runs with A / D, jumps with W and crouches with S.
+        /// </summary>
+        private static void BuildGameplay()
+        {
+            var (scene, canvas) = NewMenuScene();
+
+            // Background: a world-space sprite behind the fighters.
+            var bgSprite = ImportCharacterSprite(ArenaBackgroundPath, ArenaPixelsPerUnit, new Vector2(0.5f, 0.5f));
+            if (bgSprite != null)
+            {
+                var bg = new GameObject("ArenaBackground").AddComponent<SpriteRenderer>();
+                bg.sprite = bgSprite;
+                bg.sortingOrder = -100;
+                // Unlit: the scene has no 2D lights and the art already has its lighting painted in.
+                var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitSpriteMaterial);
+                if (unlit != null) bg.sharedMaterial = unlit;
+            }
+            else
+            {
+                Debug.LogWarning($"Arena background missing at {ArenaBackgroundPath}.");
+            }
+
+
+            // HUD
+            AddTrainingFighter(scene, AssetDatabase.LoadAssetAtPath<Material>(UnlitSpriteMaterial), canvas);
+            var info = CreateText(canvas, "InfoLabel", "", 20, new Color(0.6f, 0.65f, 0.75f), new Vector2(-640, 300), new Vector2(560, 90));
+            info.alignment = TextAnchor.UpperLeft;
+            CreateText(canvas, "TitleLabel", "TRAINING", 56, Cyan, new Vector2(0, 460), new Vector2(600, 90));
+            var controls = CreateText(canvas, "ControlsLabel",
+                "A / D  run     W  jump     S  crouch     1  block     2  attack     3  special", 26, TextLight,
+                new Vector2(-170, -470), new Vector2(1300, 60));
+            controls.alignment = TextAnchor.MiddleLeft;
+            var quit = CreateButton(canvas, "QuitButton", "MAIN MENU", new Vector2(740, -460), new Vector2(340, 90));
+
+            var placeholder = new GameObject("GameplayPlaceholder").AddComponent<GameplayPlaceholder>();
+            Assign(placeholder, "infoLabel", info);
+            Assign(placeholder, "quitButton", quit);
+            Save(scene, SceneNames.Gameplay);
+        }
+
+        private static void BuildCarousel(Transform canvas, OptionCarousel menu, string[] options)
+        {
+            var label = CreateText(canvas, "OptionLabel", "", 72, TextLight, new Vector2(0, 40), new Vector2(900, 140));
+            var prev = CreateButton(canvas, "PreviousButton", "<", new Vector2(-560, 40), new Vector2(120, 120));
+            var next = CreateButton(canvas, "NextButton", ">", new Vector2(560, 40), new Vector2(120, 120));
+            var confirm = CreateButton(canvas, "ConfirmButton", "CONFIRM", new Vector2(0, -220));
+            var back = CreateButton(canvas, "BackButton", "BACK", new Vector2(-760, -440), new Vector2(260, 80));
+
+            var so = new SerializedObject(menu);
+            var optionsProp = so.FindProperty("options");
+            optionsProp.arraySize = options.Length;
+            for (int i = 0; i < options.Length; i++)
+                optionsProp.GetArrayElementAtIndex(i).stringValue = options[i];
+            so.FindProperty("optionLabel").objectReferenceValue = label;
+            so.FindProperty("previousButton").objectReferenceValue = prev;
+            so.FindProperty("nextButton").objectReferenceValue = next;
+            so.FindProperty("confirmButton").objectReferenceValue = confirm;
+            so.FindProperty("backButton").objectReferenceValue = back;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ---------- Building blocks ----------
+
+        private static (Scene scene, Transform canvas) NewMenuScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+            var cam = camGo.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 5f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Background;
+            camGo.transform.position = new Vector3(0, 0, -10);
+            camGo.AddComponent<AudioListener>(); // needed to hear the menu music
+
+            var canvasGo = new GameObject("Canvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            var esGo = new GameObject("EventSystem");
+            esGo.AddComponent<EventSystem>();
+            esGo.AddComponent<InputSystemUIInputModule>();
+
+            return (scene, canvasGo.transform);
+        }
+
+        private static Text CreateText(Transform parent, string name, string content, int size, Color color,
+            Vector2 position, Vector2 dimensions)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            Place(go.GetComponent<RectTransform>(), position, dimensions);
+
+            var text = go.AddComponent<Text>();
+            text.font = _font;
+            text.text = content;
+            text.fontSize = size;
+            text.fontStyle = FontStyle.Bold;
+            text.color = color;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private static Button CreateButton(Transform parent, string name, string label, Vector2 position,
+            Vector2? dimensions = null)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            Place(go.GetComponent<RectTransform>(), position, dimensions ?? new Vector2(480, 100));
+
+            var image = go.AddComponent<Image>();
+            image.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            image.type = Image.Type.Sliced;
+            image.color = ButtonFill;
+
+            var outline = go.AddComponent<Outline>();
+            outline.effectColor = Cyan;
+            outline.effectDistance = new Vector2(3, -3);
+
+            var button = go.AddComponent<Button>();
+            var colors = button.colors;
+            colors.highlightedColor = new Color(0.6f, 1f, 1f);
+            colors.pressedColor = Magenta;
+            colors.selectedColor = new Color(0.6f, 1f, 1f);
+            colors.disabledColor = new Color(0.4f, 0.4f, 0.4f, 0.5f);
+            button.colors = colors;
+
+            var text = CreateText(go.transform, "Label", label, 40, TextLight, Vector2.zero, Vector2.zero);
+            var rt = text.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.sizeDelta = Vector2.zero;
+
+            return button;
+        }
+
+        private static void Place(RectTransform rt, Vector2 position, Vector2 size)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = position;
+            rt.sizeDelta = size;
+        }
+
+        private static void Assign(Object target, string field, Object value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void Save(Scene scene, string sceneName)
+        {
+            EditorSceneManager.SaveScene(scene, PathFor(sceneName));
+        }
+
+        private static string PathFor(string sceneName) => $"{SceneFolder}/{sceneName}.unity";
+    }
+}

@@ -1,0 +1,2056 @@
+fileFormatVersion: 2
+guid: 7a35c94474ae09246b1681cab590d178
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8951660591331272011
+    second: RainNear_0
+  - first:
+      213: -5036445529590835367
+    second: RainNear_1
+  - first:
+      213: -1398009651718978963
+    second: RainNear_2
+  - first:
+      213: -7629136536601630035
+    second: RainNear_3
+  - first:
+      213: 8727750430867722395
+    second: RainNear_4
+  - first:
+      213: -826998720687965318
+    second: RainNear_5
+  - first:
+      213: -1143638707686171085
+    second: RainNear_6
+  - first:
+      213: 3454839178947074767
+    second: RainNear_7
+  - first:
+      213: 4418929736803634076
+    second: RainNear_8
+  - first:
+      213: 839179496765441085
+    second: RainNear_9
+  - first:
+      213: 5988532767200007367
+    second: RainNear_10
+  - first:
+      213: 1578195875688193589
+    second: RainNear_11
+  - first:
+      213: 4552841087752910525
+    second: RainNear_12
+  - first:
+      213: 3844355756401401275
+    second: RainNear_13
+  - first:
+      213: -7920187466014897205
+    second: RainNear_14
+  - first:
+      213: -3158487095364674909
+    second: RainNear_15
+  - first:
+      213: 7765715992880359291
+    second: RainNear_16
+  - first:
+      213: -3605353855057522365
+    second: RainNear_17
+  - first:
+      213: -873360291778498911
+    second: RainNear_18
+  - first:
+      213: -4556851897091368408
+    second: RainNear_19
+  - first:
+      213: 3939851220572143730
+    second: RainNear_20
+  - first:
+      213: 7665943298621812246
+    second: RainNear_21
+  - first:
+      213: -7863142401679362090
+    second: RainNear_22
+  - first:
+      213: -298112168747825482
+    second: RainNear_23
+  - first:
+      213: -3961572076566328433
+    second: RainNear_24
+  - first:
+      213: 2093331141028337603
+    second: RainNear_25
+  - first:
+      213: 7415495491656784009
+    second: RainNear_26
+  - first:
+      213: 696479225959116985
+    second: RainNear_27
+  - first:
+      213: 497606852948599523
+    second: RainNear_28
+  - first:
+      213: -3311809718101878305
+    second: RainNear_29
+  - first:
+      213: -8354336078774978821
+    second: RainNear_30
+  - first:
+      213: 4505960376003255633
+    second: RainNear_31
+  - first:
+      213: -6470426056079958028
+    second: RainNear_32
+  - first:
+      213: -5230700617703764475
+    second: RainNear_33
+  - first:
+      213: -6922950255377705146
+    second: RainNear_34
+  - first:
+      213: -2157821694098351790
+    second: RainNear_35
+  - first:
+      213: -9016701404558297922
+    second: RainNear_36
+  - first:
+      213: -7336609622848499306
+    second: RainNear_37
+  - first:
+      213: 8168042730538875536
+    second: RainNear_38
+  - first:
+      213: 3767921075538732159
+    second: RainNear_39
+  - first:
+      213: 5089925966887513256
+    second: RainNear_40
+  - first:
+      213: 4455076535569536534
+    second: RainNear_41
+  - first:
+      213: -7306187308078889052
+    second: RainNear_42
+  - first:
+      213: -4578800710248116424
+    second: RainNear_43
+  - first:
+      213: 6844152712566346147
+    second: RainNear_44
+  - first:
+      213: -8447275140974728157
+    second: RainNear_45
+  - first:
+      213: -9046185969215983731
+    second: RainNear_46
+  - first:
+      213: 267144946655855160
+    second: RainNear_47
+  - first:
+      213: -7928500655270096425
+    second: RainNear_48
+  - first:
+      213: 5392998762010902179
+    second: RainNear_49
+  - first:
+      213: -7567249331639214801
+    second: RainNear_50
+  - first:
+      213: -2650107498927853081
+    second: RainNear_51
+  - first:
+      213: -5939151277337445694
+    second: RainNear_52
+  - first:
+      213: 1898884285438542731
+    second: RainNear_53
+  - first:
+      213: 3305243198755739071
+    second: RainNear_54
+  - first:
+      213: -7273687118889773539
+    second: RainNear_55
+  - first:
+      213: -7497865613950012589
+    second: RainNear_56
+  - first:
+      213: 3367041792860427930
+    second: RainNear_57
+  - first:
+      213: -2299045020775358053
+    second: RainNear_58
+  - first:
+      213: 1355534617819170429
+    second: RainNear_59
+  - first:
+      213: 7510325031114672331
+    second: RainNear_60
+  - first:
+      213: -3789157250620261942
+    second: RainNear_61
+  - first:
+      213: -7468107767272581964
+    second: RainNear_62
+  - first:
+      213: -418928051326529439
+    second: RainNear_63
+  - first:
+      213: -2762301173384568885
+    second: RainNear_64
+  - first:
+      213: -999162348286338905
+    second: RainNear_65
+  - first:
+      213: 4807198840245080619
+    second: RainNear_66
+  - first:
+      213: 5582736747691171151
+    second: RainNear_67
+  - first:
+      213: 5919145678187007565
+    second: RainNear_68
+  - first:
+      213: 3557785896589337341
+    second: RainNear_69
+  - first:
+      213: -2911653003559568083
+    second: RainNear_70
+  - first:
+      213: -6692440663391607348
+    second: RainNear_71
+  - first:
+      213: 8501956482947159131
+    second: RainNear_72
+  - first:
+      213: 2356100720629910993
+    second: RainNear_73
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 0
+    wrapV: 0
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: RainNear_0
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 488
+        width: 6
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ba16dfbe1055c380800000000000000
+      internalID: -8951660591331272011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_1
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 443
+        width: 12
+        height: 69
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 957522e9973fa1ab0800000000000000
+      internalID: -5036445529590835367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_2
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 410
+        width: 13
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6209b4f0a5499ce0800000000000000
+      internalID: -1398009651718978963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_3
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 451
+        width: 9
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: daae7e8adbcdf1690800000000000000
+      internalID: -7629136536601630035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_4
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 434
+        width: 9
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b90122876c23f1970800000000000000
+      internalID: 8727750430867722395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_5
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 485
+        width: 6
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7bf0bf8b09e584f0800000000000000
+      internalID: -826998720687965318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_6
+      rect:
+        serializedVersion: 2
+        x: 154
+        y: 468
+        width: 8
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33e9af497aaf020f0800000000000000
+      internalID: -1143638707686171085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_7
+      rect:
+        serializedVersion: 2
+        x: 317
+        y: 449
+        width: 11
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fca1e31cded02ff20800000000000000
+      internalID: 3454839178947074767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_8
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 462
+        width: 9
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9b4791ee21335d30800000000000000
+      internalID: 4418929736803634076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_9
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 405
+        width: 12
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d34ce7f5e4d55ab00800000000000000
+      internalID: 839179496765441085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_10
+      rect:
+        serializedVersion: 2
+        x: 443
+        y: 450
+        width: 23
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c45ebab2da8b1350800000000000000
+      internalID: 5988532767200007367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_11
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 383
+        width: 53
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53e916c89c0e6e510800000000000000
+      internalID: 1578195875688193589
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_12
+      rect:
+        serializedVersion: 2
+        x: 57
+        y: 321
+        width: 12
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db6b05ae8d0fe2f30800000000000000
+      internalID: 4552841087752910525
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_13
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 389
+        width: 8
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbd98823135e95530800000000000000
+      internalID: 3844355756401401275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_14
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 325
+        width: 13
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcb4ead6677d51290800000000000000
+      internalID: -7920187466014897205
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_15
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 396
+        width: 8
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3aa122d98bcca24d0800000000000000
+      internalID: -3158487095364674909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_16
+      rect:
+        serializedVersion: 2
+        x: 408
+        y: 366
+        width: 10
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b77243e0d8d55cb60800000000000000
+      internalID: 7765715992880359291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_17
+      rect:
+        serializedVersion: 2
+        x: 430
+        y: 383
+        width: 13
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34116b355c537fdc0800000000000000
+      internalID: -3605353855057522365
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_18
+      rect:
+        serializedVersion: 2
+        x: 444
+        y: 382
+        width: 13
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ae6c9f117331e3f0800000000000000
+      internalID: -873360291778498911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_19
+      rect:
+        serializedVersion: 2
+        x: 502
+        y: 329
+        width: 10
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82addc3c75fc2c0c0800000000000000
+      internalID: -4556851897091368408
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_20
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 291
+        width: 13
+        height: 88
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27087169fc92da630800000000000000
+      internalID: 3939851220572143730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_21
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 277
+        width: 11
+        height: 69
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61ea3ae60d6e26a60800000000000000
+      internalID: 7665943298621812246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_22
+      rect:
+        serializedVersion: 2
+        x: 171
+        y: 295
+        width: 9
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d7f69975a180e290800000000000000
+      internalID: -7863142401679362090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_23
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 346
+        width: 8
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b6809edf84ecdbf0800000000000000
+      internalID: -298112168747825482
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_24
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 285
+        width: 14
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8b48288f2ba509c0800000000000000
+      internalID: -3961572076566328433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_25
+      rect:
+        serializedVersion: 2
+        x: 446
+        y: 339
+        width: 9
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c7d142f4910d0d10800000000000000
+      internalID: 2093331141028337603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_26
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 237
+        width: 17
+        height: 95
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98896b55cd129e660800000000000000
+      internalID: 7415495491656784009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_27
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 252
+        width: 8
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b07bb87a246aa900800000000000000
+      internalID: 696479225959116985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_28
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 208
+        width: 12
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e22dcbdbcad7e600800000000000000
+      internalID: 497606852948599523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_29
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 224
+        width: 17
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd9d9dcab961a02d0800000000000000
+      internalID: -3311809718101878305
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_30
+      rect:
+        serializedVersion: 2
+        x: 443
+        y: 290
+        width: 9
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf6336a799f6f0c80800000000000000
+      internalID: -8354336078774978821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_31
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 283
+        width: 6
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15dd8af9613688e30800000000000000
+      internalID: 4505960376003255633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_32
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 172
+        width: 8
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ff1ce5a8cd6436a0800000000000000
+      internalID: -6470426056079958028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_33
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 200
+        width: 10
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50ec95b6081d867b0800000000000000
+      internalID: -5230700617703764475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_34
+      rect:
+        serializedVersion: 2
+        x: 312
+        y: 221
+        width: 9
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 647138e0c6dbcef90800000000000000
+      internalID: -6922950255377705146
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_35
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 196
+        width: 13
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 259d2a21a90ed02e0800000000000000
+      internalID: -2157821694098351790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_36
+      rect:
+        serializedVersion: 2
+        x: 351
+        y: 210
+        width: 9
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb4798758dd3ed280800000000000000
+      internalID: -9016701404558297922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_37
+      rect:
+        serializedVersion: 2
+        x: 372
+        y: 228
+        width: 9
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69117664b602f2a90800000000000000
+      internalID: -7336609622848499306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_38
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 157
+        width: 11
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09a3bf75697ba5170800000000000000
+      internalID: 8168042730538875536
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_39
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 170
+        width: 13
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f74a13141485a4430800000000000000
+      internalID: 3767921075538732159
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_40
+      rect:
+        serializedVersion: 2
+        x: 505
+        y: 195
+        width: 7
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8aced5503bc03a640800000000000000
+      internalID: 5089925966887513256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_41
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 127
+        width: 7
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 616dccd418c93dd30800000000000000
+      internalID: 4455076535569536534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_42
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 150
+        width: 10
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a78d776a553b9a90800000000000000
+      internalID: -7306187308078889052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_43
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 134
+        width: 11
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83fca587305d470c0800000000000000
+      internalID: -4578800710248116424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_44
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 148
+        width: 8
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a11b0551a05bfe50800000000000000
+      internalID: 6844152712566346147
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_45
+      rect:
+        serializedVersion: 2
+        x: 105
+        y: 142
+        width: 11
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32ca63ec30045ca80800000000000000
+      internalID: -8447275140974728157
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_46
+      rect:
+        serializedVersion: 2
+        x: 124
+        y: 94
+        width: 13
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8f22cc2acd757280800000000000000
+      internalID: -9046185969215983731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_47
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 111
+        width: 12
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83286f0e9e615b300800000000000000
+      internalID: 267144946655855160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_48
+      rect:
+        serializedVersion: 2
+        x: 389
+        y: 168
+        width: 8
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d19c2939ae48f190800000000000000
+      internalID: -7928500655270096425
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_49
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 112
+        width: 6
+        height: 67
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3aef7cbfcc7c7da40800000000000000
+      internalID: 5392998762010902179
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_50
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 32
+        width: 12
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2d15dc63dabbf690800000000000000
+      internalID: -7567249331639214801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_51
+      rect:
+        serializedVersion: 2
+        x: 136
+        y: 86
+        width: 10
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e17ec5454de83bd0800000000000000
+      internalID: -2650107498927853081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_52
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 83
+        width: 11
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ca7ef65165e39da0800000000000000
+      internalID: -5939151277337445694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_53
+      rect:
+        serializedVersion: 2
+        x: 175
+        y: 57
+        width: 11
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b83c22762313a5a10800000000000000
+      internalID: 1898884285438542731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_54
+      rect:
+        serializedVersion: 2
+        x: 214
+        y: 71
+        width: 11
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb59c166d259edd20800000000000000
+      internalID: 3305243198755739071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_55
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 47
+        width: 13
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d169d3f5a1cae0b90800000000000000
+      internalID: -7273687118889773539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_56
+      rect:
+        serializedVersion: 2
+        x: 313
+        y: 83
+        width: 11
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 353b4e213fa32f790800000000000000
+      internalID: -7497865613950012589
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_57
+      rect:
+        serializedVersion: 2
+        x: 315
+        y: 0
+        width: 14
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a961757dba22abe20800000000000000
+      internalID: 3367041792860427930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_58
+      rect:
+        serializedVersion: 2
+        x: 332
+        y: 82
+        width: 8
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b91ed060cb62810e0800000000000000
+      internalID: -2299045020775358053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_59
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 50
+        width: 11
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d764bdf8d83dfc210800000000000000
+      internalID: 1355534617819170429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_60
+      rect:
+        serializedVersion: 2
+        x: 493
+        y: 27
+        width: 12
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc8805b03d80a3860800000000000000
+      internalID: 7510325031114672331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_61
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 49
+        width: 5
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac9feae6e853a6bc0800000000000000
+      internalID: -3789157250620261942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_62
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 0
+        width: 9
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b4d16bad83fb5890800000000000000
+      internalID: -7468107767272581964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_63
+      rect:
+        serializedVersion: 2
+        x: 121
+        y: 6
+        width: 8
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1605c3a282baf2af0800000000000000
+      internalID: -418928051326529439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_64
+      rect:
+        serializedVersion: 2
+        x: 187
+        y: 6
+        width: 9
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcf94c5d7b55aa9d0800000000000000
+      internalID: -2762301173384568885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_65
+      rect:
+        serializedVersion: 2
+        x: 230
+        y: 6
+        width: 12
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a8927553234222f0800000000000000
+      internalID: -999162348286338905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_66
+      rect:
+        serializedVersion: 2
+        x: 345
+        y: 2
+        width: 12
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b225a7520e996b240800000000000000
+      internalID: 4807198840245080619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_67
+      rect:
+        serializedVersion: 2
+        x: 353
+        y: 31
+        width: 9
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4dd6a05e7dd97d40800000000000000
+      internalID: 5582736747691171151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_68
+      rect:
+        serializedVersion: 2
+        x: 413
+        y: 11
+        width: 8
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4e002222a7052250800000000000000
+      internalID: 5919145678187007565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_69
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 1
+        width: 8
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df22a194c6bcf5130800000000000000
+      internalID: 3557785896589337341
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_70
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 0
+        width: 7
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2df1a5150bb797d0800000000000000
+      internalID: -2911653003559568083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_71
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 7
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc5e92abcacaf13a0800000000000000
+      internalID: -6692440663391607348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_72
+      rect:
+        serializedVersion: 2
+        x: 376
+        y: 0
+        width: 6
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5415ed30640df570800000000000000
+      internalID: 8501956482947159131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RainNear_73
+      rect:
+        serializedVersion: 2
+        x: 463
+        y: 0
+        width: 7
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1dd003c4f1d82b020800000000000000
+      internalID: 2356100720629910993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      RainNear_0: -8951660591331272011
+      RainNear_1: -5036445529590835367
+      RainNear_10: 5988532767200007367
+      RainNear_11: 1578195875688193589
+      RainNear_12: 4552841087752910525
+      RainNear_13: 3844355756401401275
+      RainNear_14: -7920187466014897205
+      RainNear_15: -3158487095364674909
+      RainNear_16: 7765715992880359291
+      RainNear_17: -3605353855057522365
+      RainNear_18: -873360291778498911
+      RainNear_19: -4556851897091368408
+      RainNear_2: -1398009651718978963
+      RainNear_20: 3939851220572143730
+      RainNear_21: 7665943298621812246
+      RainNear_22: -7863142401679362090
+      RainNear_23: -298112168747825482
+      RainNear_24: -3961572076566328433
+      RainNear_25: 2093331141028337603
+      RainNear_26: 7415495491656784009
+      RainNear_27: 696479225959116985
+      RainNear_28: 497606852948599523
+      RainNear_29: -3311809718101878305
+      RainNear_3: -7629136536601630035
+      RainNear_30: -8354336078774978821
+      RainNear_31: 4505960376003255633
+      RainNear_32: -6470426056079958028
+      RainNear_33: -5230700617703764475
+      RainNear_34: -6922950255377705146
+      RainNear_35: -2157821694098351790
+      RainNear_36: -9016701404558297922
+      RainNear_37: -7336609622848499306
+      RainNear_38: 8168042730538875536
+      RainNear_39: 3767921075538732159
+      RainNear_4: 8727750430867722395
+      RainNear_40: 5089925966887513256
+      RainNear_41: 4455076535569536534
+      RainNear_42: -7306187308078889052
+      RainNear_43: -4578800710248116424
+      RainNear_44: 6844152712566346147
+      RainNear_45: -8447275140974728157
+      RainNear_46: -9046185969215983731
+      RainNear_47: 267144946655855160
+      RainNear_48: -7928500655270096425
+      RainNear_49: 5392998762010902179
+      RainNear_5: -826998720687965318
+      RainNear_50: -7567249331639214801
+      RainNear_51: -2650107498927853081
+      RainNear_52: -5939151277337445694
+      RainNear_53: 1898884285438542731
+      RainNear_54: 3305243198755739071
+      RainNear_55: -7273687118889773539
+      RainNear_56: -7497865613950012589
+      RainNear_57: 3367041792860427930
+      RainNear_58: -2299045020775358053
+      RainNear_59: 1355534617819170429
+      RainNear_6: -1143638707686171085
+      RainNear_60: 7510325031114672331
+      RainNear_61: -3789157250620261942
+      RainNear_62: -7468107767272581964
+      RainNear_63: -418928051326529439
+      RainNear_64: -2762301173384568885
+      RainNear_65: -999162348286338905
+      RainNear_66: 4807198840245080619
+      RainNear_67: 5582736747691171151
+      RainNear_68: 5919145678187007565
+      RainNear_69: 3557785896589337341
+      RainNear_7: 3454839178947074767
+      RainNear_70: -2911653003559568083
+      RainNear_71: -6692440663391607348
+      RainNear_72: 8501956482947159131
+      RainNear_73: 2356100720629910993
+      RainNear_8: 4418929736803634076
+      RainNear_9: 839179496765441085
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

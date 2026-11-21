@@ -1,0 +1,64 @@
+"""Turns the raw renders from Tools/fighter1_menu_frames.py into SENTRY's character select frames.
+
+Crops every frame (StandUp_NN, Greet_NNN, Idle_NNN) to one shared box so they line up, sharpens them,
+and works out where that box goes on the locker-room art so the first (seated) frame has his hips
+mid-seat on the bench. Writes Assets/Art/Characters/Fighter1/MenuFrames/*.png and Menu.json:
+{"rect": [x0, y0, x1, y1] in pixels of the 1024x572 art, "standUpFps": 24, "loopFps": 12}.
+
+Run:  python Tools/make_fighter1_menu_frames.py <raw_dir>
+"""
+import glob
+import json
+import os
+import sys
+
+from PIL import Image, ImageFilter
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_DIR = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter1", "MenuFrames")
+# Scale and placement on the 1024x572 locker-room art: in the seated frame his hip joint goes at HIPS_AT,
+# the middle of the front-left bench's seat (hip joint a little above the cushion), at ART_PX_PER_M art
+# pixels per metre. The renders are RENDER_PX_PER_M (2200 px over a 2.5 m orthographic camera). The
+# Blender script writes the seated frame's hip position to anchors.json. His feet stay planted in every frame.
+HIPS_AT = (270.0, 409.0)
+ART_PX_PER_M = 141.0
+RENDER_PX_PER_M = 2200 / 2.5
+OUT_HEIGHT = 640          # about the on-screen size at 1080p, so Unity barely rescales it
+PAD = 12                  # render pixels (the render is 2x)
+
+
+def main(raw_dir):
+    paths = []
+    for group in ("StandUp", "Greet", "Idle"):
+        paths += sorted(glob.glob(os.path.join(raw_dir, group + "_*.png")))
+    boxes = {}
+    for p in paths:
+        with Image.open(p) as im:
+            boxes[p] = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    union = (min(b[0] for b in boxes.values()) - PAD, min(b[1] for b in boxes.values()) - PAD,
+             max(b[2] for b in boxes.values()) + PAD, max(b[3] for b in boxes.values()) + 4)
+
+    with open(os.path.join(raw_dir, "anchors.json")) as fh:
+        hx, hy = json.load(fh)["hips"]
+    k = ART_PX_PER_M / RENDER_PX_PER_M
+    rect = [round(HIPS_AT[0] + (union[0] - hx) * k, 1), round(HIPS_AT[1] + (union[1] - hy) * k, 1),
+            round(HIPS_AT[0] + (union[2] - hx) * k, 1), round(HIPS_AT[1] + (union[3] - hy) * k, 1)]
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+    for old in glob.glob(os.path.join(OUT_DIR, "*.png")):
+        os.remove(old)
+    w = round((union[2] - union[0]) * OUT_HEIGHT / (union[3] - union[1]))
+    for p in paths:
+        with Image.open(p) as im:
+            small = im.convert("RGBA").crop(union).resize((w, OUT_HEIGHT), Image.LANCZOS)
+        # sharpen colour only (sharpening alpha would put halos on the edges)
+        rgb = small.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1.1, percent=70, threshold=2))
+        rgb.putalpha(small.getchannel("A"))
+        rgb.save(os.path.join(OUT_DIR, os.path.basename(p)), optimize=True)
+    with open(os.path.join(OUT_DIR, "Menu.json"), "w") as fh:
+        json.dump({"rect": rect, "standUpFps": 24, "loopFps": 12}, fh, indent=2)
+    print(f"{len(paths)} frames at {w}x{OUT_HEIGHT}, rect {rect}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
