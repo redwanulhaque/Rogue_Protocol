@@ -1,34 +1,104 @@
-# Renders SENTRY from the side (facing right) for the training arena, from the rigged model:
-#   Idle_NNN    the "idle" animation (12 fps), its last half second eased back to the start so it loops
-#   Run_NN      the "run" animation (24 fps), with its forward travel removed (the game moves him)
-#   Crouch_NN   the "crouch" animation (24 fps): standing -> crouched fighting stance
-#   Attack_NN, CrouchAttack_NN, AirAttack_NN   a left jab from "boxing-combination" (frames 13-27),
-#               standing, on the crouch-stance legs and on the knee-up jump pose
-#   Special_NN  jab + cross from "boxing-combination" (frames 13-49)
-#   Block_NN    idle stance -> boxing guard (fists up by the face)
-# Add "combat" after <out_dir> to render only the combat frames into an existing folder.
-# All frames share one camera; the point on the ground between his feet is written to pivot.json so
-# the frames can be anchored there. Run with Blender:
-#   blender -b --factory-startup -P Tools/fighter1_arena_frames.py -- <animated_model.fbx> <out_dir> [test]
+# Renders SENTRY from the side (facing right) for the training arena, from the fighter in
+# Assets/Art/Characters/Fighter1 (superhero_fixed.fbx + Mixamo clips):
+#   Idle_NNN    "Idle 1" (first 5 s), 12 fps, eased back to its start so it loops
+#   Run_NN      "Running 1", forward travel removed (the game moves him)
+#   CrouchWalk_NN  "Crouched Walking", travel removed
+#   Block_NN, BlockHit_NN  "Body Block": raising the guard to cover the head (held), and absorbing a blocked hit
+#   Punch_NN, Uppercut_NN, Kick_NN, Backflip_NN  the attacks on key 2 ("Punching", "Uppercut", "Mma Kick",
+#                "Backflip"), eased in from and out to the idle stance; hit frames go to attacks.json
+# Run, crouch-walk, crouch, jump and block get in-between frames (SUB = 2: 48 fps) so the motion is smooth.
+#   Crouch_NN   "Crouched To Standing" played backward: standing -> crouched, every frame
+#   Jump_NN     the airborne part of "Jumping" (feet off the floor), every frame, with the jump's height
+#               removed (the game's physics lifts him): first frame = take-off, last = touching down
+# The animation FBXs carry the rigged mesh (9 parts) without materials and at 1/100 scale; each part gets its
+# material from the same-named part of superhero_fixed.fbx. All frames share one camera; the ground point between
+# his feet is written to pivot.json, with the run speed (metres per second, from the clips' own travel)
+# so the game can move him without his feet sliding. Run with Blender:
+#   blender -b --factory-startup -P Tools/fighter1_arena_frames.py -- <out_dir> [test | crouchwalk | cycles | block | attacks]
+# ("crouchwalk" renders only CrouchWalk_NN, "cycles" CrouchWalk_NN and Run_NN, plus pivot.json, into an existing folder.)
 # then:  python Tools/make_fighter1_arena_frames.py <out_dir>
 import bpy, sys, math, os, json
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIGHTER = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter1")
+MODEL = "superhero_fixed.fbx"
+# "idle" (Idle 1) only fixes the camera and the floor spot; the fighter's arena stance is "stance" (Ready Idle).
+CLIPS = {"idle": "Idle 1.fbx", "stance": "Ready Idle.fbx", "run": "Running 1.fbx", "crouchwalk": "Crouched Walking.fbx",
+         "crouch": "Crouched To Standing.fbx", "jump": "Jumping.fbx", "block": "Body Block.fbx",
+         "punch": "Punching.fbx", "uppercut": "Uppercut.fbx", "kick": "Mma Kick.fbx", "backflip": "Backflip.fbx"}
+# Attacks: (clip, frame prefix, first clip frame, last clip frame, hit frame). Trimmed to the wind-up, the strike and
+# the recovery; the hit frame is where the fist / foot is fully out. The backflip has no hit: it is a dodge, and its
+# "hit" pair is the airborne span instead (he travels backward between them).
+ATTACKS = [("punch", "Punch", 7, 27, 18), ("uppercut", "Uppercut", 7, 37, 19), ("kick", "Kick", 4, 43, 19),
+           ("backflip", "Backflip", 4, 64, (20, 41))]
+ATTACK_PLAY_FPS = 60           # attacks are rendered for exactly this playback rate, so every frame shows for the
+                               # same time on a 60 Hz screen (no skipped or doubled frames)
+ATTACK_SPEED = {"punch": 3.0, "uppercut": 2.5, "kick": 2.5, "backflip": 2.8}    # x the clip's own speed
+RECOVERY_SPEED = 0.9           # after the hit, the recovery runs a little slower than the strike (weight)
+ATTACK_EASE_IN = 2             # rendered frames easing in from the stance
+ATTACK_EASE_OUT = 5            # rendered frames easing back to the stance
+BLOCK_GUARD = 27               # Body Block: boxing guard stance, just before the arms go up
+BLOCK_COVER = 33               # Body Block: both forearms up covering the head (held while 1 is held)
+BLOCK_ABSORB = 40              # Body Block: rocked back behind the arms by a hit
+IDLE_LAST = 121
+FPS = 24.0
+SUB = 2        # movement clips get in-between frames: 24 fps clips rendered at 48 fps, so motion is smoother
+
 args = sys.argv[sys.argv.index('--') + 1:]
-fbx, out_dir = args[0], args[1]
-test = len(args) > 2 and args[2] == 'test'
-combat_only = len(args) > 2 and args[2] == 'combat'
+out_dir = args[0]
+test = len(args) > 1 and args[1] == 'test'
+only_crouchwalk = len(args) > 1 and args[1] == 'crouchwalk'
+only_cycles = len(args) > 1 and args[1] == 'cycles'          # re-render just the run and crouch-walk cycles
+only_block = len(args) > 1 and args[1] == 'block'            # re-render just the block frames
+block_test = len(args) > 1 and args[1] == 'blocktest'
+only_pivot = len(args) > 1 and args[1] == 'pivot'            # just write pivot.json (incl. the eye position)
+only_attacks = len(args) > 1 and args[1] == 'attacks'        # re-render just the attacks (+ attacks.json)
+only_stance = len(args) > 1 and args[1] == 'stance'          # re-render the stance loop and everything blended from it
 os.makedirs(out_dir, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.fbx(filepath=fbx)
-for o in list(bpy.data.objects):          # stray helper sphere in the export
-    if o.type == 'MESH' and o.parent is None:
-        bpy.data.objects.remove(o)
-arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
 sc = bpy.context.scene
-ACTIONS = {a.name.split('|')[-1]: a for a in bpy.data.actions}
+
+
+def import_fbx(name):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(FIGHTER, name))
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def base_name(o):
+    return o.name.split('.0')[0]
+
+
+MATERIALS = {}
+for o in import_fbx(MODEL):
+    if o.type == 'MESH':
+        MATERIALS[base_name(o)] = [s.material for s in o.material_slots]
+    bpy.data.objects.remove(o)
+
+
+def load_action(name, keep=False):
+    objs = import_fbx(name)
+    act = [o for o in objs if o.type == 'ARMATURE'][0].animation_data.action
+    act.use_fake_user = True
+    if not keep:
+        for o in objs:
+            bpy.data.objects.remove(o)
+    return objs, act
+
+
+rig_objs, ACT_IDLE = load_action(CLIPS["idle"], keep=True)
+arm = [o for o in rig_objs if o.type == 'ARMATURE'][0]
+for m in (o for o in rig_objs if o.type == 'MESH'):
+    m.data.materials.clear()
+    for mat in MATERIALS.get(base_name(m), []):
+        m.data.materials.append(mat)
+arm.scale = (1, 1, 1)                      # Mixamo export is at 1/100 scale
+ACT = {"idle": ACT_IDLE}
+for key in ("stance", "run", "crouchwalk", "crouch", "jump", "block", "punch", "uppercut", "kick", "backflip"):
+    ACT[key] = load_action(CLIPS[key])[1]
 
 
 def B(n):
@@ -42,10 +112,13 @@ def world(n, tail=False):
 
 def set_frame(action, frame):
     arm.location = Vector()
-    arm.rotation_euler.z = 0.0
-    arm.animation_data.action = action
-    sc.frame_set(frame)
-    arm.animation_data.action = None
+    ad = arm.animation_data
+    ad.action = action
+    if hasattr(ad, "action_slot") and getattr(action, "slots", None):
+        ad.action_slot = action.slots[0]
+    whole = int(math.floor(frame))
+    sc.frame_set(whole, subframe=frame - whole)
+    ad.action = None
     bpy.context.view_layer.update()
 
 
@@ -66,20 +139,66 @@ def feet_mid():
     return (world('LeftFoot', True) + world('RightFoot', True)) / 2
 
 
+def lowest_foot():
+    return min(world('LeftToeBase').z, world('RightToeBase').z, world('LeftFoot').z, world('RightFoot').z)
+
+
 def ss(t):
     t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)
 
 
-set_frame(ACTIONS['idle'], 1)
-HOME = feet_mid()
-HOME.z = 0.0
+def rng(action, last=None):
+    a0, a1 = (int(v) for v in action.frame_range)
+    return a0, min(a1, last) if last else a1
+
+
+set_frame(ACT["idle"], 1)
+HOME = feet_mid(); HOME.z = 0.0
+HIPS_STAND = world('Hips')
+FLOOR = lowest_foot()
+
+
+def pin_feet():
+    d = HOME - feet_mid(); d.z = 0.0
+    arm.location = d
+    bpy.context.view_layer.update()
+
+
+def pin_hips(hips0, keep_height=True):
+    """Removes travel: hips stay over the same ground point (bobbing up and down unless keep_height=False)."""
+    d = hips0 - world('Hips')
+    if keep_height:
+        d.z = 0.0
+    arm.location = d
+    bpy.context.view_layer.update()
+
+
+def above_floor():
+    """Lifts the pose if a foot would poke below the floor (take-off frames with the legs stretched down)."""
+    low = lowest_foot()
+    if low < FLOOR:
+        arm.location.z += FLOOR - low
+        bpy.context.view_layer.update()
+
+
+def travel_speed(action):
+    """Forward speed of a locomotion clip in metres per second, from its hips travel over the cycle."""
+    a0, a1 = rng(action)
+    set_frame(action, a0); p0 = world('Hips')
+    set_frame(action, a1); p1 = world('Hips')
+    d = p1 - p0; d.z = 0.0
+    # Measured along the screen's horizontal: the camera is a little off pure side-on, so the stride the player
+    # sees is slightly shorter than the real one, and the game speed must match what is seen.
+    screen_x = cam.matrix_world.to_3x3() @ Vector((1.0, 0.0, 0.0))
+    return abs(d.dot(screen_x)) / ((a1 - a0) / FPS)
+
 
 # --- render setup: side view, 2x size (downsampled later) ---
 sc.render.engine = 'BLENDER_EEVEE'
 sc.render.film_transparent = True
 sc.render.resolution_x = sc.render.resolution_y = 800 if test else 1600
 sc.render.filter_size = 0.75
-sc.eevee.taa_render_samples = 16 if test else 64
+sc.eevee.taa_render_samples = 16 if test else 48
 sc.view_settings.view_transform = 'Standard'
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
 bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.08, 0.10, 0.16, 1); bg.inputs[1].default_value = 0.8
@@ -99,115 +218,219 @@ cam.location = look + Vector((math.sin(a) * 6, -math.cos(a) * 6, 0.25))
 cam.rotation_euler = (math.radians(87.6), 0, a)
 bpy.context.view_layer.update()
 
-# Where the ground point between his feet lands in the image (pixels from the top-left).
-p = world_to_camera_view(sc, cam, HOME)
-res = sc.render.resolution_x
-with open(os.path.join(out_dir, "pivot.json"), "w") as f:
-    json.dump({"x": p.x * res, "y": (1 - p.y) * res, "pxPerMetre": res / cam.data.ortho_scale}, f)
-
 
 def render(name):
     sc.render.filepath = os.path.join(out_dir, name + ".png")
     bpy.ops.render.render(write_still=True)
 
 
-def pin_feet():
-    """Keeps the feet over the same ground point (no sliding), leaving their height alone."""
-    d = HOME - feet_mid(); d.z = 0.0
-    arm.location = d
-    bpy.context.view_layer.update()
+# Airborne span of the jump: frames where both feet are clearly off the floor.
+j0, j1 = rng(ACT["jump"])
+air = []
+for f in range(j0, j1 + 1):
+    set_frame(ACT["jump"], f)
+    if lowest_foot() > FLOOR + 0.06:
+        air.append(f)
+JUMP_AIR = (air[0], air[-1]) if air else (j0, j1)
+
+def eye_point():
+    """The eye nearest the camera in the stance's first frame (render pixels from the top-left), for the eye laser.
+    The rig has no eye bones: from the head mesh, the face points at eye height (30-36% of the way from the Head
+    bone to the top of the head, which includes the tall hair), the one furthest forward (the brow / nose bridge),
+    moved 3 cm back onto the eye."""
+    set_frame(ACT["stance"], 1); pin_feet()
+    head, top = world('Head'), world('HeadTop_End')
+    lo, hi = head.z + 0.30 * (top.z - head.z), head.z + 0.36 * (top.z - head.z)
+    forward = Vector((0.0, -1.0, 0.0))                      # the rig faces -Y
+    to_cam = (cam.matrix_world.translation - head); to_cam.z = 0.0; to_cam.normalize()
+    best, best_score = None, -1e9
+    deps = bpy.context.evaluated_depsgraph_get()
+    for o in (o for o in bpy.data.objects if o.type == 'MESH' and base_name(o) == "Superhero_Head"):
+        ev = o.evaluated_get(deps)
+        me = ev.to_mesh()
+        for v in me.vertices:
+            w = ev.matrix_world @ v.co
+            if lo <= w.z <= hi:
+                rel = w - head
+                score = rel.dot(forward) + 0.3 * rel.dot(to_cam)   # forward, and on the camera's side
+                if score > best_score:
+                    best, best_score = w.copy(), score
+        ev.to_mesh_clear()
+    if best is None:
+        best = head + (top - head) * 0.58 + forward * 0.09
+    best = best - forward * 0.03
+    e = world_to_camera_view(sc, cam, best)
+    return [e.x * sc.render.resolution_x, (1 - e.y) * sc.render.resolution_y]
 
 
-def pin_hips(hips0):
-    """Removes the run's forward travel: hips stay over the same ground point, bobbing up and down."""
-    d = hips0 - world('Hips'); d.z = 0.0
-    arm.location = d
-    bpy.context.view_layer.update()
+p = world_to_camera_view(sc, cam, HOME)
+res = sc.render.resolution_x
+with open(os.path.join(out_dir, "pivot.json"), "w") as fh:
+    json.dump({"x": p.x * res, "y": (1 - p.y) * res, "pxPerMetre": res / cam.data.ortho_scale,
+               "runSpeed": round(travel_speed(ACT["run"]), 3),
+               "crouchWalkSpeed": round(travel_speed(ACT["crouchwalk"]), 3),
+               "jumpAirFrames": list(JUMP_AIR), "subframes": SUB, "eye": eye_point()}, fh)
 
-
-STEP = 2
-if test:
-    set_frame(ACTIONS['idle'], 1); render("test_idle")
-    run = ACTIONS['run']; s, e = int(run.frame_range[0]), int(run.frame_range[1])
-    set_frame(run, s); pin_feet(); hips0 = world('Hips')
-    for f in (s, s + 4, s + 9, s + 13):
-        set_frame(run, f); pin_hips(hips0); render(f"test_run{f}")
-    cr = ACTIONS['crouch']
-    for f in (1, 13, 25, 51):
-        set_frame(cr, f); pin_feet(); render(f"test_crouch{f}")
+if only_pivot:
     sys.exit(0)
 
-if not combat_only:
-    # Idle: 12 fps, last half second eased back to the first frame so it loops cleanly.
-    idle = ACTIONS['idle']; i0, i1 = int(idle.frame_range[0]), int(idle.frame_range[1])
-    set_frame(idle, i0); IDLE_START = capture()
-    cut = i1 - STEP * 6
-    set_frame(idle, cut); IDLE_CUT = capture()
+if block_test:
+    set_frame(ACT["idle"], 1); pin_feet(); render("bt_idle")
+    for f in (1, 14, 34, 42, 58):
+        set_frame(ACT["block"], f); pin_feet(); render(f"bt_block{f:03d}")
+    sys.exit(0)
+
+if test:
+    set_frame(ACT["idle"], 1); pin_feet(); render("test_idle")
+    for key, frames in (("run", (1, 6, 12)), ("crouch", (1, 20)),
+                        ("jump", (JUMP_AIR[0], (JUMP_AIR[0] + JUMP_AIR[1]) // 2, JUMP_AIR[1]))):
+        act = ACT[key]
+        set_frame(act, rng(act)[0]); pin_feet(); hips0 = world('Hips')
+        for f in frames:
+            set_frame(act, f)
+            if key == "run":
+                pin_hips(hips0)
+            elif key == "jump":
+                pin_hips(HIPS_STAND, keep_height=False); above_floor()
+            else:
+                pin_feet()
+            render(f"test_{key}{f}")
+    sys.exit(0)
+
+def steps(a, b):
+    """Frames from a towards b (b not included) in 1/SUB steps, either direction."""
+    n = abs(b - a) * SUB
+    return [a + (b - a) * i / n for i in range(n)]
+
+
+def cycle(key, prefix):
+    """A locomotion cycle at SUB x the frame rate, with its travel removed at the clip's AVERAGE speed (a straight
+    line), not by pinning the hips: the game moves him at a steady speed, so this keeps the planted foot still on the
+    floor (pinning the hips would make it drift with the hips' natural speeding up and slowing down).
+    The last frame equals the first, so it is skipped."""
+    act = ACT[key]; r0, r1 = rng(act)
+    set_frame(act, r0); start = world('Hips'); pin_feet(); base = arm.location.copy()
+    set_frame(act, r1); end = world('Hips')
+    per_frame = (end - start) / (r1 - r0); per_frame.z = 0.0
+    for n, f in enumerate(steps(r0, r1)):
+        set_frame(act, f)
+        arm.location = base - per_frame * (f - r0)
+        bpy.context.view_layer.update()
+        render(f"{prefix}_{n:02d}")
+
+
+def block_frames():
+    """Block (key 1):
+       Block_NN     idle -> boxing guard (blended) -> forearms up covering the head; played forward to block and
+                    backward to drop the guard. The last frame is held while 1 is held.
+       BlockHit_NN  from the cover pose, rocked back by a blocked hit and back to the cover pose (played once)."""
+    i0 = rng(ACT["stance"])[0]
+    set_frame(ACT["stance"], i0); idle_pose = capture()
+    set_frame(ACT["block"], BLOCK_GUARD); guard_pose = capture()
     n = 0
-    for f in range(i0, cut, STEP):
-        set_frame(idle, f); pin_feet(); render(f"Idle_{n:03d}"); n += 1
-    for i in range(6):
-        apply_blend(IDLE_CUT, IDLE_START, ss(i / 6)); pin_feet(); render(f"Idle_{n:03d}"); n += 1
-
-    # Run: every frame (24 fps), travel removed. The last frame equals the first, so it is skipped.
-    run = ACTIONS['run']; r0, r1 = int(run.frame_range[0]), int(run.frame_range[1])
-    set_frame(run, r0); pin_feet(); hips0 = world('Hips')
-    for n, f in enumerate(range(r0, r1)):
-        set_frame(run, f); pin_hips(hips0); render(f"Run_{n:02d}")
-
-    # Crouch: standing -> crouched stance (reached by frame 25; the rest just holds it), every other frame.
-    cr = ACTIONS['crouch']; c0 = int(cr.frame_range[0])
-    for n, f in enumerate(range(c0, 26, STEP)):
-        set_frame(cr, f); pin_feet(); render(f"Crouch_{n:02d}")
+    blend_frames = 5 * SUB
+    for i in range(blend_frames):
+        apply_blend(idle_pose, guard_pose, ss(i / blend_frames)); pin_feet(); render(f"Block_{n:02d}"); n += 1
+    for f in steps(BLOCK_GUARD, BLOCK_COVER) + [BLOCK_COVER]:
+        set_frame(ACT["block"], f); pin_feet(); render(f"Block_{n:02d}"); n += 1
+    there = steps(BLOCK_COVER, BLOCK_ABSORB)
+    for n, f in enumerate(there + [BLOCK_ABSORB] + list(reversed(there))):
+        set_frame(ACT["block"], f); pin_feet(); render(f"BlockHit_{n:02d}")
 
 
-# --- combat ---
-ARM_CHAIN = [side + part for side in ('Left', 'Right') for part in ('Shoulder', 'Arm', 'ForeArm', 'Hand')]
-box = ACTIONS['boxing-combination']
+def attack_frames():
+    """Attacks (key 2), each eased in from the idle stance and back out to it. The clips are in place, so each keeps
+    ONE footing for the whole clip (the offset that plants the feet on its first frame) instead of re-centring every
+    frame: re-centring would slide his body back when a kicking leg reaches forward. Writes attacks.json with each
+    attack's frame count and hit frame (the backflip's airborne span instead) in rendered frames, and the playback
+    rate. The speed-up is rendered in (clip frames per rendered frame) rather than played faster in the game."""
+    i0 = rng(ACT["stance"])[0]
+    set_frame(ACT["stance"], i0); pin_feet(); idle_pose, idle_loc = capture(), arm.location.copy()
+    info = {}
+    only = [k for k in os.environ.get("ATTACKS_ONLY", "").split(",") if k]   # e.g. ATTACKS_ONLY=backflip
+    for key, prefix, a, b, hit in ATTACKS:
+        if only and key not in only:
+            continue
+        act = ACT[key]
+        set_frame(act, a); pin_feet(); start_pose, loc = capture(), arm.location.copy()
+        set_frame(act, b); arm.location = loc; bpy.context.view_layer.update(); end_pose = capture()
+        n = 0
+        for i in range(ATTACK_EASE_IN):                              # ease in from the stance
+            t = ss(i / ATTACK_EASE_IN)
+            apply_blend(idle_pose, start_pose, t); arm.location = idle_loc.lerp(loc, t)
+            bpy.context.view_layer.update(); render(f"{prefix}_{n:02d}"); n += 1
+        # The move, sampled so it plays at ATTACK_SPEED x the clip's speed at ATTACK_PLAY_FPS; slower after the hit.
+        step = FPS * ATTACK_SPEED[key] / ATTACK_PLAY_FPS
+        first_hit = hit[0] if isinstance(hit, tuple) else hit
+        frames, f = [], float(a)
+        while f < b:
+            frames.append(f)
+            f += step if (isinstance(hit, tuple) or f < first_hit) else step * RECOVERY_SPEED
+        frames.append(float(b))
+        index_of = lambda clip_frame: n + min(range(len(frames)), key=lambda i: abs(frames[i] - clip_frame))
+        hit_index = [index_of(h) for h in hit] if isinstance(hit, tuple) else index_of(hit)
+        for f in frames:
+            set_frame(act, f); arm.location = loc; bpy.context.view_layer.update()
+            render(f"{prefix}_{n:02d}"); n += 1
+        for i in range(1, ATTACK_EASE_OUT + 1):                      # ease back to the stance
+            t = ss(i / ATTACK_EASE_OUT)
+            apply_blend(end_pose, idle_pose, t); arm.location = loc.lerp(idle_loc, t)
+            bpy.context.view_layer.update(); render(f"{prefix}_{n:02d}"); n += 1
+        info[prefix] = {"frames": n, "hit": hit_index, "fps": ATTACK_PLAY_FPS}
+    path = os.path.join(out_dir, "attacks.json")
+    if only and os.path.exists(path):                       # keep the other attacks' entries
+        with open(path) as fh:
+            info = {**json.load(fh), **info}
+    with open(path, "w") as fh:
+        json.dump(info, fh, indent=2)
 
 
-def hip_yaw():
-    d = world('LeftUpLeg') - world('RightUpLeg'); return math.degrees(math.atan2(d.y, d.x))
+def stance_frames():
+    """Idle_NNN: the "Ready Idle" fighting stance, every frame (24 fps), its last quarter second eased back to the
+    first frame so it loops cleanly. Block and attacks start from and return to this stance."""
+    STEP, BLEND = 1, 6
+    i0, i1 = rng(ACT["stance"])
+    set_frame(ACT["stance"], i0); idle_start = capture()
+    n = 0
+    for f in range(i0, i1 + 1 - BLEND, STEP):
+        set_frame(ACT["stance"], f); pin_feet(); render(f"Idle_{n:03d}"); n += 1
+    set_frame(ACT["stance"], i1 - BLEND); idle_end = capture()
+    for i in range(1, BLEND):
+        apply_blend(idle_end, idle_start, ss(i / BLEND)); pin_feet(); render(f"Idle_{n:03d}"); n += 1
 
 
-set_frame(ACTIONS['idle'], 1)
-IDLE_YAW = hip_yaw()
+if only_attacks:
+    attack_frames()
+    sys.exit(0)
+if only_stance:                 # the stance changed: its loop, the block and the attacks all blend from it
+    stance_frames()
+    block_frames()
+    attack_frames()
+    sys.exit(0)
 
+if only_block:
+    block_frames()
+    sys.exit(0)
 
-def boxing(f):
-    """A boxing frame turned so his hips line up with the idle stance (the animation turns as it goes)."""
-    set_frame(box, f)
-    arm.rotation_euler.z = math.radians(IDLE_YAW - hip_yaw())
-    bpy.context.view_layer.update()
+cycle("crouchwalk", "CrouchWalk")
+if only_cycles:
+    cycle("run", "Run")
+    sys.exit(0)
+if only_crouchwalk:
+    sys.exit(0)
 
+block_frames()
+attack_frames()
 
-def arms_of(f):
-    set_frame(box, f)
-    return {n: B(n).rotation_quaternion.copy() for n in ARM_CHAIN}
+stance_frames()
 
+cycle("run", "Run")
 
-def put_arms(arms):
-    for n, q in arms.items():
-        B(n).rotation_quaternion = q
-    bpy.context.view_layer.update()
+# Crouch: "Crouched To Standing" backward, so frame 0 is standing and the last is fully crouched.
+c0, c1 = rng(ACT["crouch"])
+for n, f in enumerate(steps(c1, c0) + [c0]):
+    set_frame(ACT["crouch"], f); pin_feet(); render(f"Crouch_{n:02d}")
 
-
-JAB = range(13, 28)                         # guard -> left jab (peak at 21) -> guard
-for n, f in enumerate(JAB):
-    boxing(f); pin_feet(); render(f"Attack_{n:02d}")
-for n, f in enumerate(range(13, 50)):      # jab (21) + cross (29) -> guard
-    boxing(f); pin_feet(); render(f"Special_{n:02d}")
-
-run = ACTIONS['run']; r0 = int(run.frame_range[0])
-set_frame(run, r0); pin_feet(); hips0 = world('Hips')
-for n, f in enumerate(JAB):
-    arms = arms_of(f)
-    set_frame(ACTIONS['crouch'], 25); put_arms(arms); pin_feet(); render(f"CrouchAttack_{n:02d}")
-    set_frame(run, r0 + 4); put_arms(arms); pin_hips(hips0); render(f"AirAttack_{n:02d}")
-
-# Block: idle stance, arms easing up into the boxing guard.
-set_frame(ACTIONS['idle'], 1); IDLE_POSE = capture()
-guard = arms_of(17)
-set_frame(ACTIONS['idle'], 1); put_arms(guard); GUARD_POSE = capture()
-for n in range(5):
-    apply_blend(IDLE_POSE, GUARD_POSE, ss(n / 4)); pin_feet(); render(f"Block_{n:02d}")
+# Jump: the airborne frames, hips held at standing height (the game supplies the height).
+for n, f in enumerate(steps(JUMP_AIR[0], JUMP_AIR[1]) + [JUMP_AIR[1]]):
+    set_frame(ACT["jump"], f); pin_hips(HIPS_STAND, keep_height=False); above_floor(); render(f"Jump_{n:02d}")

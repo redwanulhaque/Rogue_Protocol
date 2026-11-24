@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: b4fbb8f60e4819944869dc2446057d91
+guid: 7fff19a80826d714f814b2b53724cbef
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -118,10 +118,10 @@ TextureImporter:
       name: Idle_029_0
       rect:
         serializedVersion: 2
-        x: 77
-        y: 0
-        width: 200
-        height: 621
+        x: 131
+        y: 2
+        width: 214
+        height: 636
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

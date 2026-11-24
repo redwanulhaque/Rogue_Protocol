@@ -65,7 +65,7 @@ def make_shadow():
     im = canvas(rect)
     d = ImageDraw.Draw(im)
     # on the seat: under his hips and thighs, following the seat's slant
-    d.polygon(to_px(rect, [(246, 420), (272, 413), (300, 407), (308, 414), (282, 427), (250, 430)]),
+    d.polygon(to_px(rect, [(239, 414), (265, 407), (293, 401), (301, 408), (275, 421), (243, 424)]),
               fill=(0, 0, 0, 190))
     im = im.filter(ImageFilter.GaussianBlur(2.5 * K))
     return im

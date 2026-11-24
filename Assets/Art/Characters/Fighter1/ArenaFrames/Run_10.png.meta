@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 3e91bd34f462b1148bbc7d5a0c8497dd
+guid: 29efe4e16b29e524dbe9212a35519ba3
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -50,8 +50,8 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 9
-  spritePivot: {x: 0.4323, y: 0.0385}
-  spritePixelsToUnits: 139.86
+  spritePivot: {x: 0.3976, y: 0.0249}
+  spritePixelsToUnits: 108
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -118,10 +118,10 @@ TextureImporter:
       name: Run_10_0
       rect:
         serializedVersion: 2
-        x: 66
-        y: 5
-        width: 303
-        height: 596
+        x: 165
+        y: 14
+        width: 215
+        height: 544
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

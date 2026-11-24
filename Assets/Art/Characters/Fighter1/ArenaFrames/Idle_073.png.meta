@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 33badd7fe8c139d4eb04ab798e4886d1
+guid: 35853d88e6058294ca771d1b70a172e6
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -50,8 +50,8 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 9
-  spritePivot: {x: 0.4323, y: 0.0385}
-  spritePixelsToUnits: 139.86
+  spritePivot: {x: 0.3976, y: 0.0249}
+  spritePixelsToUnits: 108
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -118,10 +118,10 @@ TextureImporter:
       name: Idle_073_0
       rect:
         serializedVersion: 2
-        x: 120
+        x: 113
         y: 8
-        width: 146
-        height: 618
+        width: 196
+        height: 442
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

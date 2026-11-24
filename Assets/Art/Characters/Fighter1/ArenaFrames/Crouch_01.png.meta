@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: c7ddfc8fa041f784aaeb5921e2fad205
+guid: b0faff3716ade2f4587f84463b9de0dd
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -50,8 +50,8 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 9
-  spritePivot: {x: 0.4323, y: 0.0385}
-  spritePixelsToUnits: 139.86
+  spritePivot: {x: 0.3976, y: 0.0249}
+  spritePixelsToUnits: 108
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -118,10 +118,10 @@ TextureImporter:
       name: Crouch_01_0
       rect:
         serializedVersion: 2
-        x: 123
-        y: 9
-        width: 166
-        height: 589
+        x: 108
+        y: 13
+        width: 268
+        height: 559
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

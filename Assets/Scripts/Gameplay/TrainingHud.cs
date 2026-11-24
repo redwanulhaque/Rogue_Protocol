@@ -5,59 +5,148 @@ using UnityEngine.UI;
 namespace RogueProtocol.Gameplay
 {
     /// <summary>
-    /// Training arena HUD: the player's health and energy bars (with a marker at the special's cost),
-    /// the special's status, the dummy's health bar, and floating text (damage, PARRY!, COUNTER! ...).
-    /// Bars are Images whose right edge (anchorMax.x) is moved to show the value.
+    /// Training arena HUD, in the menus' neon-terminal style: the player's health bar (with a pale "damage" bar that
+    /// trails behind and catches up, a numeric readout and a red pulse when low), the energy bar and the special's
+    /// status, the dummy's health bar (optional), and floating text (damage,
+    /// PARRY!, COUNTER! ...). Bars are Images whose right edge (anchorMax.x) is moved to show the value.
     /// </summary>
     public class TrainingHud : MonoBehaviour
     {
+        [Header("Identity (set by TrainingSetup for the picked fighter)")]
+        [SerializeField] private Text playerNameText;
+        [SerializeField] private Text playerTagText;
+        [SerializeField] private Outline playerHealthOutline;
+        [SerializeField] private string specialName = "SPECIAL";
+
+        [Header("Bars")]
         [SerializeField] private RectTransform playerHealthFill;
+        [Tooltip("Optional: pale bar behind the health that drains to it a moment after a hit.")]
+        [SerializeField] private RectTransform playerHealthLag;
+        [Tooltip("Optional: glow behind the health bar; pulses red when health is low.")]
+        [SerializeField] private Image playerHealthGlow;
+        [Tooltip("Optional: \"HP 100 / 100\".")]
+        [SerializeField] private Text playerHealthText;
+        [SerializeField] private float maxHealthShown = 100f;
         [SerializeField] private RectTransform playerEnergyFill;
-        [Tooltip("Thin line on the energy bar at the special's cost.")]
-        [SerializeField] private RectTransform specialCostMarker;
         [SerializeField] private Text specialLabel;
         [SerializeField] private RectTransform dummyHealthFill;
+        [SerializeField] private RectTransform dummyHealthLag;
+        [SerializeField] private Text dummyHealthText;
+        [SerializeField] private float dummyMaxHealthShown = 100f;
         [Tooltip("Disabled text copied for each popup.")]
         [SerializeField] private Text popupTemplate;
 
         private Camera _camera;
-        private Image _energyImage;
-        private static readonly Color EnergyReady = new Color(1f, 0.3f, 0.8f);
-        private static readonly Color EnergyCharging = new Color(0.55f, 0.25f, 0.5f);
+        private Image _energyImage, _healthImage;
+        private float _health = 1f, _lag = 1f, _lagHold;
+        private float _dummy = 1f, _dummyLag = 1f, _dummyLagHold;
+        private Color _healthColor, _glowColor;
+        private static readonly Color EnergyReady = new Color(0.3f, 0.9f, 1f);
+        private static readonly Color EnergyCharging = new Color(0.2f, 0.4f, 0.6f);
+        private static readonly Color LowHealth = new Color(1f, 0.15f, 0.2f);
 
         private void Awake()
         {
             _camera = Camera.main;
             if (playerEnergyFill != null) _energyImage = playerEnergyFill.GetComponent<Image>();
+            if (playerHealthFill != null) _healthImage = playerHealthFill.GetComponent<Image>();
+            if (_healthImage != null) _healthColor = _healthImage.color;
+            if (playerHealthGlow != null) _glowColor = playerHealthGlow.color;
             if (popupTemplate != null) popupTemplate.gameObject.SetActive(false);
         }
 
         public void SetPlayer(float health01, float energy01, float specialCost01, float cooldownLeft, bool counterReady)
         {
+            health01 = Mathf.Clamp01(health01);
+            if (health01 < _health) _lagHold = 0.45f;          // took a hit: the pale bar waits, then drains
+            if (health01 > _lag) _lag = health01;               // healed / reset: no trail
+            _health = health01;
             SetFill(playerHealthFill, health01);
+            if (playerHealthText != null)
+                playerHealthText.text = $"HP {Mathf.CeilToInt(health01 * maxHealthShown)} / {maxHealthShown:0}";
+
             SetFill(playerEnergyFill, energy01);
             bool ready = energy01 >= specialCost01 && cooldownLeft <= 0f;
             if (_energyImage != null) _energyImage.color = ready ? EnergyReady : EnergyCharging;
-            if (specialCostMarker != null)
-            {
-                specialCostMarker.anchorMin = new Vector2(specialCost01, 0f);
-                specialCostMarker.anchorMax = new Vector2(specialCost01, 1f);
-            }
             if (specialLabel != null)
             {
                 specialLabel.text = counterReady ? "COUNTER READY"
-                    : cooldownLeft > 0f ? $"SPECIAL  {cooldownLeft:0.0}s"
-                    : ready ? "SPECIAL READY  [3]" : "SPECIAL  charging";
-                specialLabel.color = counterReady ? new Color(1f, 0.85f, 0.2f) : ready ? EnergyReady : new Color(0.7f, 0.7f, 0.8f);
+                    : cooldownLeft > 0f ? $"{specialName}  {cooldownLeft:0.0}s"
+                    : ready ? $"{specialName} READY  [3]" : $"{specialName}  CHARGING";
+                specialLabel.color = counterReady ? new Color(1f, 0.85f, 0.2f) : ready ? EnergyReady : new Color(0.55f, 0.65f, 0.75f);
             }
         }
 
-        public void SetDummy(float health01) => SetFill(dummyHealthFill, health01);
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            // Damage trail: hold, then drain toward the health.
+            if (_lagHold > 0f) _lagHold -= dt;
+            else _lag = Mathf.MoveTowards(_lag, _health, 0.7f * dt);
+            SetFill(playerHealthLag, _lag);
+            if (_dummyLagHold > 0f) _dummyLagHold -= dt;
+            else _dummyLag = Mathf.MoveTowards(_dummyLag, _dummy, 0.7f * dt);
+            SetFillFromRight(dummyHealthLag, _dummyLag);
+
+            // Low health: the bar and its glow pulse red.
+            bool low = _health <= 0.25f;
+            float pulse = low ? 0.5f + 0.5f * Mathf.Sin(Time.time * 8f) : 0f;
+            if (_healthImage != null) _healthImage.color = Color.Lerp(_healthColor, LowHealth, pulse);
+            if (playerHealthGlow != null)
+            {
+                var g = low ? Color.Lerp(_glowColor, LowHealth, 0.6f) : _glowColor;
+                g.a = _glowColor.a * (low ? 0.6f + 0.8f * pulse : 1f);
+                playerHealthGlow.color = g;
+            }
+        }
+
+        /// <summary>The picked fighter's name, unit tag, colour (name, health bar, glow) and special.</summary>
+        public void SetIdentity(string fighterName, string unitTag, Color accent, string special)
+        {
+            if (playerNameText != null) { playerNameText.text = fighterName; playerNameText.color = accent; }
+            if (playerTagText != null) playerTagText.text = unitTag;
+            if (!string.IsNullOrEmpty(special)) specialName = special.ToUpperInvariant();
+            if (playerHealthFill != null && playerHealthFill.TryGetComponent<Image>(out var fill))
+            {
+                fill.color = accent;
+                _healthColor = accent;
+                var shine = playerHealthFill.Find("Shine");
+                if (shine != null && shine.TryGetComponent<Image>(out var s))
+                    s.color = Color.Lerp(accent, Color.white, 0.6f) * new Color(1f, 1f, 1f, 0.45f);
+            }
+            if (playerHealthLag != null && playerHealthLag.TryGetComponent<Image>(out var lag))
+                lag.color = Color.Lerp(accent, Color.white, 0.75f) * new Color(1f, 1f, 1f, 0.75f);
+            if (playerHealthGlow != null)
+            {
+                playerHealthGlow.color = new Color(accent.r, accent.g, accent.b, playerHealthGlow.color.a);
+                _glowColor = playerHealthGlow.color;
+            }
+            if (playerHealthOutline != null)
+                playerHealthOutline.effectColor = new Color(accent.r, accent.g, accent.b, playerHealthOutline.effectColor.a);
+        }
+
+        public void SetDummy(float health01)
+        {
+            health01 = Mathf.Clamp01(health01);
+            if (health01 < _dummy) _dummyLagHold = 0.45f;
+            if (health01 > _dummyLag) _dummyLag = health01;
+            _dummy = health01;
+            SetFillFromRight(dummyHealthFill, health01);
+            if (dummyHealthText != null)
+                dummyHealthText.text = $"HP {Mathf.CeilToInt(health01 * dummyMaxHealthShown)} / {dummyMaxHealthShown:0}";
+        }
 
         private static void SetFill(RectTransform fill, float value)
         {
             if (fill == null) return;
             fill.anchorMax = new Vector2(Mathf.Clamp01(value), fill.anchorMax.y);
+        }
+
+        /// <summary>For the right-hand (mirrored) bar: it drains toward the right edge.</summary>
+        private static void SetFillFromRight(RectTransform fill, float value)
+        {
+            if (fill == null) return;
+            fill.anchorMin = new Vector2(1f - Mathf.Clamp01(value), fill.anchorMin.y);
         }
 
         /// <summary>Text that pops up at a point in the world, rises and fades.</summary>

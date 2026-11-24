@@ -118,10 +118,10 @@ TextureImporter:
       name: Idle_016_0
       rect:
         serializedVersion: 2
-        x: 65
-        y: 1
-        width: 198
-        height: 622
+        x: 131
+        y: 2
+        width: 214
+        height: 636
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

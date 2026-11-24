@@ -1,13 +1,30 @@
 {
   "pivot": [
-    0.4323,
-    0.0385
+    0.3976,
+    0.0249
   ],
-  "pixelsPerUnit": 139.86,
-  "idleFps": 12,
-  "runFps": 24,
-  "crouchFps": 24,
-  "attackFps": 36,
-  "specialFps": 30,
-  "blockFps": 30
+  "pixelsPerUnit": 108.0,
+  "idleFps": 24,
+  "runFps": 48,
+  "crouchFps": 120,
+  "blockFps": 120,
+  "subframes": 2,
+  "eye": [
+    0.4041,
+    0.7327
+  ],
+  "attackFps": 60,
+  "uppercutFps": 60,
+  "kickFps": 60,
+  "backflipFps": 60,
+  "punchHit": 11,
+  "uppercutHit": 14,
+  "kickHit": 17,
+  "backflipAir": [
+    16,
+    35
+  ],
+  "crouchWalkSpeed": 2.6,
+  "crouchWalkMatch": 20,
+  "runSpeed": 8.68
 }

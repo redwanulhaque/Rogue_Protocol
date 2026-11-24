@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: b231fa2280f837a419d019647b35c216
+guid: 6a5229a4a010e30428dfde23de863714
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -50,8 +50,8 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 9
-  spritePivot: {x: 0.4323, y: 0.0385}
-  spritePixelsToUnits: 139.86
+  spritePivot: {x: 0.3976, y: 0.0249}
+  spritePixelsToUnits: 108
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -118,10 +118,10 @@ TextureImporter:
       name: HoloIdle_022_0
       rect:
         serializedVersion: 2
-        x: 87
-        y: 14
-        width: 161
-        height: 615
+        x: 112
+        y: 8
+        width: 194
+        height: 441
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

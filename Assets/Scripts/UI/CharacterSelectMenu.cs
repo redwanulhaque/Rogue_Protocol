@@ -28,6 +28,8 @@ namespace RogueProtocol.UI
             public Image selectionHighlight;
             [Tooltip("Off: the highlight still switches on and off (animations listen to it) but stays invisible.")]
             public bool showHighlight = true;
+            [Tooltip("Has a training kit (arena frames). DEPLOY stays locked for fighters that don't yet.")]
+            public bool playable = true;
             [Tooltip("Optional: shows the fighter's name.")]
             public Text nameLabel;
         }
@@ -93,13 +95,14 @@ namespace RogueProtocol.UI
                 }
                 if (slot.nameLabel != null) slot.nameLabel.color = on ? slot.accent : Color.white;            }
 
-            startButton.interactable = _selected >= 0;
-            if (startLockedOverlay != null) startLockedOverlay.enabled = _selected < 0;
+            bool ready = _selected >= 0 && slots[_selected].playable;
+            startButton.interactable = ready;
+            if (startLockedOverlay != null) startLockedOverlay.enabled = !ready;
         }
 
         private void StartGame()
         {
-            if (_selected < 0) return;
+            if (_selected < 0 || !slots[_selected].playable) return;
             GameSession.FighterIndex = _selected;
             GameSession.FighterName = slots[_selected].fighterName;
             // Only Campaign and Multiplayer have a difficulty to pick. Training goes straight into the arena, and so

@@ -7,34 +7,53 @@ namespace RogueProtocol.Gameplay
     /// Keyboard-controlled fighter for the training arena, drawn from pre-rendered side-view frames
     /// (facing right; mirrored to face left).
     ///   A / D (or arrows): run      W / Up / Space: jump (tap for a hop, hold for full height)
-    ///   S / Down (hold): crouch
+    ///   S / Down (hold): crouch; with A / D: crouch-walk
     ///   1 (hold): block. Pressing it just before a hit lands is a parry: no damage, the attacker is
     ///             stunned and your next attack is a counter (double damage).
-    ///   2: attack. A fast jab; standing, crouching and jumping each have their own version.
-    ///   3: special. SENTRY's dashing jab-cross: slower and stronger, costs energy, has a cooldown.
+    ///   2: punch.   W + 2: uppercut.   A / D + 2: MMA kick.   S + 2: backflip (a dodge backward; can't be hit mid-flip).
+    ///   3: special. SENTRY's eye laser (see EyeLaser): he holds his stance and fires a blue beam from his eye;
+    ///      costs energy, has a cooldown.
+    ///   (2 / 3 only work when the attack frames exist. 1 always blocks: he raises his forearms to cover up.)
     /// The sprites' pivot is the ground point between the feet, so this object's position is where
     /// the fighter stands, and squash / stretch keeps the feet planted.
     /// </summary>
     public class TrainingFighter : MonoBehaviour, IHittable
     {
-        private enum Action { None, Attack, CrouchAttack, AirAttack, Special }
+        private enum Action { None, Attack, Uppercut, Kick, Backflip, Special }
 
         [Header("Frames (facing right)")]
         [SerializeField] private SpriteRenderer body;
         [SerializeField] private Sprite[] idle;
         [SerializeField] private Sprite[] run;
+        [Tooltip("Airborne frames: take-off (first) to touching down (last), picked by vertical speed.")]
+        [SerializeField] private Sprite[] jump;
         [Tooltip("Standing (first frame) to crouched (last frame).")]
         [SerializeField] private Sprite[] crouch;
+        [Tooltip("Crouched walking cycle. Optional; without it he can't move while crouched.")]
+        [SerializeField] private Sprite[] crouchWalk;
+        [Tooltip("Punch (2).")]
         [SerializeField] private Sprite[] attack;
-        [SerializeField] private Sprite[] crouchAttack;
-        [SerializeField] private Sprite[] airAttack;
+        [Tooltip("Uppercut (W + 2).")]
+        [SerializeField] private Sprite[] uppercut;
+        [Tooltip("MMA kick (A / D + 2).")]
+        [SerializeField] private Sprite[] kick;
+        [Tooltip("Backflip (S + 2).")]
+        [SerializeField] private Sprite[] backflip;
         [SerializeField] private Sprite[] special;
         [Tooltip("Idle stance (first frame) to full guard (last frame).")]
         [SerializeField] private Sprite[] block;
+        [Tooltip("From the full guard, rocked back by a blocked hit and back. Optional.")]
+        [SerializeField] private Sprite[] blockHit;
         [SerializeField] private float idleFps = 12f;
         [SerializeField] private float runFps = 24f;
         [SerializeField] private float crouchFps = 30f;
+        [SerializeField] private float crouchWalkFps = 24f;
+        [Tooltip("Crouch frame as low as the crouch-walk: he rises to it before crouch-walking and eases down from it when he stops.")]
+        [SerializeField] private int crouchWalkMatch = 6;
         [SerializeField] private float attackFps = 36f;
+        [SerializeField] private float uppercutFps = 60f;
+        [SerializeField] private float kickFps = 60f;
+        [SerializeField] private float backflipFps = 48f;
         [SerializeField] private float specialFps = 30f;
         [SerializeField] private float blockFps = 30f;
         [Tooltip("Run frame shown while rising (knee driven up).")]
@@ -48,15 +67,18 @@ namespace RogueProtocol.Gameplay
         [Header("Scene references")]
         [Tooltip("Optional: soft shadow that stays on the floor.")]
         [SerializeField] private Transform shadow;
-        [Tooltip("Optional: glow shown in front of him while blocking.")]
-        [SerializeField] private SpriteRenderer shieldGlow;
         [SerializeField] private TrainingDummy opponent;
         [SerializeField] private TrainingHud hud;
+        [Tooltip("Optional: the special is this eye laser (otherwise the special frames, if any).")]
+        [SerializeField] private EyeLaser eyeLaser;
 
         [Header("Running")]
+        [Tooltip("Running speed. Matches the run frames' stride.")]
         [SerializeField] private float moveSpeed = 5.5f;
-        [SerializeField] private float groundAcceleration = 50f;
-        [SerializeField] private float groundDeceleration = 65f;
+        [Tooltip("Crouch-walking speed. Matches the crouch-walk frames' stride.")]
+        [SerializeField] private float crouchWalkSpeed = 2.5f;
+        [SerializeField] private float groundAcceleration = 80f;
+        [SerializeField] private float groundDeceleration = 100f;
         [SerializeField] private float airAcceleration = 32f;
         [Tooltip("Lowest and highest x the fighter can reach.")]
         [SerializeField] private Vector2 arenaBounds = new Vector2(-8f, 8f);
@@ -72,6 +94,8 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float jumpCutMultiplier = 0.45f;
         [SerializeField] private float maxFallSpeed = 22f;
         [SerializeField] private float jumpBufferSeconds = 0.12f;
+        [Tooltip("A jump waits this long after W, so W + 2 can be an uppercut instead.")]
+        [SerializeField] private float jumpDelay = 0.08f;
 
         [Header("Health")]
         [SerializeField] private float maxHealth = 100f;
@@ -81,20 +105,28 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float parryWindow = 0.18f;
         [SerializeField] private float hurtSeconds = 0.3f;
 
-        [Header("Attack (2)")]
+        [Header("Attacks (2)")]
         [SerializeField] private float attackDamage = 6f;
-        [SerializeField] private float crouchAttackDamage = 5f;
-        [SerializeField] private float airAttackDamage = 7f;
-        [Tooltip("How far in front of him the jab reaches.")]
+        [Tooltip("How far in front of him the punch reaches.")]
         [SerializeField] private float attackReach = 1.9f;
-        [Tooltip("Frame of the jab where the fist is out.")]
+        [Tooltip("Frame of the punch where the fist is out.")]
         [SerializeField] private int attackHitFrame = 8;
+        [SerializeField] private float uppercutDamage = 9f;
+        [SerializeField] private float uppercutReach = 1.6f;
+        [SerializeField] private int uppercutHitFrame = 30;
+        [SerializeField] private float kickDamage = 10f;
+        [SerializeField] private float kickReach = 2.8f;
+        [SerializeField] private int kickHitFrame = 36;
+        [Tooltip("Backflip frames where he is in the air (he travels backward between them).")]
+        [SerializeField] private Vector2Int backflipAirFrames = new Vector2Int(38, 80);
+        [Tooltip("How far back the backflip carries him.")]
+        [SerializeField] private float backflipDistance = 2.6f;
         [Tooltip("Seconds after a parry in which the next attack is a counter.")]
         [SerializeField] private float counterWindow = 1.5f;
         [SerializeField] private float counterMultiplier = 2f;
 
         [Header("Special (3)")]
-        [SerializeField] private float specialDamage = 14f;
+        [SerializeField] private float specialDamage = 30f;
         [SerializeField] private float specialReach = 2.1f;
         [Tooltip("Frames where the jab and the cross land.")]
         [SerializeField] private int[] specialHitFrames = { 8, 16 };
@@ -102,12 +134,56 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private Vector2Int specialDashFrames = new Vector2Int(2, 16);
         [SerializeField] private float specialDashSpeed = 6f;
         [SerializeField] private float maxEnergy = 100f;
-        [SerializeField] private float specialCost = 50f;
-        [SerializeField] private float energyRegen = 10f;
-        [Tooltip("Energy gained when a normal attack lands.")]
-        [SerializeField] private float energyPerHit = 6f;
+        [Tooltip("Energy the special uses. 100 = it needs a full bar and empties it.")]
+        [SerializeField] private float specialCost = 100f;
+        [Tooltip("Energy per second that charges by itself (hits charge it much faster).")]
+        [SerializeField] private float energyRegen = 4f;
+        [Tooltip("Energy gained per point of damage a normal attack deals.")]
+        [SerializeField] private float energyPerDamage = 1.5f;
         [SerializeField] private float specialCooldown = 2.5f;
         [SerializeField] private Color afterimageColor = new Color(1f, 0.25f, 0.75f, 0.45f);
+
+        [Header("Hit feel")]
+        [Tooltip("Freeze when a hit lands (seconds): punch, uppercut / kick, laser.")]
+        [SerializeField] private Vector3 hitStop = new Vector3(0.055f, 0.09f, 0.12f);
+        [Tooltip("Knockback on the target (x shove, y lift): punch, uppercut, kick, laser.")]
+        [SerializeField] private Vector2 punchKnock = new Vector2(3.5f, 0f);
+        [SerializeField] private Vector2 uppercutKnock = new Vector2(1.5f, 9f);
+        [SerializeField] private Vector2 kickKnock = new Vector2(12f, 0f);
+        [SerializeField] private Vector2 laserKnock = new Vector2(9f, 2.5f);
+        [Tooltip("Height of the contact point above the target's feet: punch, uppercut, kick, laser.")]
+        [SerializeField] private Vector4 impactHeights = new Vector4(3.7f, 4.1f, 2.9f, 2.6f);
+
+        [Header("Combo (punch, punch, kick)")]
+        [Tooltip("Press 2 after a punch lands (from this many frames after the hit) to chain the next hit.")]
+        [SerializeField] private int comboWindowAfterHit = 1;
+        [Tooltip("The chained hit comes out this many frames after the punch's hit (the punch's recovery is cut).")]
+        [SerializeField] private int comboCancelAfterHit = 5;
+        [SerializeField] private float comboFinisherBonus = 1.3f;
+
+        [Header("Sounds (Tools/make_combat_sfx.py)")]
+        [SerializeField] private AudioClip[] footsteps;
+        [SerializeField] private AudioClip jumpSound;
+        [SerializeField] private AudioClip landSound;
+        [SerializeField] private AudioClip crouchSound;
+        [SerializeField] private AudioClip whooshLight;
+        [SerializeField] private AudioClip whooshHeavy;
+        [SerializeField] private AudioClip backflipSound;
+        [SerializeField] private AudioClip hitLight;
+        [SerializeField] private AudioClip hitHeavy;
+        [Tooltip("Played on top of the impact when the target is a hologram.")]
+        [SerializeField] private AudioClip holoHit;
+        [SerializeField] private AudioClip blockRaise;
+        [SerializeField] private AudioClip blockImpact;
+        [Tooltip("Run / crouch-walk cycle positions (0..1) where a foot lands.")]
+        [SerializeField] private Vector2 stepPhases = new Vector2(0.02f, 0.52f);
+
+        [Header("Smoothing")]
+        [Tooltip("When he switches from one animation to another, the old pose fades out over this long on top.")]
+        [SerializeField] private float crossfadeSeconds = 0.08f;
+        [Tooltip("Faint afterimages behind the fast part of each strike (the frames just before the hit).")]
+        [SerializeField] private Color strikeTrailColor = new Color(0.85f, 0.95f, 1f, 0.28f);
+        [SerializeField] private int strikeTrailFrames = 5;
 
         [Header("Squash and stretch")]
         [SerializeField] private Vector2 takeoffStretch = new Vector2(0.88f, 1.14f);
@@ -120,23 +196,69 @@ namespace RogueProtocol.Gameplay
         public float Energy01 => _energy / maxEnergy;
         public float SpecialCost01 => specialCost / maxEnergy;
         public float SpecialCooldownLeft => _specialCooldown;
+        /// <summary>While true (e.g. during the arena intro) the keyboard is ignored.</summary>
+        public bool InputLocked { get; set; }
+        public bool Grounded => _grounded;
+
+        private bool _held, _entrance;
+
+        private void Awake() => _groundY = transform.position.y;   // the floor; set before anything can move him
+
+        /// <summary>Entrance: hidden <paramref name="height"/> units above his spot, waiting to drop in.</summary>
+        public void HoldAbove(float height)
+        {
+            var p = transform.position;
+            transform.position = new Vector3(p.x, _groundY + height, p.z);
+            _grounded = false;
+            _held = true;
+            _vy = 0f;
+        }
+
+        /// <summary>Entrance: falls from where he is held and lands with a heavy impact.</summary>
+        public void DropIn()
+        {
+            if (!_held) return;
+            _held = false;
+            _entrance = true;
+            _vy = -4f;
+        }
+
+        /// <summary>Entrance skipped: straight onto the floor.</summary>
+        public void LandNow()
+        {
+            _held = _entrance = false;
+            var p = transform.position;
+            transform.position = new Vector3(p.x, _groundY, p.z);
+            _grounded = true;
+            _vy = 0f;
+        }
 
         private float _groundY, _vx, _vy, _jumpBuffer;
         private bool _grounded = true, _facingRight = true, _jumpHeld, _jumpCut;
-        private float _idleFrame, _runFrame, _crouchFrame, _landingFrame = -1f, _blockFrame;
+        private float _idleFrame, _runFrame, _crouchWalkFrame, _crouchFrame, _landingFrame = -1f, _blockFrame;
         private Vector2 _squash = Vector2.one;
         private Vector3 _shadowScale, _bodyScale;
+        private float _blockHitFrame = -1f;   // >= 0 while the blocked-hit reaction plays
+        private SpriteRenderer _ghost;        // the previous animation's last pose, fading out after a switch
+        private float _ghostLeft;
+        private Sprite[] _lastSet;
+        private Sprite _lastFrame;
+        private bool _lastFacingRight = true;
+        private bool _wasBlocking, _wasCrouching, _whooshDone, _flipLanded;
+        private int _stepIndex;
+        private int _comboStep, _chainHits;     // 0 first punch, 1 second punch, 2 finishing kick
+        private bool _comboQueued, _forceCrossfade;
 
         private Action _action;
         private float _actionFrame;
         private int _hitsDone;
         private bool _blocking;
+        private float _jumpPressedAt = -10f;
         private float _blockPressedAt = -10f, _hurt, _counter, _flash, _afterimageTimer;
         private float _health, _energy, _specialCooldown;
 
         private void Start()
         {
-            _groundY = transform.position.y;
             _health = maxHealth;
             _energy = maxEnergy;
             if (shadow != null) _shadowScale = shadow.localScale;
@@ -144,6 +266,12 @@ namespace RogueProtocol.Gameplay
             {
                 _bodyScale = body.transform.localScale;
                 _bodyScale.x = Mathf.Abs(_bodyScale.x);
+                _ghost = new GameObject("Crossfade").AddComponent<SpriteRenderer>();
+                _ghost.transform.SetParent(body.transform.parent, false);
+                _ghost.transform.localPosition = body.transform.localPosition;
+                _ghost.sharedMaterial = body.sharedMaterial;
+                _ghost.sortingOrder = body.sortingOrder + 1;
+                _ghost.enabled = false;
             }
         }
 
@@ -167,6 +295,15 @@ namespace RogueProtocol.Gameplay
                 attackPressed = kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame;
                 specialPressed = kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame;
             }
+            if (InputLocked)
+            {
+                input = 0f;
+                jumpPressed = _jumpHeld = crouchHeld = blockHeld = blockPressed = attackPressed = specialPressed = false;
+            }
+            if (!Has(attack)) attackPressed = false;      // no attack frames yet: blocking still works
+            if (!Has(special) && eyeLaser == null) specialPressed = false;
+            if (jumpPressed) _jumpPressedAt = Time.time;
+            bool upHeld = kb != null && (kb.wKey.isPressed || kb.upArrowKey.isPressed);
 
             _hurt = Mathf.Max(0f, _hurt - dt);
             _counter = Mathf.Max(0f, _counter - dt);
@@ -177,58 +314,87 @@ namespace RogueProtocol.Gameplay
             // --- block (ground only, not mid-attack) ---
             _blocking = blockHeld && _grounded && canAct && _action == Action.None;
             if (blockPressed && _blocking) _blockPressedAt = Time.time;
+            if (_blocking && !_wasBlocking) Sfx(blockRaise, 0.55f);
+            _wasBlocking = _blocking;
             int lastBlock = Mathf.Max(0, (block?.Length ?? 1) - 1);
             _blockFrame = Mathf.MoveTowards(_blockFrame, _blocking ? lastBlock : 0f, blockFps * dt);
+
+            // --- combo: 2 pressed (alone) after a punch has landed queues the next hit of punch, punch, kick ---
+            if (attackPressed && _action == Action.Attack && _comboStep < 2 && !crouchHeld && !upHeld && input == 0f &&
+                _actionFrame >= attackHitFrame + comboWindowAfterHit)
+                _comboQueued = true;
 
             // --- start attacks ---
             if (canAct && _action == Action.None && !_blocking)
             {
                 if (specialPressed && _grounded)
                 {
-                    if (_specialCooldown <= 0f && _energy >= specialCost)
+                    if (_specialCooldown <= 0f && _energy >= specialCost - 0.01f)
                     {
                         _energy -= specialCost;
                         _specialCooldown = specialCooldown;
                         StartAction(Action.Special);
+                        if (eyeLaser != null)
+                            eyeLaser.Fire(_facingRight, () => TryHit(specialDamage, eyeLaser.Reach, true));
                     }
                     else if (hud != null)
                     {
                         hud.Popup(_specialCooldown > 0f ? "COOLDOWN" : "LOW ENERGY", HeadPosition(), new Color(0.7f, 0.75f, 0.85f), 30);
                     }
                 }
-                else if (attackPressed)
+                else if (attackPressed && _grounded)
                 {
-                    StartAction(!_grounded ? Action.AirAttack : (crouchHeld ? Action.CrouchAttack : Action.Attack));
+                    // S + 2 backflip, W + 2 uppercut (the jump waits jumpDelay, so this wins), A / D + 2 kick, 2 punch.
+                    bool wJustPressed = Time.time - _jumpPressedAt < jumpDelay;
+                    if (crouchHeld && Has(backflip)) StartAction(Action.Backflip);
+                    else if ((upHeld || wJustPressed) && Has(uppercut)) { StartAction(Action.Uppercut); _jumpBuffer = 0f; }
+                    else if (input != 0f && Has(kick)) { _facingRight = input > 0f; StartAction(Action.Kick); }
+                    else StartAction(Action.Attack);
                 }
             }
-            bool groundAction = _action != Action.None && _action != Action.AirAttack;
+            bool groundAction = _action != Action.None;
 
             // --- crouch: only on the ground; eases down while held, back up on release ---
-            bool crouching = crouchHeld && _grounded && !_blocking && canAct &&
-                             (_action == Action.None || _action == Action.CrouchAttack);
+            bool crouching = crouchHeld && _grounded && !_blocking && canAct && _action == Action.None;
             int lastCrouch = Mathf.Max(0, (crouch?.Length ?? 1) - 1);
-            _crouchFrame = Mathf.MoveTowards(_crouchFrame, crouching ? lastCrouch : 0f, crouchFps * dt);
+            bool wantsCrouchWalk = crouching && Has(crouchWalk) && input != 0f;
+            float crouchTarget = !crouching ? 0f : wantsCrouchWalk ? Mathf.Min(crouchWalkMatch, lastCrouch) : lastCrouch;
+            _crouchFrame = Mathf.MoveTowards(_crouchFrame, crouchTarget, crouchFps * dt);
             bool inCrouch = _crouchFrame > 0.01f;
+            if (crouching && !_wasCrouching) Sfx(crouchSound, 0.5f);
+            _wasCrouching = crouching;
 
             if (input != 0f && canAct && _action == Action.None) _facingRight = input > 0f;
 
             // --- horizontal ---
             float facing = _facingRight ? 1f : -1f;
-            bool rooted = _grounded && (inCrouch || _blocking || groundAction || !canAct);
-            float target = rooted ? 0f : input * moveSpeed;
+            // Crouch-walk once risen (or sunk) to the crouch-walk's height; until then he stays put.
+            bool crouchWalking = wantsCrouchWalk && Mathf.Abs(_crouchFrame - crouchTarget) < 0.5f;
+            bool rooted = _grounded && ((inCrouch && !crouchWalking) || _blocking || groundAction || !canAct);
+            float target = rooted ? 0f : input * (crouchWalking ? crouchWalkSpeed : moveSpeed);
             float rate = !_grounded ? airAcceleration : (input != 0f && !rooted ? groundAcceleration : groundDeceleration);
             if (_grounded && input != 0f && Mathf.Sign(input) != Mathf.Sign(_vx)) rate = groundDeceleration;
             if (_hurt <= 0f || !_grounded) _vx = Mathf.MoveTowards(_vx, target, rate * dt);
             else _vx = Mathf.MoveTowards(_vx, 0f, groundDeceleration * 0.5f * dt);   // knocked back: slide to a stop
-            if (_action == Action.Special && _actionFrame >= specialDashFrames.x && _actionFrame < specialDashFrames.y)
+            if (_action == Action.Special && eyeLaser == null &&
+                _actionFrame >= specialDashFrames.x && _actionFrame < specialDashFrames.y)
                 _vx = facing * specialDashSpeed;
+            if (_action == Action.Backflip)
+            {
+                // Carried backward while in the air, then he lands where he is.
+                bool airborne = _actionFrame >= backflipAirFrames.x && _actionFrame < backflipAirFrames.y;
+                float airSeconds = Mathf.Max(1, backflipAirFrames.y - backflipAirFrames.x) / Mathf.Max(1f, backflipFps);
+                _vx = airborne ? -facing * backflipDistance / airSeconds : 0f;
+            }
 
             // --- jump ---
             _jumpBuffer = jumpPressed ? jumpBufferSeconds : Mathf.Max(0f, _jumpBuffer - dt);
-            if (_jumpBuffer > 0f && _grounded && !crouchHeld && !_blocking && _action == Action.None && canAct)
+            if (_jumpBuffer > 0f && Time.time - _jumpPressedAt >= jumpDelay &&
+                _grounded && !crouchHeld && !_blocking && _action == Action.None && canAct)
             {
                 _vy = jumpVelocity;
                 _grounded = false;
+                Sfx(jumpSound, 0.6f);
                 _jumpBuffer = 0f;
                 _jumpCut = false;
                 _landingFrame = -1f;
@@ -240,7 +406,7 @@ namespace RogueProtocol.Gameplay
             pos.x = Mathf.Clamp(pos.x + _vx * dt, arenaBounds.x, arenaBounds.y);
             if (pos.x <= arenaBounds.x || pos.x >= arenaBounds.y) _vx = 0f;
             pos.x = KeepSpacing(pos.x, pos.y);
-            if (!_grounded)
+            if (!_grounded && !_held)
             {
                 if (_vy > 0f && !_jumpHeld && !_jumpCut)
                 {
@@ -258,7 +424,16 @@ namespace RogueProtocol.Gameplay
                     _vy = 0f;
                     _grounded = true;
                     _squash = Vector2.Lerp(Vector2.one, landingSquash, 0.4f + 0.6f * impact);
-                    if (_action == Action.AirAttack) _action = Action.None;
+                    Sfx(landSound, _entrance ? 1f : Mathf.Lerp(0.35f, 0.8f, impact), _entrance ? 0.8f : 1f);
+                    if (_entrance)
+                    {
+                        // Superhero landing: dust ring, puffs, flash, a beat of hit-stop and a big shake.
+                        _entrance = false;
+                        _landingFrame = Mathf.Max(0, (crouch?.Length ?? 1) - 1) * 0.75f;
+                        _squash = new Vector2(1.25f, 0.72f);
+                        ImpactFx.Landing(new Vector3(pos.x, _groundY, 0f));
+                        HitStop.Trigger(0.07f);
+                    }
                     if (input == 0f && Has(crouch)) _landingFrame = Mathf.Min(landingCrouchFrame, lastCrouch) * impact;
                 }
             }
@@ -275,14 +450,38 @@ namespace RogueProtocol.Gameplay
                 frame = frames[Mathf.Clamp((int)_actionFrame, 0, frames.Length - 1)];
                 _landingFrame = -1f;
             }
+            else if (!_grounded && Has(jump))
+            {
+                // Take-off pose going up fast, tuck at the top, legs reaching down as he falls.
+                float t = Mathf.InverseLerp(jumpVelocity, -jumpVelocity * 0.9f, _vy);
+                frame = jump[Mathf.Clamp(Mathf.RoundToInt(t * (jump.Length - 1)), 0, jump.Length - 1)];
+            }
             else if (!_grounded && Has(run))
             {
                 frame = run[Mathf.Clamp(_vy > 0f ? risingRunFrame : fallingRunFrame, 0, run.Length - 1)];
+            }
+            else if (_blocking && _blockHitFrame >= 0f && Has(blockHit))
+            {
+                // Rocked back by a blocked hit, then back into the guard.
+                _blockHitFrame += blockFps * dt;
+                int i = Mathf.FloorToInt(_blockHitFrame);
+                if (i >= blockHit.Length) _blockHitFrame = -1f;
+                frame = blockHit[Mathf.Clamp(i, 0, blockHit.Length - 1)];
+                _landingFrame = -1f;
             }
             else if (_blockFrame > 0.01f && Has(block))
             {
                 frame = block[Mathf.Clamp(Mathf.RoundToInt(_blockFrame), 0, lastBlock)];
                 _landingFrame = -1f;
+            }
+            else if (crouching && Has(crouchWalk) && Mathf.Abs(_vx) > 0.3f)
+            {
+                _landingFrame = -1f;
+                float before = _crouchWalkFrame;
+                _crouchWalkFrame = (_crouchWalkFrame + crouchWalkFps * dt *
+                                    Mathf.Clamp(Mathf.Abs(_vx) / crouchWalkSpeed, 0.1f, 1f)) % crouchWalk.Length;
+                Footstep(before, _crouchWalkFrame, crouchWalk.Length, 0.3f);
+                frame = crouchWalk[(int)_crouchWalkFrame];
             }
             else if (inCrouch && Has(crouch))
             {
@@ -297,7 +496,9 @@ namespace RogueProtocol.Gameplay
             else if (Mathf.Abs(_vx) > 0.3f && Has(run) && _hurt <= 0f)
             {
                 _landingFrame = -1f;
-                _runFrame = (_runFrame + runFps * dt * Mathf.Clamp(Mathf.Abs(_vx) / moveSpeed, 0.5f, 1f)) % run.Length;
+                float before = _runFrame;
+                _runFrame = (_runFrame + runFps * dt * Mathf.Clamp(Mathf.Abs(_vx) / moveSpeed, 0.1f, 1f)) % run.Length;
+                Footstep(before, _runFrame, run.Length, 0.5f);
                 frame = run[(int)_runFrame];
             }
             else
@@ -306,6 +507,49 @@ namespace RogueProtocol.Gameplay
                 _runFrame = 0f;
                 _idleFrame = Has(idle) ? (_idleFrame + idleFps * dt) % idle.Length : 0f;
                 frame = Has(idle) ? idle[(int)_idleFrame] : null;
+            }
+
+            // --- crossfade: going into or out of an attack or the block, the old pose fades out on top of the new
+            // one. Not for movement (idle / run / jump / crouch switch all the time and their frames already flow
+            // into each other), and not when he turns around (the faded copy would face the wrong way).
+            var set = CurrentSet(frame);
+            bool combatSwitch = IsCombatSet(set) || IsCombatSet(_lastSet);
+            bool sameFacing = _facingRight == _lastFacingRight;
+            _lastFacingRight = _facingRight;
+            bool switched = (set != _lastSet && combatSwitch) || _forceCrossfade;
+            _forceCrossfade = false;
+            if (_ghost != null && frame != null && _lastFrame != null && switched && sameFacing &&
+                crossfadeSeconds > 0f)
+            {
+                _ghost.sprite = _lastFrame;
+                _ghost.transform.localScale = body.transform.localScale;
+                _ghostLeft = crossfadeSeconds;
+            }
+            if (frame != null)
+            {
+                _lastSet = set;
+                _lastFrame = frame;
+            }
+            if (_ghost != null)
+            {
+                _ghostLeft = Mathf.Max(0f, _ghostLeft - dt);
+                _ghost.enabled = _ghostLeft > 0f;
+                if (_ghost.enabled) _ghost.color = new Color(1f, 1f, 1f, 0.85f * _ghostLeft / crossfadeSeconds);
+            }
+
+            // --- strike trail: faint afterimages behind the fast part of each strike ---
+            if (body != null && (_action == Action.Attack || _action == Action.Uppercut || _action == Action.Kick))
+            {
+                int hitFrame = _action == Action.Uppercut ? uppercutHitFrame : _action == Action.Kick ? kickHitFrame : attackHitFrame;
+                if (_actionFrame >= hitFrame - strikeTrailFrames && _actionFrame <= hitFrame + 1f)
+                {
+                    _afterimageTimer -= dt;
+                    if (_afterimageTimer <= 0f)
+                    {
+                        _afterimageTimer = 0.025f;
+                        Afterimage.Spawn(body, strikeTrailColor, 0.14f);
+                    }
+                }
             }
 
             // --- squash / stretch, hit flash, facing (mirrored around the feet) ---
@@ -329,38 +573,68 @@ namespace RogueProtocol.Gameplay
                 }
             }
 
-            // --- block shield ---
-            if (shieldGlow != null)
-            {
-                float k = Has(block) ? _blockFrame / Mathf.Max(1, lastBlock) : (_blocking ? 1f : 0f);
-                bool parryReady = _blocking && Time.time - _blockPressedAt <= parryWindow;
-                var c = parryReady ? new Color(1f, 1f, 1f, 0.95f) : new Color(0.2f, 0.9f, 1f, 0.75f);
-                c.a *= k * (0.85f + 0.15f * Mathf.Sin(Time.time * 30f));
-                shieldGlow.color = c;
-                var sp = shieldGlow.transform.localPosition;
-                sp.x = Mathf.Abs(sp.x) * facing;
-                shieldGlow.transform.localPosition = sp;
-            }
-
             // --- ground shadow stays on the floor and shrinks as he rises ---
             if (shadow != null)
             {
                 float height = pos.y - _groundY;
                 shadow.position = new Vector3(pos.x, _groundY, shadow.position.z);
-                shadow.localScale = _shadowScale * Mathf.Lerp(0.5f, 1f, Mathf.Clamp01(1f - height / 4f));
+                // Grows as he comes down; hidden while he is held above the screen for his entrance.
+                shadow.localScale = _held ? Vector3.zero : _shadowScale * Mathf.Lerp(0.15f, 1f, Mathf.Clamp01(1f - height / 6f));
             }
 
             if (hud != null) hud.SetPlayer(Health01, Energy01, SpecialCost01, _specialCooldown, _counter > 0f);
         }
 
+        private bool IsCombatSet(Sprite[] set) =>
+            set != null && (set == attack || set == uppercut || set == kick || set == backflip ||
+                            set == block || set == blockHit || set == special);
+
+        /// <summary>Which animation a frame belongs to (to spot a switch for the crossfade).</summary>
+        private Sprite[] CurrentSet(Sprite frame)
+        {
+            if (frame == null) return null;
+            foreach (var set in new[] { idle, run, crouch, crouchWalk, jump, block, blockHit, attack, uppercut, kick, backflip, special })
+                if (set != null && System.Array.IndexOf(set, frame) >= 0) return set;
+            return null;
+        }
+
         // ---------- attacks ----------
 
-        private void StartAction(Action action)
+        private void StartAction(Action action, bool comboChain = false)
         {
+            if (!comboChain)
+            {
+                _comboStep = 0;
+                _chainHits = 0;
+            }
+            _comboQueued = false;
+            _forceCrossfade = comboChain;
             _action = action;
             _actionFrame = 0f;
             _hitsDone = 0;
             _landingFrame = -1f;
+            _whooshDone = false;
+            _flipLanded = false;
+        }
+
+        /// <summary>A sound effect, with a little random pitch so repeats don't sound identical.</summary>
+        private static void Sfx(AudioClip clip, float volume, float pitch = 1f)
+        {
+            if (clip != null) RogueProtocol.Audio.UiAudio.Play(clip, volume, pitch * Random.Range(0.93f, 1.07f));
+        }
+
+        /// <summary>A footstep when the cycle passes a point where a foot lands.</summary>
+        private void Footstep(float before, float after, int length, float volume)
+        {
+            if (footsteps == null || footsteps.Length == 0 || length <= 0) return;
+            float a = before / length, b = after / length;
+            foreach (float phase in new[] { stepPhases.x, stepPhases.y })
+            {
+                bool crossed = a <= b ? (phase > a && phase <= b) : (phase > a || phase <= b);   // wrapped round
+                if (!crossed) continue;
+                _stepIndex = (_stepIndex + 1 + Random.Range(0, footsteps.Length - 1)) % footsteps.Length;
+                Sfx(footsteps[_stepIndex], volume);
+            }
         }
 
         private Sprite[] ActionFrames(Action action)
@@ -368,8 +642,9 @@ namespace RogueProtocol.Gameplay
             switch (action)
             {
                 case Action.Attack: return attack;
-                case Action.CrouchAttack: return crouchAttack;
-                case Action.AirAttack: return airAttack;
+                case Action.Uppercut: return uppercut;
+                case Action.Kick: return kick;
+                case Action.Backflip: return backflip;
                 case Action.Special: return special;
                 default: return null;
             }
@@ -378,9 +653,47 @@ namespace RogueProtocol.Gameplay
         private void UpdateAction(float dt)
         {
             var frames = ActionFrames(_action);
-            float fps = _action == Action.Special ? specialFps : attackFps;
+            float fps = _action == Action.Special ? specialFps
+                      : _action == Action.Uppercut ? uppercutFps
+                      : _action == Action.Kick ? kickFps
+                      : _action == Action.Backflip ? backflipFps : attackFps;
             _actionFrame += fps * dt;
 
+            // Whoosh just before the strike lands (the backflip: as he leaves the floor; then he lands).
+            if (!_whooshDone && _action != Action.Special)
+            {
+                int strike = _action == Action.Backflip ? backflipAirFrames.x
+                           : _action == Action.Uppercut ? uppercutHitFrame
+                           : _action == Action.Kick ? kickHitFrame : attackHitFrame;
+                int lead = _action == Action.Attack ? 7 : 10;                  // frames of swing before the hit
+                if (_actionFrame >= strike - lead)
+                {
+                    _whooshDone = true;
+                    if (_action == Action.Backflip) Sfx(backflipSound, 0.7f);
+                    else Sfx(_action == Action.Attack ? whooshLight : whooshHeavy, 0.6f);
+                }
+            }
+            if (_action == Action.Backflip && !_flipLanded && _actionFrame >= backflipAirFrames.y)
+            {
+                _flipLanded = true;
+                Sfx(landSound, 0.65f);
+            }
+
+            // Combo: the queued hit comes out once the punch is a few frames past its hit.
+            if (_action == Action.Attack && _comboQueued && _actionFrame >= attackHitFrame + comboCancelAfterHit)
+            {
+                int next = _comboStep + 1;
+                StartAction(next >= 2 && Has(kick) ? Action.Kick : Action.Attack, true);
+                _comboStep = next;
+                return;
+            }
+
+            if (_action == Action.Special && eyeLaser != null)
+            {
+                // The laser runs itself (and lands its hit when it fires); he holds his stance until it is done.
+                if (!eyeLaser.Busy) _action = Action.None;
+                return;
+            }
             if (_action == Action.Special)
             {
                 if (_hitsDone < specialHitFrames.Length && _actionFrame >= specialHitFrames[_hitsDone])
@@ -389,12 +702,17 @@ namespace RogueProtocol.Gameplay
                     TryHit(specialDamage, specialReach, true);
                 }
             }
-            else if (_hitsDone == 0 && _actionFrame >= attackHitFrame)
+            else if (_action != Action.Backflip && _hitsDone == 0)
             {
-                _hitsDone = 1;
-                float dmg = _action == Action.CrouchAttack ? crouchAttackDamage
-                          : _action == Action.AirAttack ? airAttackDamage : attackDamage;
-                TryHit(dmg, attackReach, false);
+                int hitFrame = _action == Action.Uppercut ? uppercutHitFrame
+                             : _action == Action.Kick ? kickHitFrame : attackHitFrame;
+                if (_actionFrame >= hitFrame)
+                {
+                    _hitsDone = 1;
+                    if (_action == Action.Uppercut) TryHit(uppercutDamage, uppercutReach, false);
+                    else if (_action == Action.Kick) TryHit(kickDamage, kickReach, false);
+                    else TryHit(attackDamage, attackReach, false);
+                }
             }
 
             if (!Has(frames) || _actionFrame >= frames.Length)
@@ -411,6 +729,7 @@ namespace RogueProtocol.Gameplay
             bool inReach = ahead > -0.2f && ahead < reach && Mathf.Abs(me.y - them.y) < 2.6f;
             if (!inReach) return;
 
+            if (_comboStep >= 2) damage *= comboFinisherBonus;               // the combo's finishing kick
             bool counter = _counter > 0f;
             if (counter)
             {
@@ -419,7 +738,36 @@ namespace RogueProtocol.Gameplay
             }
             var result = opponent.ReceiveHit(damage, facing);
             if (result == HitResult.Ignored) return;
-            if (!isSpecial) _energy = Mathf.Min(maxEnergy, _energy + energyPerHit);
+            if (result == HitResult.Hit)
+            {
+                Sfx(damage >= 9f || isSpecial ? hitHeavy : hitLight, 0.85f);
+                if (opponent is TrainingDummy) Sfx(holoHit, 0.45f);
+            }
+            else Sfx(blockImpact, 0.8f, result == HitResult.Parried ? 1.3f : 1f);
+            if (!isSpecial) _energy = Mathf.Min(maxEnergy, _energy + damage * energyPerDamage);
+            if (result == HitResult.Hit)
+            {
+                // Hit feel: freeze, a burst at the contact point, and the target reacts to the move.
+                bool laser = _action == Action.Special;
+                bool heavy = laser || _action == Action.Kick || _action == Action.Uppercut;
+                HitStop.Trigger(laser ? hitStop.z : heavy ? hitStop.y : hitStop.x + (_comboStep >= 2 ? 0.03f : 0f));
+                float height = laser ? impactHeights.w : _action == Action.Uppercut ? impactHeights.y
+                             : _action == Action.Kick ? impactHeights.z : impactHeights.x;
+                ImpactFx.Spawn(them + new Vector3(-facing * 0.45f, height, 0f), facing, heavy);
+                if (opponent is TrainingDummy dummy)
+                {
+                    var knock = laser ? laserKnock : _action == Action.Uppercut ? uppercutKnock
+                              : _action == Action.Kick ? kickKnock : punchKnock;
+                    dummy.Knock(new Vector2(knock.x * facing, knock.y));
+                }
+                if (_comboStep > 0)
+                {
+                    _chainHits++;
+                    if (hud != null && _chainHits >= 1)
+                        hud.Popup(_comboStep >= 2 ? "3 HIT COMBO" : "2 HIT", opponent.HeadPosition() + Vector3.up * 0.7f,
+                                  new Color(1f, 0.85f, 0.25f), _comboStep >= 2 ? 44 : 34);
+                }
+            }
             if (hud != null)
             {
                 if (counter) hud.Popup("COUNTER!", opponent.HeadPosition(), new Color(1f, 0.85f, 0.2f), 44);
@@ -445,6 +793,7 @@ namespace RogueProtocol.Gameplay
 
         public HitResult ReceiveHit(float damage, float direction)
         {
+            if (_action == Action.Backflip) return HitResult.Ignored;     // flipping out of the way
             var head = HeadPosition();
             // Blocking only works facing the hit.
             bool facingHit = (_facingRight ? 1f : -1f) == -Mathf.Sign(direction);
@@ -455,11 +804,14 @@ namespace RogueProtocol.Gameplay
                     _counter = counterWindow;
                     _energy = Mathf.Min(maxEnergy, _energy + 20f);
                     if (hud != null) hud.Popup("PARRY!", head, new Color(0.3f, 1f, 1f), 48);
+                    Sfx(blockImpact, 0.8f, 1.3f);
                     return HitResult.Parried;
                 }
                 Damage(damage * blockDamageFactor);
                 _vx = direction * 2.5f;
+                if (_blockFrame >= Mathf.Max(0, (block?.Length ?? 1) - 1) - 0.5f) _blockHitFrame = 0f;   // fully covered
                 if (hud != null) hud.Popup("BLOCKED", head, new Color(0.5f, 0.8f, 1f), 32);
+                Sfx(blockImpact, 0.8f);
                 return HitResult.Blocked;
             }
 
@@ -469,6 +821,7 @@ namespace RogueProtocol.Gameplay
             _flash = 0.15f;
             _vx = direction * 6f;
             _squash = new Vector2(0.92f, 1.06f);
+            Sfx(damage >= 9f ? hitHeavy : hitLight, 0.85f);
             if (hud != null) hud.Popup(Mathf.RoundToInt(damage).ToString(), head, new Color(1f, 0.35f, 0.35f), 36);
             return HitResult.Hit;
         }

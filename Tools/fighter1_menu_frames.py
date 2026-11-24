@@ -1,65 +1,102 @@
-# Renders SENTRY's character select animation from the rigged model (animated_model.fbx):
-#   StandUp_NN  seated on the bench -> standing (bones bent by this script, feet planted)
-#   Greet_NN    the "wave" animation, once, after he stands up
-#   Idle_NN     the "idle" animation, looped while he stays selected
-# Every frame uses the same camera so they line up. Run with Blender:
-#   blender -b --factory-startup -P Tools/fighter1_menu_frames.py -- <animated_model.fbx> <out_dir> [test]
+# Renders SENTRY's character select animation from the fighter in Assets/Art/Characters/Fighter1:
+#   Seated_NNN   while he waits on the bench: the start of "Sitting Talking", blended back to its first frame so
+#                the loop is seamless (more clips can be listed in SEATED_CLIPS; they are blended into each other)
+#   StandUp_NN   "Sit To Stand" (played when he is picked), eased in from the seated loop's first pose
+#   SitDown_NN   "Stand To Sit" (played when the pick is cleared), eased out into the seated loop's first pose, so
+#                there is no jump where the clips meet the loop (they end slightly further back on the seat)
+#   Idle_NNN     "Idle 1", looped while he stays picked (eased back to its start)
+# The seated loop is every frame (24 fps) with his hips pinned to the seat and the pelvis rocking damped, so he
+# acts with his arms, head and back without sliding around on the bench; the rest is 12 fps. The animation FBXs carry the rigged mesh (9 parts) without materials and at 1/100 scale; each
+# part gets its material from the same-named part of superhero_fixed.fbx. His feet stay planted on the spot they
+# have while seated, and every frame uses the same camera so they line up. The seated hip position (first
+# Seated frame) goes to anchors.json.
+# Run with Blender:
+#   blender -b --factory-startup -P Tools/fighter1_menu_frames.py -- <out_dir> [test | seated | transitions]
 # then:  python Tools/make_fighter1_menu_frames.py <out_dir>
-import bpy, sys, math, os, json, mathutils
-from mathutils import Matrix, Vector
+import bpy, sys, math, os, json
+from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIGHTER = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter1")
+MODEL = "superhero_fixed.fbx"
+SEATED_CLIPS = [("Sitting Talking.fbx", 300)]   # (clip, last frame): Talking is 1323 frames; 12.5 s is plenty
+STAND_UP, SIT_DOWN, IDLE = "Sit To Stand.fbx", "Stand To Sit.fbx", "Idle 1.fbx"
+IDLE_LAST = 121                            # Idle 1 is 251 frames long; its first 5 s are plenty for the loop
 
 args = sys.argv[sys.argv.index('--') + 1:]
-fbx, out_dir = args[0], args[1]
-test = len(args) > 2 and args[2] == 'test'
+out_dir = args[0]
+test = len(args) > 1 and args[1] == 'test'
+only_seated = len(args) > 1 and args[1] == 'seated'   # re-render just the seated loop
+only_transitions = len(args) > 1 and args[1] == 'transitions'   # re-render just StandUp and SitDown
 os.makedirs(out_dir, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.fbx(filepath=fbx)
-for o in list(bpy.data.objects):          # stray helper sphere in the export
-    if o.type == 'MESH' and o.parent is None:
-        bpy.data.objects.remove(o)
-arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
 sc = bpy.context.scene
-ACTIONS = {a.name.split('|')[-1]: a for a in bpy.data.actions}
+
+
+def import_fbx(name):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(FIGHTER, name))
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def base_name(o):
+    return o.name.split('.0')[0]           # "Superhero_Arm.L.001" -> "Superhero_Arm.L"
+
+
+# Materials from the textured model, by part name; then drop its (unrigged) meshes.
+MATERIALS = {}
+for o in import_fbx(MODEL):
+    if o.type == 'MESH':
+        MATERIALS[base_name(o)] = [s.material for s in o.material_slots]
+    bpy.data.objects.remove(o)
+
+
+def load_action(name, keep=False):
+    """Imports an animation FBX and returns (objects, action); objects are removed unless keep."""
+    objs = import_fbx(name)
+    act = [o for o in objs if o.type == 'ARMATURE'][0].animation_data.action
+    act.use_fake_user = True
+    if not keep:
+        for o in objs:
+            bpy.data.objects.remove(o)
+    return objs, act
+
+
+rig_objs, STAND_ACT = load_action(STAND_UP, keep=True)
+arm = [o for o in rig_objs if o.type == 'ARMATURE'][0]
+for m in (o for o in rig_objs if o.type == 'MESH'):
+    m.data.materials.clear()
+    for mat in MATERIALS.get(base_name(m), []):
+        m.data.materials.append(mat)
+arm.scale = (1, 1, 1)                      # Mixamo export is at 1/100 scale
+_, SIT_ACT = load_action(SIT_DOWN)
+_, IDLE_ACT = load_action(IDLE)
+SEATED = [(load_action(n)[1], last) for n, last in SEATED_CLIPS]
 
 
 def B(n):
     return arm.pose.bones['mixamorig:' + n]
 
 
-def rot(name, deg, axis='X'):
-    """Rotates a bone (and everything below it) about a world axis through its joint."""
-    pb = B(name)
-    M = arm.matrix_world
-    head = M @ pb.head
-    R = Matrix.Translation(head) @ Matrix.Rotation(math.radians(deg), 4, axis) @ Matrix.Translation(-head)
-    pb.matrix = M.inverted() @ R @ M @ pb.matrix
-    bpy.context.view_layer.update()
-
-
-def feet():
-    M = arm.matrix_world
-    return sum(((M @ B(n).tail) for n in ('LeftFoot', 'RightFoot')), Vector()) / 2
-
-
 def set_frame(action, frame):
     """Poses the rig at one frame of an animation, then detaches the animation so bones can be edited."""
     arm.location = Vector()
-    arm.rotation_euler.z = 0.0
-    arm.animation_data.action = action
+    ad = arm.animation_data
+    ad.action = action
+    if hasattr(ad, "action_slot") and getattr(action, "slots", None):
+        ad.action_slot = action.slots[0]
     sc.frame_set(frame)
-    arm.animation_data.action = None          # keep the pose, stop the action overriding edits
+    ad.action = None
     bpy.context.view_layer.update()
 
 
 def capture():
-    """The current pose: every bone's local location and rotation."""
     return {pb.name: (pb.location.copy(), pb.rotation_quaternion.copy()) for pb in arm.pose.bones}
 
 
 def apply_blend(pa, pb_, t):
-    """Poses the rig between two captured poses (t = 0 -> pa, 1 -> pb_)."""
-    arm.animation_data.action = None
     arm.location = Vector()
     for pb in arm.pose.bones:
         (la, qa), (lb, qb) = pa[pb.name], pb_[pb.name]
@@ -68,59 +105,48 @@ def apply_blend(pa, pb_, t):
     bpy.context.view_layer.update()
 
 
-# Feet position of the standing pose (idle, first frame): stays planted while he gets up.
-set_frame(ACTIONS['idle'], 1)
-FEET_HOME = feet()
-
-# Seated targets, as angles in the side (Y-Z) plane, so both legs come out the same even though the idle
-# pose they start from isn't symmetric: thighs about level, shins nearly straight down (ankles just in front
-# of the knees), a slight forward lean, and each foot kept at its standing angle so the soles sit flat.
-SEATED = dict(lean=16, arm=-22, fore=-30)
-THIGH_DIR = (-1.0, -0.04)   # (y, z): -y is forward
-SHIN_DIR = (-0.12, -1.0)
-
-
-def side_angle(name):
-    """Angle of a bone in the side (Y-Z) plane, in degrees (what a rotation about world X changes)."""
+def feet():
     M = arm.matrix_world
-    d = M @ B(name).tail - M @ B(name).head
-    return math.degrees(math.atan2(d.z, d.y))
+    return sum(((M @ B(n).tail) for n in ('LeftFoot', 'RightFoot')), Vector()) / 2
 
 
-def wrap(deg):
-    return (deg + 180.0) % 360.0 - 180.0
+def ss(t):
+    t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)
 
 
-def solve_legs():
-    """Per-leg rotations (thigh, knee, foot) that take the idle pose to the seated targets."""
-    set_frame(ACTIONS['idle'], 1)
-    out = {}
-    for side in ('Left', 'Right'):
-        foot0 = side_angle(side + 'Foot')
-        thigh = wrap(math.degrees(math.atan2(THIGH_DIR[1], THIGH_DIR[0])) - side_angle(side + 'UpLeg'))
-        rot(side + 'UpLeg', thigh)
-        knee = wrap(math.degrees(math.atan2(SHIN_DIR[1], SHIN_DIR[0])) - side_angle(side + 'Leg'))
-        rot(side + 'Leg', knee)
-        foot = wrap(foot0 - side_angle(side + 'Foot'))
-        out[side] = (thigh, knee, foot)
-    return out
+def rng(action, last=None):
+    a0, a1 = (int(v) for v in action.frame_range)
+    return a0, min(a1, last) if last else a1
 
 
-LEGS = solve_legs()
+first_seated = SEATED[0][0]
+set_frame(first_seated, rng(first_seated)[0])
+FEET_HOME = feet()                         # planted here in every frame
 
 
-def seated_pose(k, lean_extra=0.0):
-    """Bends the idle pose toward sitting; k = 1 fully seated, 0 standing."""
-    set_frame(ACTIONS['idle'], 1)
-    for side in ('Left', 'Right'):
-        thigh, knee, foot = LEGS[side]
-        rot(side + 'UpLeg', thigh * k)
-        rot(side + 'Leg', knee * k)
-        rot(side + 'Foot', foot * k)
-        rot(side + 'Arm', SEATED['arm'] * k)
-        rot(side + 'ForeArm', SEATED['fore'] * k)
-    rot('Spine', SEATED['lean'] * k + lean_extra)
-    arm.location = FEET_HOME - feet()
+def plant():
+    d = FEET_HOME - feet(); d.z = 0.0      # keep the feet over the same spot, leave their height alone
+    arm.location = d
+    bpy.context.view_layer.update()
+
+
+def hips_world():
+    return arm.matrix_world @ B('Hips').head
+
+
+plant()
+HIPS_HOME = hips_world()                   # seated: the hips stay exactly here
+HIPS_REST = B('Hips').rotation_quaternion.copy()
+HIP_ROCK = 0.4                             # keep 40% of the clips' pelvis rocking
+
+
+def seat_pin():
+    """Seated frames: damp the pelvis rotation, then move the rig so the hips sit on the same spot."""
+    pb = B('Hips')
+    pb.rotation_quaternion = HIPS_REST.slerp(pb.rotation_quaternion, HIP_ROCK)
+    arm.location = Vector()
+    bpy.context.view_layer.update()
+    arm.location = HIPS_HOME - hips_world()
     bpy.context.view_layer.update()
 
 
@@ -129,7 +155,7 @@ sc.render.engine = 'BLENDER_EEVEE'
 sc.render.film_transparent = True
 sc.render.resolution_x = sc.render.resolution_y = 1100 if test else 2200
 sc.render.filter_size = 0.75
-sc.eevee.taa_render_samples = 16 if test else 64
+sc.eevee.taa_render_samples = 16 if test else 48
 sc.view_settings.view_transform = 'Standard'
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
 bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.10, 0.10, 0.16, 1); bg.inputs[1].default_value = 0.8
@@ -154,60 +180,92 @@ def render(name):
     bpy.ops.render.render(write_still=True)
 
 
-def ss(t):
-    t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)
+STEP = 2                                   # 24 fps clips stored at 12 fps
+BLEND = 6                                  # frames (half a second) to blend between clips
+SEAT_STEP = 1                              # the seated loop keeps every frame (24 fps)
+SEAT_BLEND = 16                            # two-thirds of a second between seated clips
+
+
+def write_hips():
+    v = world_to_camera_view(sc, cam, arm.matrix_world @ B('Hips').head)
+    with open(os.path.join(out_dir, "anchors.json"), "w") as fh:
+        json.dump({"hips": [v.x * sc.render.resolution_x, (1 - v.y) * sc.render.resolution_y]}, fh)
 
 
 if test:
-    seated_pose(1.0); render("test_seated")
-    set_frame(ACTIONS['idle'], 1); render("test_idle1")
-    for f, nm in ((1, "test_wave1"), (73, "test_waveMid"), (int(ACTIONS['wave'].frame_range[1]), "test_waveEnd")):
-        set_frame(ACTIONS['wave'], f); arm.location = FEET_HOME - feet(); render(nm)
-    set_frame(ACTIONS['idle'], int(ACTIONS['idle'].frame_range[1])); render("test_idleEnd")
+    for act, f, nm in ((SEATED[0][0], 1, "seatA"), (SEATED[1][0], 60, "seatB"), (SEATED[2][0], 100, "seatC"),
+                       (STAND_ACT, 35, "standMid"), (STAND_ACT, 69, "standEnd"), (IDLE_ACT, 1, "idle"),
+                       (SIT_ACT, 68, "sitEnd")):
+        set_frame(act, f); (seat_pin if nm.startswith("seat") else plant)(); render("test_" + nm)
     sys.exit(0)
 
-N_STAND = 14
-for i in range(N_STAND):
-    t = i / (N_STAND - 1)
-    k = 1 - ss((t - 0.12) / 0.88)                          # legs straighten after he starts leaning
-    seated_pose(k, lean_extra=26 * math.sin(math.pi * min(1.0, t * 1.15)))
-    render(f"StandUp_{i:02d}")
-    if i == 0:
-        # Where his hips are in the seated frame, so the frames can be placed with him sitting mid-seat.
-        from bpy_extras.object_utils import world_to_camera_view
-        v = world_to_camera_view(sc, cam, arm.matrix_world @ B('Hips').head)
-        with open(os.path.join(out_dir, "anchors.json"), "w") as fh:
-            json.dump({"hips": [v.x * sc.render.resolution_x, (1 - v.y) * sc.render.resolution_y]}, fh)
 
-STEP = 2                                    # 24 fps animations stored at 12 fps
-BLEND = 6                                   # frames (half a second) to ease between animations
-set_frame(ACTIONS['idle'], 1); IDLE_START = capture()
-wave = ACTIONS['wave']
-w0, w1 = int(wave.frame_range[0]), int(wave.frame_range[1])
-set_frame(wave, w0); WAVE_START = capture()
-set_frame(wave, w1); WAVE_END = capture()
+def clip(action, prefix, n, last=None, step=STEP, pin=plant):
+    """Renders every step-th frame of a clip; returns the next frame number."""
+    a0, a1 = rng(action, last)
+    for f in range(a0, a1 + 1, step):
+        set_frame(action, f); pin(); render(f"{prefix}_{n:03d}"); n += 1
+    return n
 
 
-def planted(name):
-    arm.location = FEET_HOME - feet()
-    bpy.context.view_layer.update()
-    render(name)
+def blend(pose_a, pose_b, prefix, n, frames=BLEND, pin=plant):
+    for i in range(1, frames):
+        apply_blend(pose_a, pose_b, ss(i / frames)); pin(); render(f"{prefix}_{n:03d}"); n += 1
+    return n
 
 
+STAND_BRIDGE = 4                           # frames easing from the seated pose into Sit To Stand
+SIT_BRIDGE = 8                             # frames easing from the end of Stand To Sit into the seated pose
+
+
+def bridge(pose_a, loc_a, pose_b, loc_b, prefix, n, frames):
+    """Eases pose and placement between two poses (the in-between frames only)."""
+    for i in range(1, frames):
+        t = ss(i / frames)
+        apply_blend(pose_a, pose_b, t)
+        arm.location = loc_a.lerp(loc_b, t)
+        bpy.context.view_layer.update()
+        render(f"{prefix}_{n:03d}"); n += 1
+    return n
+
+
+def posed(action, frame, pin):
+    set_frame(action, frame); pin()
+    return capture(), arm.location.copy()
+
+
+def transitions():
+    seat_pose, seat_loc = posed(first_seated, rng(first_seated, SEATED[0][1])[0], seat_pin)
+    s0, s1 = rng(STAND_ACT)
+    stand_pose, stand_loc = posed(STAND_ACT, s0, plant)
+    n = bridge(seat_pose, seat_loc, stand_pose, stand_loc, "StandUp", 0, STAND_BRIDGE)
+    clip(STAND_ACT, "StandUp", n)
+    n = clip(SIT_ACT, "SitDown", 0)
+    sit_pose, sit_loc = posed(SIT_ACT, rng(SIT_ACT)[1], plant)
+    bridge(sit_pose, sit_loc, seat_pose, seat_loc, "SitDown", n, SIT_BRIDGE)
+
+
+if only_transitions:
+    transitions()
+    sys.exit(0)
+
+# Seated loop: each clip, blended into the next, the last blended back into the first.
 n = 0
-for i in range(1, BLEND + 1):               # idle stance -> start of the wave
-    apply_blend(IDLE_START, WAVE_START, ss(i / BLEND)); planted(f"Greet_{n:03d}"); n += 1
-for f in range(w0, w1 + 1, STEP):           # the wave
-    set_frame(wave, f); planted(f"Greet_{n:03d}"); n += 1
-for i in range(1, BLEND + 1):               # end of the wave -> idle stance
-    apply_blend(WAVE_END, IDLE_START, ss(i / BLEND)); planted(f"Greet_{n:03d}"); n += 1
+for k, (act, last) in enumerate(SEATED):
+    n = clip(act, "Seated", n, last, SEAT_STEP, seat_pin)
+    end = rng(act, last)[1]
+    set_frame(act, end); pose_end = capture()
+    nxt, nlast = SEATED[(k + 1) % len(SEATED)]
+    set_frame(nxt, rng(nxt, nlast)[0]); pose_next = capture()
+    n = blend(pose_end, pose_next, "Seated", n, SEAT_BLEND, seat_pin)
+set_frame(first_seated, rng(first_seated)[0]); seat_pin(); write_hips()
+if only_seated:
+    sys.exit(0)
 
-idle = ACTIONS['idle']
-i0, i1 = int(idle.frame_range[0]), int(idle.frame_range[1])
-cut = i1 - STEP * BLEND                    # the idle's last half second is replaced by an ease back to its start
-set_frame(idle, cut); IDLE_CUT = capture()
-n = 0
-for f in range(i0, cut, STEP):
-    set_frame(idle, f); planted(f"Idle_{n:03d}"); n += 1
-for i in range(BLEND):
-    apply_blend(IDLE_CUT, IDLE_START, ss(i / BLEND)); planted(f"Idle_{n:03d}"); n += 1
+# Stand up and sit down (own clips, eased to and from the seated pose), then the idle loop.
+transitions()
+i0, i1 = rng(IDLE_ACT, IDLE_LAST)
+set_frame(IDLE_ACT, i0); idle_start = capture()
+n = clip(IDLE_ACT, "Idle", 0, IDLE_LAST)
+set_frame(IDLE_ACT, i1); idle_end = capture()
+blend(idle_end, idle_start, "Idle", n)
