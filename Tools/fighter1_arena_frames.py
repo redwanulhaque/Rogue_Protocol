@@ -1,5 +1,5 @@
 # Renders SENTRY from the side (facing right) for the training arena, from the fighter in
-# Assets/Art/Characters/Fighter1 (superhero_fixed.fbx + Mixamo clips):
+# SourceArt/Fighter1 (superhero_fixed.fbx + Mixamo clips):
 #   Idle_NNN    "Idle 1" (first 5 s), 12 fps, eased back to its start so it loops
 #   Run_NN      "Running 1", forward travel removed (the game moves him)
 #   CrouchWalk_NN  "Crouched Walking", travel removed
@@ -22,7 +22,7 @@ from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIGHTER = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter1")
+FIGHTER = os.path.join(ROOT, "SourceArt", "Fighter1")   # model + Mixamo clips (outside Assets: Unity doesn't import them)
 MODEL = "superhero_fixed.fbx"
 # "idle" (Idle 1) only fixes the camera and the floor spot; the fighter's arena stance is "stance" (Ready Idle).
 CLIPS = {"idle": "Idle 1.fbx", "stance": "Ready Idle.fbx", "run": "Running 1.fbx", "crouchwalk": "Crouched Walking.fbx",

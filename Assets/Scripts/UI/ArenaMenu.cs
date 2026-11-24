@@ -4,10 +4,8 @@ using UnityEngine.UI;
 
 namespace RogueProtocol.UI
 {
-    /// <summary>
-    /// Scene 5 stand-in: wires the MAIN MENU button. Replace with the real fight setup later.
-    /// </summary>
-    public class GameplayPlaceholder : MonoBehaviour
+    /// <summary>Training arena: the MAIN MENU button.</summary>
+    public class ArenaMenu : MonoBehaviour
     {
         [SerializeField] private Button quitButton;
 

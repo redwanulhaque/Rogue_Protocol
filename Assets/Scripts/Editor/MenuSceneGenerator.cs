@@ -1577,7 +1577,7 @@ namespace RogueProtocol.EditorTools
             public float runSpeed = 5.5f, crouchWalkSpeed = 2.5f;
             public int crouchWalkMatch = 6;
             public int subframes = 1;
-            public float attackFps = 36f, specialFps = 30f, blockFps = 30f;
+            public float attackFps = 36f, blockFps = 30f;
             public float uppercutFps = 60f, kickFps = 60f, backflipFps = 48f;
             public int punchHit = 8, uppercutHit = 30, kickHit = 36;
             public float[] backflipAir;
@@ -1630,11 +1630,9 @@ namespace RogueProtocol.EditorTools
             var uppercut = Group("Uppercut");
             var kick = Group("Kick");
             var backflip = Group("Backflip");
-            var special = Group("Special");
             var block = Group("Block");
             var blockHit = Group("BlockHit");
             var holoIdle = Group("HoloIdle");          // bright scanlined copies for the sparring dummy
-            var holoAttack = Group("HoloAttack");
 
             var fighter = new GameObject(fighterName);
             fighter.transform.SetParent(kitRoot, false);
@@ -1668,7 +1666,7 @@ namespace RogueProtocol.EditorTools
             bool combat = true;    // the hologram test dummy (passive: it only takes hits) and its health bar
             var dummy = combat
                 ? AddTrainingDummy(scene, unlit, shadowSprite,
-                    holoIdle.Length > 0 ? holoIdle : idle, holoAttack,
+                    holoIdle.Length > 0 ? holoIdle : idle, new Sprite[0],   // a passive dummy: no attack frames
                     holoIdle.Length > 0 ? layout.idleFps / 2f : layout.idleFps, layout.attackFps)
                 : null;
             if (dummy != null) dummy.transform.SetParent(kitRoot, true);
@@ -1707,11 +1705,9 @@ namespace RogueProtocol.EditorTools
             so.FindProperty("kickHitFrame").intValue = layout.kickHit;
             if (layout.backflipAir?.Length == 2)
                 so.FindProperty("backflipAirFrames").vector2IntValue = new Vector2Int((int)layout.backflipAir[0], (int)layout.backflipAir[1]);
-            SetArray(so.FindProperty("special"), special);
             SetArray(so.FindProperty("block"), block);
             SetArray(so.FindProperty("blockHit"), blockHit);
             so.FindProperty("attackFps").floatValue = layout.attackFps;
-            so.FindProperty("specialFps").floatValue = layout.specialFps;
             so.FindProperty("blockFps").floatValue = layout.blockFps;
             so.FindProperty("opponent").objectReferenceValue = dummy;
             so.FindProperty("hud").objectReferenceValue = hud;
@@ -2078,8 +2074,8 @@ namespace RogueProtocol.EditorTools
             var quit = CreateNeonButton(canvas, "QuitButton", "MAIN MENU", new Vector2(740, -462), false, mono, 0.4f,
                 LoadClip("UiHover"), LoadClip("UiClick"), new Vector2(320, 84));
 
-            var placeholder = new GameObject("GameplayPlaceholder").AddComponent<GameplayPlaceholder>();
-            Assign(placeholder, "quitButton", quit);
+            var arenaMenu = new GameObject("ArenaMenu").AddComponent<ArenaMenu>();
+            Assign(arenaMenu, "quitButton", quit);
 
             // Combat simulation boot as the arena loads: readout, scan-line render-in, neon on, dummy built, FIGHT!
             var introGo = new GameObject("TrainingIntro");

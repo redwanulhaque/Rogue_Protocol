@@ -7,10 +7,10 @@ Usage: python Tools/upscale_art.py <in.png> <out.png> [scale=2]
 
 The intro uses this on IntroBackground and on everything drawn on top of it that must match
 its sharpness (IntroReveal/*Cover.png, FX/NeonSignOff.png). Source at 1024x572 is kept in
-Assets/Art/Source/IntroBackground_1024.png; re-run the reveal/neon tools on that, then upscale.
+SourceArt/Backgrounds/IntroBackground_1024.png; re-run the reveal/neon tools on that, then upscale.
 
 Character select uses it on UI/CharacterSelectLockerRoom.png (source kept at
-Assets/Art/Source/CharacterSelectLockerRoom_1024.png). Everything placed on it uses 1024x572 pixel
+SourceArt/Backgrounds/CharacterSelectLockerRoom_1024.png). Everything placed on it uses 1024x572 pixel
 coordinates as fractions, so the upscale moves nothing.
 """
 import sys

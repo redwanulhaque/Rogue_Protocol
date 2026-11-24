@@ -39,7 +39,6 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private Sprite[] kick;
         [Tooltip("Backflip (S + 2).")]
         [SerializeField] private Sprite[] backflip;
-        [SerializeField] private Sprite[] special;
         [Tooltip("Idle stance (first frame) to full guard (last frame).")]
         [SerializeField] private Sprite[] block;
         [Tooltip("From the full guard, rocked back by a blocked hit and back. Optional.")]
@@ -54,12 +53,7 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float uppercutFps = 60f;
         [SerializeField] private float kickFps = 60f;
         [SerializeField] private float backflipFps = 48f;
-        [SerializeField] private float specialFps = 30f;
         [SerializeField] private float blockFps = 30f;
-        [Tooltip("Run frame shown while rising (knee driven up).")]
-        [SerializeField] private int risingRunFrame = 4;
-        [Tooltip("Run frame shown while falling (legs reaching for the floor).")]
-        [SerializeField] private int fallingRunFrame = 13;
         [Tooltip("Crouch frame he lands in before straightening up.")]
         [SerializeField] private int landingCrouchFrame = 6;
         [SerializeField] private float landingRecoverFps = 45f;
@@ -69,7 +63,7 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private Transform shadow;
         [SerializeField] private TrainingDummy opponent;
         [SerializeField] private TrainingHud hud;
-        [Tooltip("Optional: the special is this eye laser (otherwise the special frames, if any).")]
+        [Tooltip("The fighter's special (key 3). Without one, 3 does nothing.")]
         [SerializeField] private EyeLaser eyeLaser;
 
         [Header("Running")]
@@ -127,12 +121,6 @@ namespace RogueProtocol.Gameplay
 
         [Header("Special (3)")]
         [SerializeField] private float specialDamage = 30f;
-        [SerializeField] private float specialReach = 2.1f;
-        [Tooltip("Frames where the jab and the cross land.")]
-        [SerializeField] private int[] specialHitFrames = { 8, 16 };
-        [Tooltip("He dashes forward between these frames.")]
-        [SerializeField] private Vector2Int specialDashFrames = new Vector2Int(2, 16);
-        [SerializeField] private float specialDashSpeed = 6f;
         [SerializeField] private float maxEnergy = 100f;
         [Tooltip("Energy the special uses. 100 = it needs a full bar and empties it.")]
         [SerializeField] private float specialCost = 100f;
@@ -141,7 +129,6 @@ namespace RogueProtocol.Gameplay
         [Tooltip("Energy gained per point of damage a normal attack deals.")]
         [SerializeField] private float energyPerDamage = 1.5f;
         [SerializeField] private float specialCooldown = 2.5f;
-        [SerializeField] private Color afterimageColor = new Color(1f, 0.25f, 0.75f, 0.45f);
 
         [Header("Hit feel")]
         [Tooltip("Freeze when a hit lands (seconds): punch, uppercut / kick, laser.")]
@@ -301,7 +288,7 @@ namespace RogueProtocol.Gameplay
                 jumpPressed = _jumpHeld = crouchHeld = blockHeld = blockPressed = attackPressed = specialPressed = false;
             }
             if (!Has(attack)) attackPressed = false;      // no attack frames yet: blocking still works
-            if (!Has(special) && eyeLaser == null) specialPressed = false;
+            if (eyeLaser == null) specialPressed = false;
             if (jumpPressed) _jumpPressedAt = Time.time;
             bool upHeld = kb != null && (kb.wKey.isPressed || kb.upArrowKey.isPressed);
 
@@ -376,9 +363,6 @@ namespace RogueProtocol.Gameplay
             if (_grounded && input != 0f && Mathf.Sign(input) != Mathf.Sign(_vx)) rate = groundDeceleration;
             if (_hurt <= 0f || !_grounded) _vx = Mathf.MoveTowards(_vx, target, rate * dt);
             else _vx = Mathf.MoveTowards(_vx, 0f, groundDeceleration * 0.5f * dt);   // knocked back: slide to a stop
-            if (_action == Action.Special && eyeLaser == null &&
-                _actionFrame >= specialDashFrames.x && _actionFrame < specialDashFrames.y)
-                _vx = facing * specialDashSpeed;
             if (_action == Action.Backflip)
             {
                 // Carried backward while in the air, then he lands where he is.
@@ -455,10 +439,6 @@ namespace RogueProtocol.Gameplay
                 // Take-off pose going up fast, tuck at the top, legs reaching down as he falls.
                 float t = Mathf.InverseLerp(jumpVelocity, -jumpVelocity * 0.9f, _vy);
                 frame = jump[Mathf.Clamp(Mathf.RoundToInt(t * (jump.Length - 1)), 0, jump.Length - 1)];
-            }
-            else if (!_grounded && Has(run))
-            {
-                frame = run[Mathf.Clamp(_vy > 0f ? risingRunFrame : fallingRunFrame, 0, run.Length - 1)];
             }
             else if (_blocking && _blockHitFrame >= 0f && Has(blockHit))
             {
@@ -562,17 +542,6 @@ namespace RogueProtocol.Gameplay
                 body.color = _flash > 0f ? new Color(1f, 0.45f, 0.45f) : Color.white;
             }
 
-            // --- special: neon afterimages while dashing ---
-            if (_action == Action.Special && Mathf.Abs(_vx) > 0.1f && body != null)
-            {
-                _afterimageTimer -= dt;
-                if (_afterimageTimer <= 0f)
-                {
-                    _afterimageTimer = 0.04f;
-                    Afterimage.Spawn(body, afterimageColor, 0.28f);
-                }
-            }
-
             // --- ground shadow stays on the floor and shrinks as he rises ---
             if (shadow != null)
             {
@@ -587,13 +556,13 @@ namespace RogueProtocol.Gameplay
 
         private bool IsCombatSet(Sprite[] set) =>
             set != null && (set == attack || set == uppercut || set == kick || set == backflip ||
-                            set == block || set == blockHit || set == special);
+                            set == block || set == blockHit);
 
         /// <summary>Which animation a frame belongs to (to spot a switch for the crossfade).</summary>
         private Sprite[] CurrentSet(Sprite frame)
         {
             if (frame == null) return null;
-            foreach (var set in new[] { idle, run, crouch, crouchWalk, jump, block, blockHit, attack, uppercut, kick, backflip, special })
+            foreach (var set in new[] { idle, run, crouch, crouchWalk, jump, block, blockHit, attack, uppercut, kick, backflip })
                 if (set != null && System.Array.IndexOf(set, frame) >= 0) return set;
             return null;
         }
@@ -645,7 +614,6 @@ namespace RogueProtocol.Gameplay
                 case Action.Uppercut: return uppercut;
                 case Action.Kick: return kick;
                 case Action.Backflip: return backflip;
-                case Action.Special: return special;
                 default: return null;
             }
         }
@@ -653,8 +621,7 @@ namespace RogueProtocol.Gameplay
         private void UpdateAction(float dt)
         {
             var frames = ActionFrames(_action);
-            float fps = _action == Action.Special ? specialFps
-                      : _action == Action.Uppercut ? uppercutFps
+            float fps = _action == Action.Uppercut ? uppercutFps
                       : _action == Action.Kick ? kickFps
                       : _action == Action.Backflip ? backflipFps : attackFps;
             _actionFrame += fps * dt;
@@ -688,21 +655,13 @@ namespace RogueProtocol.Gameplay
                 return;
             }
 
-            if (_action == Action.Special && eyeLaser != null)
-            {
-                // The laser runs itself (and lands its hit when it fires); he holds his stance until it is done.
-                if (!eyeLaser.Busy) _action = Action.None;
-                return;
-            }
             if (_action == Action.Special)
             {
-                if (_hitsDone < specialHitFrames.Length && _actionFrame >= specialHitFrames[_hitsDone])
-                {
-                    _hitsDone++;
-                    TryHit(specialDamage, specialReach, true);
-                }
+                // The special runs itself (and lands its hit when it fires); he holds his stance until it is done.
+                if (eyeLaser == null || !eyeLaser.Busy) _action = Action.None;
+                return;
             }
-            else if (_action != Action.Backflip && _hitsDone == 0)
+            if (_action != Action.Backflip && _hitsDone == 0)
             {
                 int hitFrame = _action == Action.Uppercut ? uppercutHitFrame
                              : _action == Action.Kick ? kickHitFrame : attackHitFrame;
@@ -771,8 +730,6 @@ namespace RogueProtocol.Gameplay
             if (hud != null)
             {
                 if (counter) hud.Popup("COUNTER!", opponent.HeadPosition(), new Color(1f, 0.85f, 0.2f), 44);
-                else if (isSpecial && _hitsDone == specialHitFrames.Length)
-                    hud.Popup("OVERDRIVE!", opponent.HeadPosition(), new Color(1f, 0.3f, 0.8f), 40);
             }
         }
 

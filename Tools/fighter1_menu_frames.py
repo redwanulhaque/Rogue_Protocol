@@ -1,4 +1,4 @@
-# Renders SENTRY's character select animation from the fighter in Assets/Art/Characters/Fighter1:
+# Renders SENTRY's character select animation from the fighter in SourceArt/Fighter1:
 #   Seated_NNN   while he waits on the bench: the start of "Sitting Talking", blended back to its first frame so
 #                the loop is seamless (more clips can be listed in SEATED_CLIPS; they are blended into each other)
 #   StandUp_NN   "Sit To Stand" (played when he is picked), eased in from the seated loop's first pose
@@ -18,7 +18,7 @@ from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIGHTER = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter1")
+FIGHTER = os.path.join(ROOT, "SourceArt", "Fighter1")   # model + Mixamo clips (outside Assets: Unity doesn't import them)
 MODEL = "superhero_fixed.fbx"
 SEATED_CLIPS = [("Sitting Talking.fbx", 300)]   # (clip, last frame): Talking is 1323 frames; 12.5 s is plenty
 STAND_UP, SIT_DOWN, IDLE = "Sit To Stand.fbx", "Stand To Sit.fbx", "Idle 1.fbx"
