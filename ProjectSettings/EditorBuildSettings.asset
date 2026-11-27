@@ -18,8 +18,11 @@ EditorBuildSettings:
     path: Assets/Scenes/04_ModeSelectScene.unity
     guid: faf34fabcb7683943a4a60f3b34132e5
   - enabled: 1
-    path: Assets/Scenes/05_GameplayScene.unity
+    path: Assets/Scenes/05_TrainingScene.unity
     guid: c089af17400008c47aa43622e82ac617
+  - enabled: 1
+    path: Assets/Scenes/06_CampaignScene.unity
+    guid: 1f0a897ffa7ca314daa36a18df32f246
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

@@ -111,6 +111,11 @@ def main(raw_dir):
                    "kickHit": atk.get("Kick", {}).get("hit", 36), "backflipAir": atk.get("Backflip", {}).get("hit", []),
                    "crouchWalkSpeed": round(pv["crouchWalkSpeed"] * UNITS_PER_METRE, 2), "crouchWalkMatch": match,
                    "runSpeed": round(pv["runSpeed"] * UNITS_PER_METRE, 2)}, fh, indent=2)
+    # The eye in every frame (fighter1_arena_frames.py ... eyetrack), for the lightning around his eye.
+    track = os.path.join(raw_dir, "EyeTrack.json")
+    if os.path.exists(track):
+        import shutil
+        shutil.copyfile(track, os.path.join(OUT_DIR, "EyeTrack.json"))
     print(f"{len(paths)} frames at {w}x{h}, pivot {pivot}, ppu {ppu:.1f}")
 
 

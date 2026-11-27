@@ -9,7 +9,8 @@ namespace RogueProtocol.Audio
     /// Looping menu music. Lives in the intro scene, fades in, and keeps playing (without
     /// restarting) through the menu scenes. Fades out and removes itself when a scene listed
     /// in <see cref="stopInScenes"/> loads (gameplay by default). Coming back to the intro
-    /// while it is still playing doesn't restart it.
+    /// while it is still playing doesn't restart it. Coming back to any other menu after it was
+    /// stopped (e.g. leaving the training arena) starts it again, fading in.
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public class MenuMusic : MonoBehaviour
@@ -22,6 +23,10 @@ namespace RogueProtocol.Audio
 
         private static MenuMusic _current;
         private static bool _held;
+        // The music as first set up (in the intro), so it can come back after a scene that stopped it.
+        private static AudioClip _rememberedClip;
+        private static float _rememberedVolume, _rememberedFadeIn, _rememberedFadeOut;
+        private static string[] _rememberedStops;
 
         // Domain reload is disabled in this project, so clear the statics between Play sessions.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -29,7 +34,35 @@ namespace RogueProtocol.Audio
         {
             _current = null;
             _held = false;
+            _rememberedClip = null;
+            SceneManager.sceneLoaded -= ReviveInMenus;      // (statics survive between Play sessions: no doubles)
+            SceneManager.sceneLoaded += ReviveInMenus;
         }
+
+        /// <summary>
+        /// Back in a menu after the music was stopped (e.g. returning from the training arena): start it again, fading
+        /// in. The intro is left alone: it has its own music object, which holds until the opening's cue.
+        /// </summary>
+        private static void ReviveInMenus(Scene scene, LoadSceneMode mode)
+        {
+            if (_current != null || _rememberedClip == null || scene.name == SceneNames.Intro) return;
+            if (StopsIn(scene.name, _rememberedStops)) return;
+            var go = new GameObject("MenuMusic");
+            go.SetActive(false);                             // set it up before its Awake runs
+            go.AddComponent<AudioSource>();
+            var music = go.AddComponent<MenuMusic>();
+            music.clip = _rememberedClip;
+            music.volume = _rememberedVolume;
+            music.fadeInSeconds = _rememberedFadeIn;
+            music.fadeOutSeconds = _rememberedFadeOut;
+            music.stopInScenes = _rememberedStops;
+            go.SetActive(true);
+        }
+
+        /// <summary>The training arena always stops it (it has its own room tone), even if a list saved in a scene
+        /// still holds an old scene name.</summary>
+        private static bool StopsIn(string sceneName, string[] stops) =>
+            sceneName == SceneNames.Gameplay || (stops != null && System.Array.IndexOf(stops, sceneName) >= 0);
 
         /// <summary>
         /// Keep the music from starting on its own (call from Awake; the music starts in Start).
@@ -62,6 +95,14 @@ namespace RogueProtocol.Audio
             }
             _current = this;
             DontDestroyOnLoad(gameObject);
+            if (clip != null)
+            {
+                _rememberedClip = clip;
+                _rememberedVolume = volume;
+                _rememberedFadeIn = fadeInSeconds;
+                _rememberedFadeOut = fadeOutSeconds;
+                _rememberedStops = stopInScenes;
+            }
 
             _source = GetComponent<AudioSource>();
             _source.clip = clip;
@@ -95,7 +136,7 @@ namespace RogueProtocol.Audio
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (System.Array.IndexOf(stopInScenes, scene.name) < 0) return;
+            if (!StopsIn(scene.name, stopInScenes)) return;
             if (_fade != null) StopCoroutine(_fade);
             _fade = StartCoroutine(FadeTo(0f, fadeOutSeconds, true));
         }

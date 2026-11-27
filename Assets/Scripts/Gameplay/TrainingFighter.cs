@@ -140,6 +140,8 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private Vector2 laserKnock = new Vector2(9f, 2.5f);
         [Tooltip("Height of the contact point above the target's feet: punch, uppercut, kick, laser.")]
         [SerializeField] private Vector4 impactHeights = new Vector4(3.7f, 4.1f, 2.9f, 2.6f);
+        [Tooltip("The target's body for the laser (half width, height above the feet): the beam stops where it meets it.")]
+        [SerializeField] private Vector2 laserBody = new Vector2(0.45f, 4.8f);
 
         [Header("Combo (punch, punch, kick)")]
         [Tooltip("Press 2 after a punch lands (from this many frames after the hit) to chain the next hit.")]
@@ -178,11 +180,9 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float squashRecovery = 14f;
 
         public Vector3 Position => transform.position;
-        public bool FacingRight => _facingRight;
         public float Health01 => _health / maxHealth;
         public float Energy01 => _energy / maxEnergy;
         public float SpecialCost01 => specialCost / maxEnergy;
-        public float SpecialCooldownLeft => _specialCooldown;
         /// <summary>While true (e.g. during the arena intro) the keyboard is ignored.</summary>
         public bool InputLocked { get; set; }
         public bool Grounded => _grounded;
@@ -322,7 +322,7 @@ namespace RogueProtocol.Gameplay
                         _specialCooldown = specialCooldown;
                         StartAction(Action.Special);
                         if (eyeLaser != null)
-                            eyeLaser.Fire(_facingRight, () => TryHit(specialDamage, eyeLaser.Reach, true));
+                            eyeLaser.Fire(_facingRight, () => TryHit(specialDamage, eyeLaser.Reach, true), LaserBodyDistance);
                     }
                     else if (hud != null)
                     {
@@ -678,15 +678,48 @@ namespace RogueProtocol.Gameplay
                 _action = Action.None;
         }
 
-        private void TryHit(float damage, float reach, bool isSpecial)
+        /// <summary>
+        /// How far along the laser (from the eye, along the unit direction) it meets the target's body, or infinity if
+        /// it misses (passes under its feet, i.e. strikes the floor first, or the target is behind him).
+        /// </summary>
+        private float LaserBodyDistance(Vector3 eye, Vector3 dir)
         {
-            if (opponent == null) return;
+            if (opponent == null || Mathf.Abs(dir.x) < 0.01f) return float.PositiveInfinity;
+            float facing = Mathf.Sign(dir.x);
+            var them = opponent.Position;
+            float bottom = them.y - 0.1f, top = them.y + laserBody.y;
+            // Eye already inside the body's width (point blank): stop right in front of the eye.
+            float centre = (them.x - eye.x) * facing;
+            if (centre < -laserBody.x) return float.PositiveInfinity;                     // behind him
+            if (centre <= laserBody.x) return eye.y >= bottom && eye.y <= top ? 0.3f : float.PositiveInfinity;
+            // Front face of the body.
+            float t = (centre - laserBody.x) / Mathf.Abs(dir.x);
+            float y = eye.y + dir.y * t;
+            if (y >= bottom && y <= top) return t;
+            // Coming down over the top of the head.
+            if (y > top && dir.y < -0.01f)
+            {
+                float tt = (top - eye.y) / dir.y;
+                float x = (eye.x + dir.x * tt - them.x) * facing;
+                if (x >= -laserBody.x && x <= laserBody.x) return tt;
+            }
+            return float.PositiveInfinity;
+        }
+
+        /// <summary>Lands a hit if the target is in reach; true if it connected (hit, blocked or parried).</summary>
+        private bool TryHit(float damage, float reach, bool isSpecial)
+        {
+            if (opponent == null) return false;
             float facing = _facingRight ? 1f : -1f;
             var me = transform.position;
             var them = opponent.Position;
             float ahead = (them.x - me.x) * facing;
-            bool inReach = ahead > -0.2f && ahead < reach && Mathf.Abs(me.y - them.y) < 2.6f;
-            if (!inReach) return;
+            // The laser connects only where the beam actually meets the body (before it strikes the floor).
+            float laserAt = isSpecial && eyeLaser != null ? LaserBodyDistance(eyeLaser.EyePosition, eyeLaser.Direction)
+                                                          : float.PositiveInfinity;
+            bool inReach = isSpecial ? laserAt <= eyeLaser.Range + 0.05f
+                                     : ahead > -0.2f && ahead < reach && Mathf.Abs(me.y - them.y) < 2.6f;
+            if (!inReach) return false;
 
             if (_comboStep >= 2) damage *= comboFinisherBonus;               // the combo's finishing kick
             bool counter = _counter > 0f;
@@ -696,7 +729,7 @@ namespace RogueProtocol.Gameplay
                 _counter = 0f;
             }
             var result = opponent.ReceiveHit(damage, facing);
-            if (result == HitResult.Ignored) return;
+            if (result == HitResult.Ignored) return false;
             if (result == HitResult.Hit)
             {
                 Sfx(damage >= 9f || isSpecial ? hitHeavy : hitLight, 0.85f);
@@ -712,7 +745,11 @@ namespace RogueProtocol.Gameplay
                 HitStop.Trigger(laser ? hitStop.z : heavy ? hitStop.y : hitStop.x + (_comboStep >= 2 ? 0.03f : 0f));
                 float height = laser ? impactHeights.w : _action == Action.Uppercut ? impactHeights.y
                              : _action == Action.Kick ? impactHeights.z : impactHeights.x;
-                ImpactFx.Spawn(them + new Vector3(-facing * 0.45f, height, 0f), facing, heavy);
+                // The laser's burst goes where the beam meets the body.
+                var contact = laser && !float.IsInfinity(laserAt)
+                    ? eyeLaser.EyePosition + eyeLaser.Direction * laserAt
+                    : them + new Vector3(-facing * 0.45f, height, 0f);
+                ImpactFx.Spawn(contact, facing, heavy);
                 if (opponent is TrainingDummy dummy)
                 {
                     var knock = laser ? laserKnock : _action == Action.Uppercut ? uppercutKnock
@@ -731,6 +768,7 @@ namespace RogueProtocol.Gameplay
             {
                 if (counter) hud.Popup("COUNTER!", opponent.HeadPosition(), new Color(1f, 0.85f, 0.2f), 44);
             }
+            return true;
         }
 
         private float KeepSpacing(float x, float y)

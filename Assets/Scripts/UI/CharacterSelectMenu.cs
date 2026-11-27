@@ -42,6 +42,11 @@ namespace RogueProtocol.UI
         [Tooltip("Shown over the start (DEPLOY) button while no fighter is picked.")]
         [SerializeField] private Graphic startLockedOverlay;
 
+        [Header("Transition to the difficulty screen (target lock on the picked fighter)")]
+        [SerializeField] private Font transitionFont;
+        [Tooltip("glitch: brackets lock on; powerOff: the FIGHTER LOCKED stamp; powerOn: the difficulty screen opening.")]
+        [SerializeField] private UI.Effects.CameraFeedTransition.Sounds transitionSounds = new UI.Effects.CameraFeedTransition.Sounds();
+
         private int _selected = -1;
 
         private void Awake()
@@ -102,13 +107,17 @@ namespace RogueProtocol.UI
 
         private void StartGame()
         {
-            if (_selected < 0 || !slots[_selected].playable) return;
+            if (_selected < 0 || !slots[_selected].playable || UI.Effects.TargetLockTransition.Busy) return;
             GameSession.FighterIndex = _selected;
             GameSession.FighterName = slots[_selected].fighterName;
             // Only Campaign and Multiplayer have a difficulty to pick. Training goes straight into the arena, and so
             // does Play started on this scene directly (no game type chosen), which is the training arena for now.
             bool pickDifficulty = GameSession.GameType == GameType.Campaign || GameSession.GameType == GameType.Multiplayer;
-            SceneLoader.Load(pickDifficulty ? SceneNames.ModeSelect : SceneNames.Gameplay);
+            if (pickDifficulty)
+                UI.Effects.TargetLockTransition.LoadScene(SceneNames.ModeSelect, slots[_selected].portraitImage.rectTransform,
+                    slots[_selected].fighterName, transitionFont, transitionSounds);
+            else
+                SceneLoader.Load(SceneNames.Gameplay);
         }
 
         private void GoBack() => SceneLoader.Load(SceneNames.MainMenu);

@@ -14,7 +14,8 @@
 # material from the same-named part of superhero_fixed.fbx. All frames share one camera; the ground point between
 # his feet is written to pivot.json, with the run speed (metres per second, from the clips' own travel)
 # so the game can move him without his feet sliding. Run with Blender:
-#   blender -b --factory-startup -P Tools/fighter1_arena_frames.py -- <out_dir> [test | crouchwalk | cycles | block | attacks]
+#   blender -b --factory-startup -P Tools/fighter1_arena_frames.py -- <out_dir> [test | crouchwalk | cycles | block | attacks | eyetrack]
+# ("eyetrack" renders nothing: it writes EyeTrack.json, his eye's position in every frame, for EyeLightning.)
 # ("crouchwalk" renders only CrouchWalk_NN, "cycles" CrouchWalk_NN and Run_NN, plus pivot.json, into an existing folder.)
 # then:  python Tools/make_fighter1_arena_frames.py <out_dir>
 import bpy, sys, math, os, json
@@ -56,6 +57,7 @@ block_test = len(args) > 1 and args[1] == 'blocktest'
 only_pivot = len(args) > 1 and args[1] == 'pivot'            # just write pivot.json (incl. the eye position)
 only_attacks = len(args) > 1 and args[1] == 'attacks'        # re-render just the attacks (+ attacks.json)
 only_stance = len(args) > 1 and args[1] == 'stance'          # re-render the stance loop and everything blended from it
+only_eyetrack = len(args) > 1 and args[1] == 'eyetrack'      # render nothing: record the eye in every frame
 os.makedirs(out_dir, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -234,7 +236,13 @@ for f in range(j0, j1 + 1):
 JUMP_AIR = (air[0], air[-1]) if air else (j0, j1)
 
 def eye_point():
-    """The eye nearest the camera in the stance's first frame (render pixels from the top-left), for the eye laser.
+    """The eye nearest the camera in the stance's first frame (render pixels from the top-left), for the eye laser."""
+    e = world_to_camera_view(sc, cam, eye_world())
+    return [e.x * sc.render.resolution_x, (1 - e.y) * sc.render.resolution_y]
+
+
+def eye_world():
+    """The eye nearest the camera in the stance's first frame, in world space.
     The rig has no eye bones: from the head mesh, the face points at eye height (30-36% of the way from the Head
     bone to the top of the head, which includes the tall hair), the one furthest forward (the brow / nose bridge),
     moved 3 cm back onto the eye."""
@@ -258,9 +266,7 @@ def eye_point():
         ev.to_mesh_clear()
     if best is None:
         best = head + (top - head) * 0.58 + forward * 0.09
-    best = best - forward * 0.03
-    e = world_to_camera_view(sc, cam, best)
-    return [e.x * sc.render.resolution_x, (1 - e.y) * sc.render.resolution_y]
+    return best - forward * 0.03
 
 
 p = world_to_camera_view(sc, cam, HOME)
@@ -273,6 +279,26 @@ with open(os.path.join(out_dir, "pivot.json"), "w") as fh:
 
 if only_pivot:
     sys.exit(0)
+
+# "eyetrack": render nothing; replay every frame sequence below exactly as it is rendered and record where his eye
+# is in each frame, for the lightning around his eye (EyeLightning). The eye rides rigidly on the Head bone from its
+# stance position. Written to <out_dir>/EyeTrack.json: {"frames": [{"name", "x", "y", "depth"}]}, x / y in arena
+# units from the feet point (the sprite pivot), facing right, y up; depth is how far (m) the eye is in front of the
+# middle of the head toward the camera (below 0 the head hides it, e.g. mid-backflip).
+ARENA_UNITS_PER_METRE = 2.2        # make_fighter1_arena_frames.py UNITS_PER_METRE
+EYE_TRACK = []
+if only_eyetrack:
+    _eye = eye_world()
+    EYE_LOCAL = (arm.matrix_world @ B('Head').matrix).inverted() @ _eye
+    _home = world_to_camera_view(sc, cam, HOME)
+
+    def render(name):
+        e = (arm.matrix_world @ B('Head').matrix) @ EYE_LOCAL
+        mid = (world('Head') + world('HeadTop_End')) / 2
+        pe, pm = world_to_camera_view(sc, cam, e), world_to_camera_view(sc, cam, mid)
+        k = cam.data.ortho_scale * ARENA_UNITS_PER_METRE        # square render: both axes span ortho_scale metres
+        EYE_TRACK.append({"name": name, "x": round((pe.x - _home.x) * k, 4), "y": round((pe.y - _home.y) * k, 4),
+                          "depth": round(pm.z - pe.z, 4)})
 
 if block_test:
     set_frame(ACT["idle"], 1); pin_feet(); render("bt_idle")
@@ -434,3 +460,8 @@ for n, f in enumerate(steps(c1, c0) + [c0]):
 # Jump: the airborne frames, hips held at standing height (the game supplies the height).
 for n, f in enumerate(steps(JUMP_AIR[0], JUMP_AIR[1]) + [JUMP_AIR[1]]):
     set_frame(ACT["jump"], f); pin_hips(HIPS_STAND, keep_height=False); above_floor(); render(f"Jump_{n:02d}")
+
+if only_eyetrack:
+    with open(os.path.join(out_dir, "EyeTrack.json"), "w") as fh:
+        json.dump({"frames": EYE_TRACK}, fh, indent=1)
+    print(f"eye track: {len(EYE_TRACK)} frames")

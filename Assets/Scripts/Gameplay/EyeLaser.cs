@@ -60,6 +60,10 @@ namespace RogueProtocol.Gameplay
         public float Range { get; private set; } = 12f;
         /// <summary>How far ahead of him (horizontally) the last beam reached, for hit checks.</summary>
         public float Reach => Range * Mathf.Cos(downAngle * Mathf.Deg2Rad) + Mathf.Abs(eyeOffset.x);
+        /// <summary>Where the beam starts (his eye) for the current facing.</summary>
+        public Vector3 EyePosition => EyeWorld();
+        /// <summary>Unit direction of the beam for the current facing.</summary>
+        public Vector3 Direction => BeamDirection();
 
         private enum Phase { Idle, Charge, Fire, Fade }
 
@@ -75,7 +79,10 @@ namespace RogueProtocol.Gameplay
         private Phase _phase;
         private float _t;
         private bool _facingRight = true;
-        private System.Action _onFire;
+        private System.Func<bool> _onFire;
+        private System.Func<Vector3, Vector3, float> _blocker;
+        private bool _blocked;            // the hit connected: the beam stops on the target's body
+        private bool _onBody;             // this frame the beam ends on the body (not the floor)
         private SpriteRenderer _glow, _core, _eyeFlare, _impact, _aura, _streak, _scorch;
         private SpriteRenderer[] _rings;
         private LineRenderer[] _arcs;
@@ -86,16 +93,6 @@ namespace RogueProtocol.Gameplay
         private Transform _camera;
         private Vector3 _cameraHome;
         private float _sparkTimer;
-
-        public void Configure(Sprite beam, Sprite glow, Material mat, Vector2 eye, AudioClip charge, AudioClip fire)
-        {
-            beamSprite = beam;
-            glowSprite = glow;
-            material = mat;
-            eyeOffset = eye;
-            chargeSound = charge;
-            fireSound = fire;
-        }
 
         private void Awake()
         {
@@ -144,12 +141,18 @@ namespace RogueProtocol.Gameplay
             if (_arcs != null) foreach (var a in _arcs) a.enabled = on;
         }
 
-        /// <summary>Charges and fires; <paramref name="onFire"/> runs the moment the beam goes out (for the hit).</summary>
-        public void Fire(bool facingRight, System.Action onFire)
+        /// <summary>
+        /// Charges and fires. <paramref name="onFire"/> runs the moment the beam goes out (for the hit) and returns
+        /// whether it connected; if so, <paramref name="blocker"/> (distance along the beam from the eye to the
+        /// target's body, or infinity) stops the beam on the target every frame, following it as it is knocked back.
+        /// </summary>
+        public void Fire(bool facingRight, System.Func<bool> onFire, System.Func<Vector3, Vector3, float> blocker = null)
         {
             if (Busy) return;
             _facingRight = facingRight;
             _onFire = onFire;
+            _blocker = blocker;
+            _blocked = _onBody = false;
             _phase = Phase.Charge;
             _t = 0f;
             _sparkTimer = 0f;
@@ -218,7 +221,7 @@ namespace RogueProtocol.Gameplay
                         if (fireSound != null) UiAudio.Play(fireSound, 0.7f, 1f);
                         SetVisible(true);
                         StartShake();
-                        _onFire?.Invoke();
+                        _blocked = _onFire != null && _onFire() && _blocker != null;
                     }
                     break;
                 }
@@ -228,7 +231,15 @@ namespace RogueProtocol.Gameplay
                     float fade = _phase == Phase.Fade ? 1f - Mathf.Clamp01(_t / fadeSeconds) : 1f;
                     float extend = Mathf.Clamp01(_t / extendSeconds);
                     if (_phase == Phase.Fade) extend = 1f;
-                    float length = Range * (1f - (1f - extend) * (1f - extend));
+                    // Stops on the target's body when the hit connected (and while the target is still in its path).
+                    float fullLength = Range;
+                    _onBody = false;
+                    if (_blocked)
+                    {
+                        float d = _blocker(eye, beamDir);
+                        if (d < fullLength) { fullLength = Mathf.Max(0.3f, d); _onBody = true; }
+                    }
+                    float length = fullLength * (1f - (1f - extend) * (1f - extend));
                     float widthPulse = (1f + 0.12f * Mathf.Sin(Time.time * 45f)) * fade;
                     Beam(_aura, eye, beamDir, length, beamWidth * 2.4f * (1f + 0.2f * Mathf.Sin(Time.time * 9f)) * fade,
                          Fade(auraColor, fade));
@@ -250,26 +261,40 @@ namespace RogueProtocol.Gameplay
                             const float speed = 34f;
                             SpawnSpark(eye, beamDir * speed, length / speed, Random.Range(0.22f, 0.34f), false, false);
                         }
-                        // First strike: shockwave rings and the scorch.
-                        if (extend >= 1f && !_struck)
+                        // First strike on the floor: shockwave rings and the scorch (not when it ends on the body).
+                        if (!_onBody)
                         {
-                            _struck = true;
-                            _ringT = 0f;
+                            if (extend >= 1f && !_struck)
+                            {
+                                _struck = true;
+                                _ringT = 0f;
+                            }
+                            _hitPoint = hit;
+                            _scorchLeft = scorchSeconds;
                         }
-                        _hitPoint = hit;
-                        _scorchLeft = scorchSeconds;
                     }
-                    Flare(_impact, hit, (1.5f + 0.35f * Mathf.Sin(Time.time * 50f)) * extend * fade,
-                          Fade(new Color(0.55f, 0.85f, 1f, 1f), extend * fade));
+                    // On the body the flare is bigger and hotter (white core bleeding into blue).
+                    float flareSize = _onBody ? 2.1f + 0.5f * Mathf.Sin(Time.time * 60f) : 1.5f + 0.35f * Mathf.Sin(Time.time * 50f);
+                    var flareColor = _onBody ? new Color(0.8f, 0.95f, 1f, 1f) : new Color(0.55f, 0.85f, 1f, 1f);
+                    Flare(_impact, hit, flareSize * extend * fade, Fade(flareColor, extend * fade));
                     if (_phase == Phase.Fire && extend >= 1f)
                     {
                         _sparkTimer -= dt;
                         if (_sparkTimer <= 0f)
                         {
-                            _sparkTimer = 0.018f;
-                            // Burst up and back off the floor where it strikes.
-                            var v = new Vector2(Random.Range(-4f, 2f) * dir, Random.Range(1.5f, 6f));
-                            SpawnSpark(hit, v, Random.Range(0.25f, 0.5f), Random.Range(0.06f, 0.13f), false, true);
+                            _sparkTimer = _onBody ? 0.012f : 0.018f;
+                            if (_onBody)
+                            {
+                                // Splash back off the body toward him, fanning up and down, then falling.
+                                var v = new Vector2(-Random.Range(2f, 7f) * dir, Random.Range(-2.5f, 5f));
+                                SpawnSpark(hit, v, Random.Range(0.2f, 0.45f), Random.Range(0.06f, 0.14f), false, true);
+                            }
+                            else
+                            {
+                                // Burst up and back off the floor where it strikes.
+                                var v = new Vector2(Random.Range(-4f, 2f) * dir, Random.Range(1.5f, 6f));
+                                SpawnSpark(hit, v, Random.Range(0.25f, 0.5f), Random.Range(0.06f, 0.13f), false, true);
+                            }
                         }
                     }
                     UpdateShake(_phase == Phase.Fire ? 1f : fade);

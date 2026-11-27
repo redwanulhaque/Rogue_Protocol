@@ -7,11 +7,12 @@ namespace RogueProtocol.Core
         public const string MainMenu = "02_MainMenuScene";
         public const string CharacterSelect = "03_CharacterSelectScene";
         public const string ModeSelect = "04_ModeSelectScene";
-        public const string Gameplay = "05_GameplayScene";
+        public const string Gameplay = "05_TrainingScene";
+        public const string Campaign = "06_CampaignScene";
 
         public static readonly string[] BuildOrder =
         {
-            Intro, MainMenu, CharacterSelect, ModeSelect, Gameplay
+            Intro, MainMenu, CharacterSelect, ModeSelect, Gameplay, Campaign
         };
     }
 }

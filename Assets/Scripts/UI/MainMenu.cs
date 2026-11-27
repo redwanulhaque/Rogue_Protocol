@@ -14,7 +14,7 @@ namespace RogueProtocol.UI
         [SerializeField] private Button trainingButton;
         [SerializeField] private Button backButton;
 
-        [Header("Transition to character select (camera feed cuts out)")]
+        [Header("Transition to character select (Training: camera feed cuts out; Campaign: hologram dissolve)")]
         [SerializeField] private Font transitionFont;
         [SerializeField] private CameraFeedTransition.Sounds transitionSounds = new CameraFeedTransition.Sounds();
 
@@ -36,10 +36,14 @@ namespace RogueProtocol.UI
 
         private void Choose(GameType type)
         {
-            if (CameraFeedTransition.Busy) return;
+            if (CameraFeedTransition.Busy || HologramTransition.Busy) return;
             GameSession.GameType = type;
-            CameraFeedTransition.LoadScene(SceneNames.CharacterSelect, "CAM 03  //  LOCKER ROOM", transitionFont,
-                transitionSounds);
+            // Campaign: the menu dissolves into a hologram and uploads into the lobby. Training: the camera feed cuts out.
+            if (type == GameType.Campaign)
+                HologramTransition.LoadScene(SceneNames.CharacterSelect, "LOCKER ROOM", transitionFont, transitionSounds);
+            else
+                CameraFeedTransition.LoadScene(SceneNames.CharacterSelect, "CAM 03  //  LOCKER ROOM", transitionFont,
+                    transitionSounds);
         }
 
         private void OnMultiplayer()

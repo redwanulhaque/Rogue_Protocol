@@ -43,7 +43,6 @@ namespace RogueProtocol.UI.Effects
         [SerializeField] private AudioClip typeClick;
         [SerializeField] private AudioClip bootBeep;
         [SerializeField] private AudioClip glitchHit;
-        [SerializeField] private AudioClip revealBoom;
         [SerializeField] private AudioClip neonPowerOn;
 
         [Tooltip("Invisible full-screen image that blocks clicks until the menu is ready.")]
