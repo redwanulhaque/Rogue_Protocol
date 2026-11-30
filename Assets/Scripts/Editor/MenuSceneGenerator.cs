@@ -8,6 +8,7 @@ using RogueProtocol.UI;
 using RogueProtocol.UI.Effects;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.U2D;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -107,7 +108,49 @@ namespace RogueProtocol.EditorTools
                 .Where(sprite => sprite != null)
                 .ToArray();
             var frames = new MenuFrames { seated = Group("Seated"), standUp = Group("StandUp"), sitDown = Group("SitDown"), greet = Group("Greet"), idle = Group("Idle"), layout = layout };
-            return frames.standUp.Length > 0 ? frames : null;
+            if (frames.standUp.Length == 0) return null;
+            // Drawn by UI Images, which show the whole sprite rectangle: no tight packing (neighbours would show).
+            EnsureFrameAtlas(folder, tightPacking: false);
+            return frames;
+        }
+
+        /// <summary>
+        /// Packs a folder of character frames into a Sprite Atlas next to it ({folder}.spriteatlasv2), compressed.
+        /// Each frame is otherwise its own uncompressed texture, mostly empty space; packed and compressed they take
+        /// a fraction of the memory. The frame files themselves don't change. Settings are re-applied on every
+        /// regenerate (edit them here, not on the atlas asset). Tight packing trims each frame to its outline:
+        /// right for SpriteRenderers, but not for UI Images.
+        /// </summary>
+        private static void EnsureFrameAtlas(string folder, bool tightPacking)
+        {
+            string path = folder + ".spriteatlasv2";
+            if (!File.Exists(path))
+            {
+                var asset = new SpriteAtlasAsset();
+                asset.Add(new Object[] { AssetDatabase.LoadAssetAtPath<DefaultAsset>(folder) });
+                SpriteAtlasAsset.Save(asset, path);
+                AssetDatabase.ImportAsset(path);
+            }
+            if (!(AssetImporter.GetAtPath(path) is SpriteAtlasImporter importer))
+            {
+                Debug.LogWarning($"Could not set up the sprite atlas {path}.");
+                return;
+            }
+            importer.includeInBuild = true;
+            importer.packingSettings = new SpriteAtlasPackingSettings
+            {
+                blockOffset = 1, padding = 4, enableRotation = false, enableTightPacking = tightPacking,
+            };
+            importer.textureSettings = new SpriteAtlasTextureSettings
+            {
+                readable = false, generateMipMaps = false, sRGB = true, filterMode = FilterMode.Bilinear,
+            };
+            var platform = importer.GetPlatformSettings("DefaultTexturePlatform");
+            platform.maxTextureSize = 8192;
+            platform.format = TextureImporterFormat.Automatic;
+            platform.textureCompression = TextureImporterCompression.CompressedHQ;   // BC7 on desktop
+            importer.SetPlatformSettings(platform);
+            importer.SaveAndReimport();
         }
 
         private static Vector4 V4(float[] a) => new Vector4(a[0], a[1], a[2], a[3]);
@@ -1966,6 +2009,7 @@ namespace RogueProtocol.EditorTools
             var block = Group("Block");
             var blockHit = Group("BlockHit");
             var holoIdle = Group("HoloIdle");          // bright scanlined copies for the sparring dummy
+            EnsureFrameAtlas(framesFolder, tightPacking: true);   // drawn by SpriteRenderers: trimmed to the outline
 
             var fighter = new GameObject(fighterName);
             fighter.transform.SetParent(kitRoot, false);
