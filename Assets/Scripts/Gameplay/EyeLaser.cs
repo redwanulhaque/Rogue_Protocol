@@ -5,7 +5,7 @@ using UnityEngine;
 namespace RogueProtocol.Gameplay
 {
     /// <summary>
-    /// SENTRY's special (key 3): a blue laser from his eye. Charge (the eye glows brighter and sparks of energy pull
+    /// SENTRY's special (key L): a blue laser from his eye. Charge (the eye glows brighter and sparks of energy pull
     /// into it), fire (a flickering beam with a white-hot core shoots down at an angle into the floor in front of him,
     /// a burning flare where it strikes, sparks bursting off the floor and a light camera shake), then fade. While it
     /// fires: a violet aura around the beam, energy pulses racing down it, crackling lightning arcs along it, a lens

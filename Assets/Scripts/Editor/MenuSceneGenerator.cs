@@ -8,6 +8,7 @@ using RogueProtocol.UI;
 using RogueProtocol.UI.Effects;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.U2D;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -49,6 +50,8 @@ namespace RogueProtocol.EditorTools
             ("NYX HALCYON", new Color(0.75f, 0.35f, 1.00f), null, ArtPose.Standing, 1),
             ("BRUTE-04", new Color(0.30f, 1.00f, 0.40f), null, ArtPose.Standing, 2),
             ("SENTRY", new Color(1.00f, 0.22f, 0.28f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 0),
+            // Rendered by Tools/fighter2_arena_frames.py and Tools/fighter2_menu_frames.py (+ their make_ scripts).
+            ("LANKYLEGS", new Color(0.10f, 0.85f, 1.00f), "Assets/Art/Characters/Fighter2/Portrait.png", ArtPose.SeatedFront, 3),
         };
 
         private const string BenchFolder = "Assets/Art/UI/LockerBench";
@@ -105,7 +108,49 @@ namespace RogueProtocol.EditorTools
                 .Where(sprite => sprite != null)
                 .ToArray();
             var frames = new MenuFrames { seated = Group("Seated"), standUp = Group("StandUp"), sitDown = Group("SitDown"), greet = Group("Greet"), idle = Group("Idle"), layout = layout };
-            return frames.standUp.Length > 0 ? frames : null;
+            if (frames.standUp.Length == 0) return null;
+            // Drawn by UI Images, which show the whole sprite rectangle: no tight packing (neighbours would show).
+            EnsureFrameAtlas(folder, tightPacking: false);
+            return frames;
+        }
+
+        /// <summary>
+        /// Packs a folder of character frames into a Sprite Atlas next to it ({folder}.spriteatlasv2), compressed.
+        /// Each frame is otherwise its own uncompressed texture, mostly empty space; packed and compressed they take
+        /// a fraction of the memory. The frame files themselves don't change. Settings are re-applied on every
+        /// regenerate (edit them here, not on the atlas asset). Tight packing trims each frame to its outline:
+        /// right for SpriteRenderers, but not for UI Images.
+        /// </summary>
+        private static void EnsureFrameAtlas(string folder, bool tightPacking)
+        {
+            string path = folder + ".spriteatlasv2";
+            if (!File.Exists(path))
+            {
+                var asset = new SpriteAtlasAsset();
+                asset.Add(new Object[] { AssetDatabase.LoadAssetAtPath<DefaultAsset>(folder) });
+                SpriteAtlasAsset.Save(asset, path);
+                AssetDatabase.ImportAsset(path);
+            }
+            if (!(AssetImporter.GetAtPath(path) is SpriteAtlasImporter importer))
+            {
+                Debug.LogWarning($"Could not set up the sprite atlas {path}.");
+                return;
+            }
+            importer.includeInBuild = true;
+            importer.packingSettings = new SpriteAtlasPackingSettings
+            {
+                blockOffset = 1, padding = 4, enableRotation = false, enableTightPacking = tightPacking,
+            };
+            importer.textureSettings = new SpriteAtlasTextureSettings
+            {
+                readable = false, generateMipMaps = false, sRGB = true, filterMode = FilterMode.Bilinear,
+            };
+            var platform = importer.GetPlatformSettings("DefaultTexturePlatform");
+            platform.maxTextureSize = 8192;
+            platform.format = TextureImporterFormat.Automatic;
+            platform.textureCompression = TextureImporterCompression.CompressedHQ;   // BC7 on desktop
+            importer.SetPlatformSettings(platform);
+            importer.SaveAndReimport();
         }
 
         private static Vector4 V4(float[] a) => new Vector4(a[0], a[1], a[2], a[3]);
@@ -1882,6 +1927,17 @@ namespace RogueProtocol.EditorTools
             public int punchHit = 8, uppercutHit = 30, kickHit = 36;
             public float[] backflipAir;
             public float[] eye;
+            // Fighters with their own J chain (Kick1 / Kick2 / Kick3), a sweep (DownKick) and a special pose (Piston).
+            public float sweepFps = 48f, specialFps = 48f;
+            public int chain2Hit = 10, chain3Hit = 17, sweepHit = 15;
+            // Piston Strike: the sole when the leg locks out (units from the feet) and its timing in seconds.
+            public float[] pistonFoot;
+            public float pistonCharge = 0.35f, pistonHold = 0.16f, pistonRetract = 0.12f;
+            // Measured from the renders where the frames come from a render script that records them (0 / empty:
+            // keep TrainingFighter's values): how far ahead each move connects, and how high the foot / fist is.
+            public float attackReach, uppercutReach, kickReach, sweepReach;
+            public float[] impactHeights;
+            public float sweepImpactHeight = -1f;
         }
 
         // EyeTrack.json (Tools/fighter1_arena_frames.py eyetrack): the eye in every frame, for EyeLightning.
@@ -1940,13 +1996,20 @@ namespace RogueProtocol.EditorTools
             var jump = Group("Jump");
             var crouch = Group("Crouch");
             var crouchWalk = Group("CrouchWalk");
-            var attack = Group("Punch");          // the punch (key 2)
-            var uppercut = Group("Uppercut");
-            var kick = Group("Kick");
-            var backflip = Group("Backflip");
+            Sprite[] GroupOr(string prefix, string fallback) => Group(prefix) is var g && g.Length > 0 ? g : Group(fallback);
+            // SENTRY's frames are named Punch / Uppercut / Kick; a kicker's are Kick1 / UpKick / ForwardKick.
+            var attack = GroupOr("Punch", "Kick1");          // J (the first hit of the chain)
+            var chain2 = Group("Kick2");
+            var chain3 = Group("Kick3");
+            var uppercut = GroupOr("Uppercut", "UpKick");    // W + J
+            var kick = GroupOr("Kick", "ForwardKick");       // A / D + J
+            var backflip = Group("Backflip");                // S + J
+            var sweep = Group("DownKick");                   // S + J for fighters without a backflip
+            var special = Group("Piston");                   // the pose while the special runs
             var block = Group("Block");
             var blockHit = Group("BlockHit");
             var holoIdle = Group("HoloIdle");          // bright scanlined copies for the sparring dummy
+            EnsureFrameAtlas(framesFolder, tightPacking: true);   // drawn by SpriteRenderers: trimmed to the outline
 
             var fighter = new GameObject(fighterName);
             fighter.transform.SetParent(kitRoot, false);
@@ -2036,6 +2099,27 @@ namespace RogueProtocol.EditorTools
             so.FindProperty("kickHitFrame").intValue = layout.kickHit;
             if (layout.backflipAir?.Length == 2)
                 so.FindProperty("backflipAirFrames").vector2IntValue = new Vector2Int((int)layout.backflipAir[0], (int)layout.backflipAir[1]);
+            SetArray(so.FindProperty("chain2"), chain2);
+            SetArray(so.FindProperty("chain3"), chain3);
+            SetArray(so.FindProperty("sweep"), sweep);
+            SetArray(so.FindProperty("special"), special);
+            so.FindProperty("chain2HitFrame").intValue = layout.chain2Hit;
+            so.FindProperty("chain3HitFrame").intValue = layout.chain3Hit;
+            so.FindProperty("sweepHitFrame").intValue = layout.sweepHit;
+            so.FindProperty("sweepFps").floatValue = layout.sweepFps;
+            so.FindProperty("specialFps").floatValue = layout.specialFps;
+            void SetIfMeasured(string field, float value)
+            {
+                if (value > 0f) so.FindProperty(field).floatValue = value;
+            }
+            SetIfMeasured("attackReach", layout.attackReach);
+            SetIfMeasured("uppercutReach", layout.uppercutReach);
+            SetIfMeasured("kickReach", layout.kickReach);
+            SetIfMeasured("sweepReach", layout.sweepReach);
+            if (layout.impactHeights?.Length == 4)
+                so.FindProperty("impactHeights").vector4Value = new Vector4(layout.impactHeights[0], layout.impactHeights[1],
+                                                                            layout.impactHeights[2], layout.impactHeights[3]);
+            if (layout.sweepImpactHeight >= 0f) so.FindProperty("sweepImpactHeight").floatValue = layout.sweepImpactHeight;
             SetArray(so.FindProperty("block"), block);
             SetArray(so.FindProperty("blockHit"), blockHit);
             so.FindProperty("attackFps").floatValue = layout.attackFps;
@@ -2059,7 +2143,7 @@ namespace RogueProtocol.EditorTools
             so.FindProperty("blockRaise").objectReferenceValue = CombatClip("BlockRaise");
             so.FindProperty("blockImpact").objectReferenceValue = CombatClip("BlockImpact");
 
-            // Special (3): the eye laser, from the eye position found by Tools/fighter1_arena_frames.py.
+            // Special (L): the eye laser, from the eye position found by Tools/fighter1_arena_frames.py.
             var beam = ImportCharacterSprite(FxFolder + "LaserBeam.png", 100f, new Vector2(0.5f, 0.5f));
             if (beam != null && shadowSprite != null && idle.Length > 0 && layout.eye?.Length == 2)
             {
@@ -2081,6 +2165,31 @@ namespace RogueProtocol.EditorTools
                 lso.ApplyModifiedPropertiesWithoutUndo();
                 so.FindProperty("eyeLaser").objectReferenceValue = laser;
             }
+
+            // Special (L): Piston Strike, for fighters whose Arena.json says where the sole is when the leg locks out.
+            if (layout.pistonFoot?.Length == 2 && layout.eye?.Length != 2)
+            {
+                var pistonGo = new GameObject("PistonStrike");
+                pistonGo.transform.SetParent(fighter.transform, false);
+                var piston = pistonGo.AddComponent<PistonStrike>();
+                var pso = new SerializedObject(piston);
+                pso.FindProperty("square").objectReferenceValue = LoadSprite(FxFolder + "WhiteSquare.png");
+                pso.FindProperty("glow").objectReferenceValue = shadowSprite;
+                pso.FindProperty("ring").objectReferenceValue =
+                    ImportCharacterSprite(FxFolder + "LaserRing.png", 100f, new Vector2(0.5f, 0.5f));
+                pso.FindProperty("material").objectReferenceValue = unlit;
+                pso.FindProperty("footOffset").vector2Value = new Vector2(layout.pistonFoot[0], layout.pistonFoot[1]);
+                pso.FindProperty("chargeSeconds").floatValue = layout.pistonCharge;
+                pso.FindProperty("holdSeconds").floatValue = Mathf.Max(0.05f, layout.pistonHold - 0.06f);   // minus the stroke
+                pso.FindProperty("retractSeconds").floatValue = layout.pistonRetract;
+                pso.FindProperty("chargeSound").objectReferenceValue = CombatClip("BlockRaise");
+                pso.FindProperty("fireSound").objectReferenceValue = CombatClip("WhooshHeavy");
+                pso.ApplyModifiedPropertiesWithoutUndo();
+                so.FindProperty("pistonStrike").objectReferenceValue = piston;
+            }
+
+            // The fighter's own stats (reach, damage, knockback...): Assets/Scripts/Editor/FighterTuning.cs.
+            FighterTuning.Apply(fighterName, so);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             if (dummy != null)
@@ -2371,7 +2480,8 @@ namespace RogueProtocol.EditorTools
                 e.FindPropertyRelative("unitTag").stringValue = $"// UNIT {kits[k].index + 1:00}";
                 e.FindPropertyRelative("accent").colorValue = kits[k].accent;
                 e.FindPropertyRelative("specialName").stringValue =
-                    kits[k].root.GetComponentInChildren<EyeLaser>(true) != null ? "LASER" : "SPECIAL";
+                    kits[k].root.GetComponentInChildren<EyeLaser>(true) != null ? "LASER"
+                    : kits[k].root.GetComponentInChildren<PistonStrike>(true) != null ? "PISTON" : "SPECIAL";
                 e.FindPropertyRelative("root").objectReferenceValue = kits[k].root;
             }
             sso.FindProperty("hud").objectReferenceValue = hud;
@@ -2379,7 +2489,7 @@ namespace RogueProtocol.EditorTools
             if (kits.Count == 0) Debug.LogWarning("No fighter has arena frames: the training arena is empty.");
 
             var mono = AssetDatabase.LoadAssetAtPath<Font>(MonoFontPath) ?? _font;
-            AddControlsBar(canvas, mono, new[] { ("A D", "RUN"), ("W", "JUMP"), ("S", "CROUCH"), ("1", "BLOCK"), ("2", "ATTACK"), ("3", "SPECIAL") });
+            AddControlsBar(canvas, mono, new[] { ("A D", "RUN"), ("W", "JUMP"), ("S", "CROUCH"), ("J", "ATTACK"), ("K", "BLOCK"), ("L", "SPECIAL") });
             var quit = CreateNeonButton(canvas, "QuitButton", "MAIN MENU", new Vector2(740, -462), false, mono, 0.4f,
                 LoadClip("UiHover"), LoadClip("UiClick"), new Vector2(320, 84));
 
