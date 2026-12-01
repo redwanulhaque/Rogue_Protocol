@@ -16,7 +16,76 @@ namespace RogueProtocol.EditorTools
             switch (fighterName)
             {
                 case "LANKYLEGS": LankyLegs(fighter); break;
+                case "SOUL": Soul(fighter); break;
             }
+        }
+
+        /// <summary>The HUD's name for a fighter's special, or null for the default (named after the special).</summary>
+        public static string SpecialName(string fighterName) => fighterName switch
+        {
+            "SOUL" => "SOUL BEAM",
+            _ => null,
+        };
+
+        /// <summary>Per-fighter look of the eye laser special (L). Unset values keep EyeLaser's (SENTRY's blue).</summary>
+        public static void ApplyEyeLaser(string fighterName, SerializedObject laser)
+        {
+            if (fighterName != "SOUL") return;
+            // A thinner, quicker spectral beam: half a bar, so it can be fired twice in a row.
+            Colour(laser, "beamColor", new Color(0.35f, 1f, 0.7f, 0.9f));
+            Colour(laser, "coreColor", new Color(0.9f, 1f, 0.95f, 1f));
+            Colour(laser, "auraColor", new Color(0.4f, 1f, 0.75f, 0.3f));
+            Colour(laser, "arcColor", new Color(0.85f, 1f, 0.92f, 0.9f));
+            Float(laser, "beamWidth", 0.55f);
+            Float(laser, "chargeSeconds", 0.22f);
+            Float(laser, "fireSeconds", 0.4f);
+        }
+
+        /// <summary>Per-fighter colour of the lightning crackling off the eye. Unset values keep SENTRY's blue.</summary>
+        public static void ApplyEyeLightning(string fighterName, SerializedObject lightning)
+        {
+            if (fighterName != "SOUL") return;
+            Colour(lightning, "boltColor", new Color(0.35f, 1f, 0.7f, 1f));
+            Colour(lightning, "coreColor", new Color(0.9f, 1f, 0.95f, 1f));
+            Colour(lightning, "glowColor", new Color(0.35f, 1f, 0.7f, 0.3f));
+            Colour(lightning, "haloColor", new Color(0.4f, 1f, 0.75f, 0.6f));
+        }
+
+        /// <summary>
+        /// SOUL: a streetwear duelist with a green visor (Tools/fighter3_arena_frames.py: SOUL's model playing SENTRY's
+        /// clips, so the same moves: punch chain, uppercut, kick, backflip, block / parry). Lighter hits than SENTRY,
+        /// but a wider parry window, a longer counter, faster energy and a cheap half-bar beam from the visor: plays
+        /// around parries and pressure.
+        /// </summary>
+        private static void Soul(SerializedObject f)
+        {
+            // SOUL is about 0.85 x SENTRY's height (1.7 m against 2 m): reach and where hits land scale with him (the
+            // defaults are SENTRY's). The sparring dummy is SOUL's own hologram, so the contact heights shrink too.
+            const float Size = 0.85f;
+            Float(f, "attackReach", 1.9f * Size);
+            Float(f, "uppercutReach", 1.6f * Size);
+            Float(f, "kickReach", 2.8f * Size);
+            Prop(f, "impactHeights").vector4Value = new Vector4(3.7f, 4.1f, 2.9f, 2.6f) * Size;
+            Vector(f, "laserBody", new Vector2(0.45f, 4.8f * Size));
+            Float(f, "bodySpacing", 1.0f * Size);
+
+            Colour(f, "strikeTrailColor", new Color(0.45f, 1f, 0.75f, 0.4f));
+            Int(f, "strikeTrailFrames", 8);
+
+            Float(f, "attackDamage", 5f);
+            Float(f, "uppercutDamage", 8f);
+            Float(f, "kickDamage", 9f);
+
+            // Reads the opponent: easier parries, and the counter stays ready longer.
+            Float(f, "parryWindow", 0.24f);
+            Float(f, "counterWindow", 2.2f);
+
+            // L: Soul Beam. Half a bar per shot, quicker to recharge.
+            Float(f, "specialCost", 50f);
+            Float(f, "specialDamage", 16f);
+            Float(f, "specialCooldown", 1.6f);
+            Float(f, "energyRegen", 6f);
+            Vector(f, "laserKnock", new Vector2(6f, 1.5f));
         }
 
         /// <summary>
@@ -55,8 +124,10 @@ namespace RogueProtocol.EditorTools
 
         private static void Float(SerializedObject so, string field, float value) => Prop(so, field).floatValue = value;
         private static void Vector(SerializedObject so, string field, Vector2 value) => Prop(so, field).vector2Value = value;
+        private static void Int(SerializedObject so, string field, int value) => Prop(so, field).intValue = value;
+        private static void Colour(SerializedObject so, string field, Color value) => Prop(so, field).colorValue = value;
 
         private static SerializedProperty Prop(SerializedObject so, string field) =>
-            so.FindProperty(field) ?? throw new System.ArgumentException($"TrainingFighter has no field '{field}'.");
+            so.FindProperty(field) ?? throw new System.ArgumentException($"{so.targetObject.GetType().Name} has no field '{field}'.");
     }
 }

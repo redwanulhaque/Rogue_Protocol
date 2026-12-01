@@ -48,7 +48,9 @@ namespace RogueProtocol.EditorTools
         private static readonly (string name, Color accent, string art, ArtPose pose, int bench)[] PlaceholderFighters =
         {
             ("NYX HALCYON", new Color(0.75f, 0.35f, 1.00f), null, ArtPose.Standing, 1),
-            ("BRUTE-04", new Color(0.30f, 1.00f, 0.40f), null, ArtPose.Standing, 2),
+            // Streetwear model rigged on Mixamo, playing SENTRY's clips: Tools/fighter3_arena_frames.py and
+            // Tools/fighter3_menu_frames.py (+ their make_ scripts).
+            ("SOUL", new Color(0.55f, 1.00f, 0.78f), "Assets/Art/Characters/Fighter3/Portrait.png", ArtPose.SeatedFront, 2),
             ("SENTRY", new Color(1.00f, 0.22f, 0.28f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 0),
             // Rendered by Tools/fighter2_arena_frames.py and Tools/fighter2_menu_frames.py (+ their make_ scripts).
             ("LANKYLEGS", new Color(0.10f, 0.85f, 1.00f), "Assets/Art/Characters/Fighter2/Portrait.png", ArtPose.SeatedFront, 3),
@@ -2150,10 +2152,14 @@ namespace RogueProtocol.EditorTools
                     var lightning = new GameObject("EyeLightning");
                     lightning.transform.SetParent(fighter.transform, false);
                     var stance = track.frames.FirstOrDefault(f => f.name == "Idle_000") ?? track.frames[0];
-                    lightning.AddComponent<EyeLightning>().Configure(body, unlit, shadowSprite,
+                    var eyeLightning = lightning.AddComponent<EyeLightning>();
+                    eyeLightning.Configure(body, unlit, shadowSprite,
                         track.frames.Select(f => f.name).ToArray(),
                         track.frames.Select(f => new Vector3(f.x, f.y, f.depth)).ToArray(),
                         new Vector2(stance.x, stance.y));
+                    var elso = new SerializedObject(eyeLightning);
+                    FighterTuning.ApplyEyeLightning(fighterName, elso);
+                    elso.ApplyModifiedPropertiesWithoutUndo();
                 }
             }
 
@@ -2264,6 +2270,7 @@ namespace RogueProtocol.EditorTools
                 lso.FindProperty("eyeOffset").vector2Value = eye;
                 lso.FindProperty("chargeSound").objectReferenceValue = CombatClip("LaserCharge");
                 lso.FindProperty("fireSound").objectReferenceValue = CombatClip("LaserBeam");
+                FighterTuning.ApplyEyeLaser(fighterName, lso);
                 lso.ApplyModifiedPropertiesWithoutUndo();
                 so.FindProperty("eyeLaser").objectReferenceValue = laser;
             }
@@ -2592,9 +2599,9 @@ namespace RogueProtocol.EditorTools
                 e.FindPropertyRelative("fighterName").stringValue = kits[k].name;
                 e.FindPropertyRelative("unitTag").stringValue = $"// UNIT {k + 1:00}";   // playable fighters: 01, 02, ...
                 e.FindPropertyRelative("accent").colorValue = PlayerHudColor;   // one HUD look for every fighter
-                e.FindPropertyRelative("specialName").stringValue =
-                    kits[k].root.GetComponentInChildren<EyeLaser>(true) != null ? "LASER"
-                    : kits[k].root.GetComponentInChildren<PistonStrike>(true) != null ? "PISTON" : "SPECIAL";
+                e.FindPropertyRelative("specialName").stringValue = FighterTuning.SpecialName(kits[k].name) ??
+                    (kits[k].root.GetComponentInChildren<EyeLaser>(true) != null ? "LASER"
+                    : kits[k].root.GetComponentInChildren<PistonStrike>(true) != null ? "PISTON" : "SPECIAL");
                 e.FindPropertyRelative("root").objectReferenceValue = kits[k].root;
             }
             sso.FindProperty("hud").objectReferenceValue = hud;

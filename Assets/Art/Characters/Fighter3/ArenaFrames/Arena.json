@@ -1,0 +1,30 @@
+{
+  "pivot": [
+    0.4059,
+    0.0421
+  ],
+  "pixelsPerUnit": 108.0,
+  "idleFps": 24,
+  "runFps": 48,
+  "crouchFps": 120,
+  "blockFps": 120,
+  "subframes": 2,
+  "eye": [
+    0.3981,
+    0.7262
+  ],
+  "attackFps": 60,
+  "uppercutFps": 60,
+  "kickFps": 60,
+  "backflipFps": 60,
+  "punchHit": 11,
+  "uppercutHit": 14,
+  "kickHit": 17,
+  "backflipAir": [
+    16,
+    35
+  ],
+  "crouchWalkSpeed": 2.21,
+  "crouchWalkMatch": 19,
+  "runSpeed": 7.38
+}
