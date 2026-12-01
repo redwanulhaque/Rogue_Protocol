@@ -1,0 +1,41 @@
+{
+  "pivot": [
+    0.4172,
+    0.0452
+  ],
+  "pixelsPerUnit": 108.0,
+  "idleFps": 24,
+  "runFps": 48,
+  "crouchFps": 120,
+  "blockFps": 120,
+  "subframes": 2,
+  "attackFps": 60,
+  "uppercutFps": 60,
+  "kickFps": 60,
+  "sweepFps": 60,
+  "specialFps": 60,
+  "punchHit": 14,
+  "chain2Hit": 18,
+  "chain3Hit": 21,
+  "uppercutHit": 18,
+  "kickHit": 16,
+  "sweepHit": 18,
+  "attackReach": 1.56,
+  "uppercutReach": 0.5,
+  "kickReach": 1.77,
+  "sweepReach": 3.08,
+  "impactHeights": [
+    2.97,
+    3.52,
+    2.73,
+    2.53
+  ],
+  "sweepImpactHeight": 3.63,
+  "muzzle": [
+    1.76,
+    2.53
+  ],
+  "crouchWalkSpeed": 2.41,
+  "crouchWalkMatch": 59,
+  "runSpeed": 6.59
+}
