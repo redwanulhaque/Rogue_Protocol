@@ -198,6 +198,8 @@ namespace RogueProtocol.Gameplay
         [Tooltip("Faint afterimages behind the fast part of each strike (the frames just before the hit).")]
         [SerializeField] private Color strikeTrailColor = new Color(0.85f, 0.95f, 1f, 0.28f);
         [SerializeField] private int strikeTrailFrames = 5;
+        [Tooltip("Colour multiplied over his frames (white = as rendered). Tells apart fighters that share frames.")]
+        [SerializeField] private Color bodyTint = Color.white;
 
         [Header("Squash and stretch")]
         [SerializeField] private Vector2 takeoffStretch = new Vector2(0.88f, 1.14f);
@@ -544,7 +546,7 @@ namespace RogueProtocol.Gameplay
             {
                 _ghostLeft = Mathf.Max(0f, _ghostLeft - dt);
                 _ghost.enabled = _ghostLeft > 0f;
-                if (_ghost.enabled) _ghost.color = new Color(1f, 1f, 1f, 0.85f * _ghostLeft / crossfadeSeconds);
+                if (_ghost.enabled) _ghost.color = new Color(bodyTint.r, bodyTint.g, bodyTint.b, 0.85f * _ghostLeft / crossfadeSeconds);
             }
 
             // --- strike trail: faint afterimages behind the fast part of each strike ---
@@ -570,7 +572,7 @@ namespace RogueProtocol.Gameplay
             {
                 if (frame != null) body.sprite = frame;
                 body.transform.localScale = new Vector3(_bodyScale.x * _squash.x * facing, _bodyScale.y * _squash.y, _bodyScale.z);
-                body.color = _flash > 0f ? new Color(1f, 0.45f, 0.45f) : Color.white;
+                body.color = _flash > 0f ? new Color(1f, 0.45f, 0.45f) : bodyTint;
             }
 
             // --- ground shadow stays on the floor and shrinks as he rises ---
