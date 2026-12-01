@@ -47,7 +47,10 @@ namespace RogueProtocol.EditorTools
         // 3 front-right). Roster order is the fighter index saved in GameSession.
         private static readonly (string name, Color accent, string art, ArtPose pose, int bench)[] PlaceholderFighters =
         {
-            ("NYX HALCYON", new Color(0.75f, 0.35f, 1.00f), null, ArtPose.Standing, 1),
+            // AQUASTAR (Fighter3, back-left bench). TEMPORARY ART: borrows SENTRY's portrait and arena frames (the arena
+            // frames folder is found next to the art) so her pistol special can be tested. Once Tools/fighter3_arena_frames.py
+            // has rendered her, point this at "Assets/Art/Characters/Fighter3/Portrait.png".
+            ("AQUASTAR", new Color(0.20f, 0.90f, 0.85f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 1),
             ("BRUTE-04", new Color(0.30f, 1.00f, 0.40f), null, ArtPose.Standing, 2),
             ("SENTRY", new Color(1.00f, 0.22f, 0.28f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 0),
             // Rendered by Tools/fighter2_arena_frames.py and Tools/fighter2_menu_frames.py (+ their make_ scripts).
@@ -2100,7 +2103,7 @@ namespace RogueProtocol.EditorTools
 
             // His look: blue lightning crackling off his eye, following the eye through every frame.
             string trackPath = framesFolder + "/EyeTrack.json";
-            if (File.Exists(trackPath) && shadowSprite != null)
+            if (File.Exists(trackPath) && shadowSprite != null && fighterName != "AQUASTAR")   // SENTRY's eye lightning
             {
                 var track = JsonUtility.FromJson<EyeTrackFile>(File.ReadAllText(trackPath));
                 if (track?.frames != null && track.frames.Length > 0)
@@ -2205,7 +2208,7 @@ namespace RogueProtocol.EditorTools
 
             // Special (L): the eye laser, from the eye position found by Tools/fighter1_arena_frames.py.
             var beam = ImportCharacterSprite(FxFolder + "LaserBeam.png", 100f, new Vector2(0.5f, 0.5f));
-            if (beam != null && shadowSprite != null && idle.Length > 0 && layout.eye?.Length == 2)
+            if (beam != null && shadowSprite != null && idle.Length > 0 && layout.eye?.Length == 2 && fighterName != "AQUASTAR")
             {
                 var frameSize = idle[0].rect.size;
                 var eye = new Vector2((layout.eye[0] - pivot.x) * frameSize.x / layout.pixelsPerUnit,
@@ -2246,6 +2249,25 @@ namespace RogueProtocol.EditorTools
                 pso.FindProperty("fireSound").objectReferenceValue = CombatClip("WhooshHeavy");
                 pso.ApplyModifiedPropertiesWithoutUndo();
                 so.FindProperty("pistonStrike").objectReferenceValue = piston;
+            }
+
+            // Special (L): AQUASTAR's Pistol Shot, a bullet (see PistolShot). Its muzzle offset is the component's default
+            // until her own frames exist (then measure it from her hand, like the eye or the piston's foot).
+            if (fighterName == "AQUASTAR")
+            {
+                var shotGo = new GameObject("PistolShot");
+                shotGo.transform.SetParent(fighter.transform, false);
+                var shot = shotGo.AddComponent<PistolShot>();
+                var sho = new SerializedObject(shot);
+                sho.FindProperty("square").objectReferenceValue = LoadSprite(FxFolder + "WhiteSquare.png");
+                sho.FindProperty("glow").objectReferenceValue = shadowSprite;
+                sho.FindProperty("ring").objectReferenceValue =
+                    ImportCharacterSprite(FxFolder + "LaserRing.png", 100f, new Vector2(0.5f, 0.5f));
+                sho.FindProperty("material").objectReferenceValue = unlit;
+                sho.FindProperty("fireSound").objectReferenceValue = CombatClip("HitHeavy");     // placeholder: no gunshot sound yet
+                sho.FindProperty("impactSound").objectReferenceValue = CombatClip("HoloHit");
+                sho.ApplyModifiedPropertiesWithoutUndo();
+                so.FindProperty("pistolShot").objectReferenceValue = shot;
             }
 
             // The fighter's own stats (reach, damage, knockback...): Assets/Scripts/Editor/FighterTuning.cs.
@@ -2554,7 +2576,8 @@ namespace RogueProtocol.EditorTools
                 e.FindPropertyRelative("accent").colorValue = PlayerHudColor;   // one HUD look for every fighter
                 e.FindPropertyRelative("specialName").stringValue =
                     kits[k].root.GetComponentInChildren<EyeLaser>(true) != null ? "LASER"
-                    : kits[k].root.GetComponentInChildren<PistonStrike>(true) != null ? "PISTON" : "SPECIAL";
+                    : kits[k].root.GetComponentInChildren<PistonStrike>(true) != null ? "PISTON"
+                    : kits[k].root.GetComponentInChildren<PistolShot>(true) != null ? "PISTOL" : "SPECIAL";
                 e.FindPropertyRelative("root").objectReferenceValue = kits[k].root;
             }
             sso.FindProperty("hud").objectReferenceValue = hud;

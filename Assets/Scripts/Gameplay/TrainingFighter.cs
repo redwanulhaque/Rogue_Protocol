@@ -79,6 +79,8 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private EyeLaser eyeLaser;
         [Tooltip("The fighter's special (key L), if it is LANKYLEGS' Piston Strike.")]
         [SerializeField] private PistonStrike pistonStrike;
+        [Tooltip("The fighter's special (key L), if it is AQUASTAR's Pistol Shot (a bullet).")]
+        [SerializeField] private PistolShot pistolShot;
 
         [Header("Running")]
         [Tooltip("Running speed. Matches the run frames' stride.")]
@@ -313,7 +315,7 @@ namespace RogueProtocol.Gameplay
                 jumpPressed = _jumpHeld = crouchHeld = blockHeld = blockPressed = attackPressed = specialPressed = false;
             }
             if (!Has(attack)) attackPressed = false;      // no attack frames yet: blocking still works
-            if (eyeLaser == null && pistonStrike == null) specialPressed = false;
+            if (eyeLaser == null && pistonStrike == null && pistolShot == null) specialPressed = false;
             if (jumpPressed) _jumpPressedAt = Time.time;
             bool upHeld = kb != null && (kb.wKey.isPressed || kb.upArrowKey.isPressed);
 
@@ -351,6 +353,8 @@ namespace RogueProtocol.Gameplay
                             eyeLaser.Fire(_facingRight, () => TryHit(specialDamage, eyeLaser.Reach, true), LaserBodyDistance);
                         else if (pistonStrike != null)
                             pistonStrike.Fire(_facingRight, () => TryHit(specialDamage, pistonStrike.Reach, true), PistonRoom);
+                        else if (pistolShot != null)
+                            pistolShot.Fire(_facingRight, () => TryHit(specialDamage, pistolShot.Reach, true), PistonRoom);
                     }
                     else if (hud != null)
                     {
@@ -712,7 +716,8 @@ namespace RogueProtocol.Gameplay
             {
                 // The special runs itself (and lands its hit when it fires); he holds his stance (or plays the
                 // special's own pose) until both are done.
-                bool busy = (eyeLaser != null && eyeLaser.Busy) || (pistonStrike != null && pistonStrike.Busy);
+                bool busy = (eyeLaser != null && eyeLaser.Busy) || (pistonStrike != null && pistonStrike.Busy) ||
+                           (pistolShot != null && pistolShot.Busy);
                 if (!busy && (!Has(special) || _actionFrame >= special.Length)) _action = Action.None;
                 return;
             }
@@ -888,6 +893,7 @@ namespace RogueProtocol.Gameplay
             Damage(damage);
             _action = Action.None;             // a hit interrupts attacks
             if (pistonStrike != null) pistonStrike.Cancel();
+            if (pistolShot != null) pistolShot.Cancel();
             _hurt = hurtSeconds;
             _flash = 0.15f;
             _vx = direction * 6f;
