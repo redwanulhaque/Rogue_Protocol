@@ -1,7 +1,7 @@
 using System.Collections;
 using RogueProtocol.Audio;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using RogueProtocol.Core;
 using UnityEngine.UI;
 
 namespace RogueProtocol.UI.Effects
@@ -62,6 +62,7 @@ namespace RogueProtocol.UI.Effects
         private IEnumerator Run(string sceneName)
         {
             ScreenFader.NotifyTransition(0.5f); // ambient sound fades out as for a normal fade
+            var load = AsyncSceneLoad.Begin(sceneName);   // loads in the background while the picture dissolves
 
             yield return new WaitForEndOfFrame();
             _shot = ScreenCapture.CaptureScreenshotAsTexture();
@@ -93,15 +94,13 @@ namespace RogueProtocol.UI.Effects
             _picture.enabled = false;
 
             // 3. Uploading readout while the next scene loads.
-            var load = SceneManager.LoadSceneAsync(sceneName);
-            if (load != null) load.allowSceneActivation = false;
             _status.enabled = _percent.enabled = _barBack.enabled = _barFill.enabled = true;
             float shown = 0f;
-            while (shown < 0.55f || (load != null && load.progress < 0.9f))
+            while (shown < 0.55f || !AsyncSceneLoad.Ready(load))
             {
                 float p = Mathf.Min(Mathf.Clamp01(shown / 0.55f), load != null ? Mathf.Clamp01(load.progress / 0.9f) : 1f);
                 ShowProgress(p, shown);
-                shown += Time.unscaledDeltaTime;
+                shown += AsyncSceneLoad.Dt;
                 yield return null;
             }
             ShowProgress(1f, shown);
@@ -112,13 +111,7 @@ namespace RogueProtocol.UI.Effects
             _cover.enabled = true;
             _black.enabled = false;
             _status.enabled = _percent.enabled = _barBack.enabled = _barFill.enabled = false;
-            if (load != null)
-            {
-                load.allowSceneActivation = true;
-                while (!load.isDone) yield return null;
-            }
-            else SceneManager.LoadScene(sceneName);
-            yield return null; // let the new scene run Awake/Start
+            yield return AsyncSceneLoad.Finish(load, sceneName);
 
             // 4. Scan line runs down; the new scene assembles behind it, block by block.
             for (int i = 0; i < n; i++)
@@ -227,7 +220,7 @@ namespace RogueProtocol.UI.Effects
 
         private static IEnumerator Animate(float seconds, System.Action<float> step)
         {
-            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < seconds; t += AsyncSceneLoad.Dt)
             {
                 step(Mathf.Clamp01(t / seconds));
                 yield return null;
@@ -237,7 +230,7 @@ namespace RogueProtocol.UI.Effects
 
         private static IEnumerator Wait(float seconds)
         {
-            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime) yield return null;
+            for (float t = 0f; t < seconds; t += AsyncSceneLoad.Dt) yield return null;
         }
 
         private static void SetAlpha(Graphic g, float a)

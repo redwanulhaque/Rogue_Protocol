@@ -283,18 +283,20 @@ namespace RogueProtocol.Gameplay
             scanGlow.raycastTarget = false;
             _scan.gameObject.SetActive(false);            // shown (line and glow together) only during the sweep
 
+            // The readout and its loading bar form one block in the middle of the screen, as wide as the bar; the
+            // lines stay left-aligned inside it so the FIGHTER / OPPONENT / ARENA columns line up.
             _terminal = Label("Terminal", root, 30, Cyan, TextAnchor.UpperLeft);
             var trt = _terminal.rectTransform;
-            trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0f, 0.5f);
-            trt.anchoredPosition = new Vector2(220f, 110f);
-            trt.sizeDelta = new Vector2(1400f, 240f);
+            trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 0.5f);
+            trt.anchoredPosition = new Vector2(0f, 0f);
+            trt.sizeDelta = new Vector2(620f, 240f);
             _terminal.lineSpacing = 1.25f;
 
             _barRoot = new GameObject("LoadBar", typeof(RectTransform));
             _barRoot.transform.SetParent(root, false);
             var brt = (RectTransform)_barRoot.transform;
-            brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0f, 0.5f);
-            brt.anchoredPosition = new Vector2(220f, -60f);
+            brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
+            brt.anchoredPosition = new Vector2(0f, -100f);
             brt.sizeDelta = new Vector2(620f, 18f);
             var track = _barRoot.AddComponent<Image>();
             track.color = new Color(0f, 0.2f, 0.25f, 0.9f);

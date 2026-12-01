@@ -19,6 +19,7 @@ namespace RogueProtocol.Gameplay
             public int fighterIndex;
             public string fighterName;
             public string unitTag = "// UNIT 01";
+            [Tooltip("The HUD's player colour (name, health bar). The same for every fighter: set by the scene generator.")]
             public Color accent = new Color(1f, 0.25f, 0.32f);
             [Tooltip("Shown on the HUD's special status line, e.g. LASER.")]
             public string specialName = "SPECIAL";

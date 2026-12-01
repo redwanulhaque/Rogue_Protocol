@@ -1,7 +1,7 @@
 using System.Collections;
 using RogueProtocol.Audio;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using RogueProtocol.Core;
 using UnityEngine.UI;
 
 namespace RogueProtocol.UI.Effects
@@ -71,6 +71,7 @@ namespace RogueProtocol.UI.Effects
         private IEnumerator Run(string sceneName)
         {
             ScreenFader.NotifyTransition(0.5f); // ambient sound fades out as for a normal fade
+            var load = AsyncSceneLoad.Begin(sceneName);   // loads in the background while the feed breaks up
 
             // Freeze the current picture so it can be torn up.
             yield return new WaitForEndOfFrame();
@@ -111,28 +112,18 @@ namespace RogueProtocol.UI.Effects
             _dot.enabled = false;
 
             // 3. Static and SIGNAL LOST while the next scene loads.
-            var load = SceneManager.LoadSceneAsync(sceneName);
-            if (load != null) load.allowSceneActivation = false;
             _noise.enabled = true;
             _lost.enabled = _reconnect.enabled = true;
             float shown = 0f;
-            while (shown < 0.75f || (load != null && load.progress < 0.9f))
+            while (shown < 0.75f || !AsyncSceneLoad.Ready(load))
             {
                 StepStatic(shown, 0.55f);
-                shown += Time.unscaledDeltaTime;
+                shown += AsyncSceneLoad.Dt;
                 yield return null;
             }
             _lost.enabled = _reconnect.enabled = false;
-            if (load != null)
-            {
-                load.allowSceneActivation = true;
-                while (!load.isDone) { StepStatic(shown, 0.55f); yield return null; }
-            }
-            else
-            {
-                SceneManager.LoadScene(sceneName);
-            }
-            yield return null; // let the new scene run Awake/Start
+            StepStatic(shown, 0.55f);
+            yield return AsyncSceneLoad.Finish(load, sceneName);
 
             // 4. New feed: black bars open from a bright centre line; static fades out.
             _black.enabled = false;
@@ -146,14 +137,14 @@ namespace RogueProtocol.UI.Effects
                 _bottomBar.rectTransform.anchoredPosition = new Vector2(0f, -e * half);
                 SetAlpha(_line, 1f - t);
                 StepStatic(shown, 0.55f * (1f - t));
-                shown += Time.unscaledDeltaTime;
+                shown += AsyncSceneLoad.Dt;
             });
             _topBar.enabled = _bottomBar.enabled = _line.enabled = _noise.enabled = false;
             _blocker.raycastTarget = false; // the new screen is usable while the readout fades
 
             // 5. Camera readout, then fade it away.
             _osd.alpha = 1f;
-            for (float t = 0f; t < 1.4f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < 1.4f; t += AsyncSceneLoad.Dt)
             {
                 _rec.enabled = Mathf.Repeat(t, 0.8f) < 0.5f;
                 _clock.text = System.DateTime.Now.ToString("yyyy-MM-dd  HH:mm:ss") + $":{Mathf.FloorToInt(t * 30f) % 30:00}";
@@ -199,7 +190,7 @@ namespace RogueProtocol.UI.Effects
 
         private static IEnumerator Animate(float seconds, System.Action<float> step)
         {
-            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < seconds; t += AsyncSceneLoad.Dt)
             {
                 step(Mathf.Clamp01(t / seconds));
                 yield return null;
@@ -209,7 +200,7 @@ namespace RogueProtocol.UI.Effects
 
         private static IEnumerator Wait(float seconds)
         {
-            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime) yield return null;
+            for (float t = 0f; t < seconds; t += AsyncSceneLoad.Dt) yield return null;
         }
 
         private static void SetAlpha(Graphic g, float a)

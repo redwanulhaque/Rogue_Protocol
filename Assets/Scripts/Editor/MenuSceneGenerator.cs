@@ -57,12 +57,12 @@ namespace RogueProtocol.EditorTools
         private const string BenchFolder = "Assets/Art/UI/LockerBench";
 
         /// <summary>Optional overlays that bring a bench to life (Bench{n}Life.json, made by
-        /// Tools/make_fighter1_bench.py): contact shadows and flickering neon strips, drawn behind the fighter.
+        /// Tools/make_bench_life.py): a soft contact shadow under the fighter on the seat, drawn behind them.
         /// Rects are pixels of the 1024x572 locker-room art: x0, y0, x1, y1.</summary>
         [System.Serializable]
         private class BenchLife
         {
-            public float[] neon, shadow;
+            public float[] shadow;
         }
 
         private static BenchLife LoadBenchLife(int benchNumber)
@@ -73,8 +73,8 @@ namespace RogueProtocol.EditorTools
         }
 
         /// <summary>Optional character select animation next to a fighter's art, in {art folder}/MenuFrames
-        /// (made by Tools/make_fighter1_menu_frames.py): StandUp_NN (seated -> standing), Greet_NNN (played once
-        /// after standing up) and Idle_NNN (looped), plus Menu.json. Rect is pixels of the 1024x572
+        /// (made by Tools/make_fighter1_menu_frames.py): StandUp_NN (seated -> standing) and Idle_NNN
+        /// (looped), plus Menu.json. Rect is pixels of the 1024x572
         /// locker-room art: x0, y0, x1, y1.</summary>
         [System.Serializable]
         private class MenuFramesLayout
@@ -87,7 +87,7 @@ namespace RogueProtocol.EditorTools
 
         private class MenuFrames
         {
-            public Sprite[] seated, standUp, sitDown, greet, idle;
+            public Sprite[] seated, standUp, sitDown, idle;
             public MenuFramesLayout layout;
         }
 
@@ -107,7 +107,7 @@ namespace RogueProtocol.EditorTools
                 .Select(path => ImportCharacterSprite(path, 100f, new Vector2(0.5f, 0f)))
                 .Where(sprite => sprite != null)
                 .ToArray();
-            var frames = new MenuFrames { seated = Group("Seated"), standUp = Group("StandUp"), sitDown = Group("SitDown"), greet = Group("Greet"), idle = Group("Idle"), layout = layout };
+            var frames = new MenuFrames { seated = Group("Seated"), standUp = Group("StandUp"), sitDown = Group("SitDown"), idle = Group("Idle"), layout = layout };
             if (frames.standUp.Length == 0) return null;
             // Drawn by UI Images, which show the whole sprite rectangle: no tight packing (neighbours would show).
             EnsureFrameAtlas(folder, tightPacking: false);
@@ -136,21 +136,40 @@ namespace RogueProtocol.EditorTools
                 Debug.LogWarning($"Could not set up the sprite atlas {path}.");
                 return;
             }
-            importer.includeInBuild = true;
-            importer.packingSettings = new SpriteAtlasPackingSettings
+            // Only touch the atlas when a setting differs: writing them marks it changed and Unity repacks every frame
+            // (the slow "Packing Sprite Atlases" / "Generating Atlas Masks"). New or re-rendered frames repack it on
+            // their own: the atlas watches its folder.
+            bool changed = false;
+            if (!importer.includeInBuild) { importer.includeInBuild = true; changed = true; }
+            var packing = importer.packingSettings;
+            if (packing.blockOffset != 1 || packing.padding != 4 || packing.enableRotation || packing.enableTightPacking != tightPacking)
             {
-                blockOffset = 1, padding = 4, enableRotation = false, enableTightPacking = tightPacking,
-            };
-            importer.textureSettings = new SpriteAtlasTextureSettings
+                importer.packingSettings = new SpriteAtlasPackingSettings
+                {
+                    blockOffset = 1, padding = 4, enableRotation = false, enableTightPacking = tightPacking,
+                };
+                changed = true;
+            }
+            var texture = importer.textureSettings;
+            if (texture.readable || texture.generateMipMaps || !texture.sRGB || texture.filterMode != FilterMode.Bilinear)
             {
-                readable = false, generateMipMaps = false, sRGB = true, filterMode = FilterMode.Bilinear,
-            };
+                importer.textureSettings = new SpriteAtlasTextureSettings
+                {
+                    readable = false, generateMipMaps = false, sRGB = true, filterMode = FilterMode.Bilinear,
+                };
+                changed = true;
+            }
             var platform = importer.GetPlatformSettings("DefaultTexturePlatform");
-            platform.maxTextureSize = 8192;
-            platform.format = TextureImporterFormat.Automatic;
-            platform.textureCompression = TextureImporterCompression.CompressedHQ;   // BC7 on desktop
-            importer.SetPlatformSettings(platform);
-            importer.SaveAndReimport();
+            if (platform.maxTextureSize != 8192 || platform.format != TextureImporterFormat.Automatic ||
+                platform.textureCompression != TextureImporterCompression.CompressedHQ)
+            {
+                platform.maxTextureSize = 8192;
+                platform.format = TextureImporterFormat.Automatic;
+                platform.textureCompression = TextureImporterCompression.CompressedHQ;   // BC7 on desktop
+                importer.SetPlatformSettings(platform);
+                changed = true;
+            }
+            if (changed) importer.SaveAndReimport();
         }
 
         private static Vector4 V4(float[] a) => new Vector4(a[0], a[1], a[2], a[3]);
@@ -1386,6 +1405,11 @@ namespace RogueProtocol.EditorTools
 
             var slotsProp = so.FindProperty("slots");
             slotsProp.arraySize = PlaceholderFighters.Length;
+            // Hover name tags: their own layer, on top of every bench, so a nearer fighter can't cover a name.
+            var nameTags = new GameObject("HoverNameTags", typeof(RectTransform));
+            nameTags.transform.SetParent(art, false);
+            FitFraction(nameTags.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+            var tagFont = AssetDatabase.LoadAssetAtPath<Font>(MonoFontPath) ?? _font;
             foreach (int b in BenchDrawOrder)
             {
                 // i = the fighter on bench b (their slot / fighter index); empty benches are skipped.
@@ -1411,12 +1435,12 @@ namespace RogueProtocol.EditorTools
                 if (standing) // glow under the standing fighter's feet
                     floor = new Vector4(bench.stand.x + 40, bench.stand.w - 34, bench.stand.z - 40, bench.stand.w + 26);
 
-                // Draw order: floor glow, [bench shadows, bench neon], the fighter.
+                // Draw order: floor glow, bench shadow, the fighter.
                 var floorGlow = CreateFractionImage(slotRoot.transform, "SelectionGlow", PxToFraction(floor));
                 floorGlow.sprite = glow;
                 floorGlow.enabled = false;
 
-                // Bench overlays (behind the fighter): contact shadows, then buzzing neon strips.
+                // Bench overlay (behind the fighter): a contact shadow on the seat.
                 var benchLife = LoadBenchLife(b + 1);
                 if (benchLife != null)
                 {
@@ -1426,13 +1450,6 @@ namespace RogueProtocol.EditorTools
                         shadow.sprite = ImportCharacterSprite($"{BenchFolder}/Bench{b + 1}Shadow.png", 100f, new Vector2(0.5f, 0.5f));
                         shadow.enabled = shadow.sprite != null;
                     }
-                    if (benchLife.neon?.Length == 4)
-                    {
-                        var neon = CreateFractionImage(slotRoot.transform, "BenchNeon", PxToFraction(V4(benchLife.neon)));
-                        neon.sprite = ImportCharacterSprite($"{BenchFolder}/Bench{b + 1}Neon.png", 100f, new Vector2(0.5f, 0.5f));
-                        neon.enabled = neon.sprite != null;
-                        neon.gameObject.AddComponent<NeonFlicker>().Configure(0.9f, 0.06f);
-                    }
                 }
 
                 var portrait = CreateFractionImage(slotRoot.transform, "Portrait", area);
@@ -1441,7 +1458,7 @@ namespace RogueProtocol.EditorTools
                 UiPoseFrames player = null;
                 if (menuFrames != null)
                 {
-                    // Selected: stands up, waves, then idles. Pick cleared: sits back down.
+                    // Selected: stands up, then idles. Pick cleared: sits back down.
                     player = portrait.gameObject.AddComponent<UiPoseFrames>();
                     var poseFrames = new SerializedObject(player);
                     poseFrames.FindProperty("target").objectReferenceValue = portrait;
@@ -1449,7 +1466,6 @@ namespace RogueProtocol.EditorTools
                     poseFrames.FindProperty("seatedFps").floatValue = menuFrames.layout.seatedFps;
                     SetArray(poseFrames.FindProperty("standUp"), menuFrames.standUp);
                     SetArray(poseFrames.FindProperty("sitDown"), menuFrames.sitDown);
-                    SetArray(poseFrames.FindProperty("greet"), menuFrames.greet);
                     SetArray(poseFrames.FindProperty("idle"), menuFrames.idle);
                     poseFrames.FindProperty("standUpFps").floatValue = menuFrames.layout.standUpFps;
                     poseFrames.FindProperty("loopFps").floatValue = menuFrames.layout.loopFps;
@@ -1478,6 +1494,36 @@ namespace RogueProtocol.EditorTools
                 button.GetComponent<Image>().color = Color.clear; // invisible, still clickable
                 button.gameObject.AddComponent<RogueProtocol.Audio.UiSound>().Configure(hover, click);
 
+                // The fighter's name above their head while the pointer is over them (fighters with art only).
+                if (sprite != null)
+                {
+                    var tagRoot = new GameObject($"NameTag_{f.name}", typeof(RectTransform));
+                    tagRoot.transform.SetParent(nameTags.transform, false);
+                    var trt = tagRoot.GetComponent<RectTransform>();
+                    trt.anchorMin = trt.anchorMax = new Vector2((area.min.x + area.max.x) * 0.5f, area.max.y);
+                    trt.pivot = new Vector2(0.5f, 0f);
+                    trt.sizeDelta = new Vector2(420f, 80f);
+                    trt.anchoredPosition = new Vector2(0f, 10f);
+                    var group = tagRoot.AddComponent<CanvasGroup>();
+                    group.alpha = 0f;
+                    group.blocksRaycasts = group.interactable = false;
+                    var tagGlow = CreateFractionImage(tagRoot.transform, "Glow", (Vector2.zero, Vector2.one));
+                    tagGlow.sprite = glow;
+                    tagGlow.color = new Color(f.accent.r, f.accent.g, f.accent.b, 0.22f);
+                    tagGlow.rectTransform.offsetMin = new Vector2(30f, 0f);
+                    tagGlow.rectTransform.offsetMax = new Vector2(-30f, 0f);
+                    var tagName = MonoText(tagRoot.transform, "Name", f.name, 40, f.accent, tagFont,
+                        new Vector2(0f, 10f), new Vector2(420f, 56f));
+                    var tagShadow = tagName.gameObject.AddComponent<Shadow>();
+                    tagShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+                    tagShadow.effectDistance = new Vector2(3f, -3f);
+                    var underline = CreateFractionImage(tagRoot.transform, "Underline", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+                    underline.sprite = glow;
+                    underline.color = new Color(f.accent.r, f.accent.g, f.accent.b, 0.9f);
+                    Place(underline.rectTransform, new Vector2(0f, -22f), new Vector2(260f, 6f));
+                    button.gameObject.AddComponent<UiHoverTag>().Configure(group);
+                }
+
                 var element = slotsProp.GetArrayElementAtIndex(i);
                 element.FindPropertyRelative("fighterName").stringValue = f.name;
                 element.FindPropertyRelative("accent").colorValue = f.accent;
@@ -1490,6 +1536,7 @@ namespace RogueProtocol.EditorTools
                 element.FindPropertyRelative("nameLabel").objectReferenceValue = null;
                 element.FindPropertyRelative("playable").boolValue = HasArenaFrames(f.art);
             }
+            nameTags.transform.SetAsLastSibling();
 
             // BACK and DEPLOY: the same neon buttons as the other menus, laid over the ones painted in the art
             // (pinned to the art so they stay on them at any aspect; opaque so the painted ones don't show through).
@@ -1886,18 +1933,31 @@ namespace RogueProtocol.EditorTools
                 Debug.LogWarning($"Character art not found at {path}.");
                 return null;
             }
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = pixelsPerUnit;
-            importer.mipmapEnabled = false;
-            importer.alphaIsTransparency = true;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            // Only re-import when a setting differs: there are thousands of frames, and re-importing each one (and so
+            // repacking its atlas) on every regenerate made it slow.
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
-            settings.spriteAlignment = (int)SpriteAlignment.Custom;
-            settings.spritePivot = pivot;
-            importer.SetTextureSettings(settings);
-            importer.SaveAndReimport();
+            bool upToDate = importer.textureType == TextureImporterType.Sprite &&
+                            importer.spriteImportMode == SpriteImportMode.Single &&
+                            Mathf.Approximately(importer.spritePixelsPerUnit, pixelsPerUnit) &&
+                            !importer.mipmapEnabled && importer.alphaIsTransparency &&
+                            importer.textureCompression == TextureImporterCompression.Uncompressed &&
+                            settings.spriteAlignment == (int)SpriteAlignment.Custom &&
+                            (settings.spritePivot - pivot).sqrMagnitude < 1e-10f;
+            if (!upToDate)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = pixelsPerUnit;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.ReadTextureSettings(settings);
+                settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                settings.spritePivot = pivot;
+                importer.SetTextureSettings(settings);
+                importer.SaveAndReimport();
+            }
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
@@ -2252,7 +2312,7 @@ namespace RogueProtocol.EditorTools
             public RectTransform health, lag, energy;
             public Image glow;
             public Text hp, special, name, tag;
-            public Outline outline;
+            public Image frame;
         }
 
         /// <summary>
@@ -2295,9 +2355,21 @@ namespace RogueProtocol.EditorTools
             result.tag = Label("Tag", tag, 18, new Color(0.55f, 0.65f, 0.75f, 0.9f), tagX, -34f, 220f, Near);
             result.hp = Label("HP", $"HP {maxHp} / {maxHp}", 20, TextLight, 616f, -32f, 220f, Far);
 
-            RectTransform Track(string n, float y, float height, float width, out Image image)
+            // A track with a solid frame behind it, FrameWidth units wider on every side. (Not an Outline effect:
+            // its 1-unit offset copies fall between pixels when the canvas is scaled down, so edges vanish.)
+            const float FrameWidth = 2f;
+            RectTransform Track(string n, float y, float height, float width, Color frameColor, out Image frame)
             {
-                image = new GameObject(n, typeof(RectTransform)).AddComponent<Image>();
+                frame = new GameObject(n + "Frame", typeof(RectTransform)).AddComponent<Image>();
+                frame.transform.SetParent(panel.transform, false);
+                frame.color = frameColor;
+                frame.raycastTarget = false;
+                var fr = frame.rectTransform;
+                fr.anchorMin = fr.anchorMax = new Vector2(0f, 1f);
+                fr.pivot = new Vector2(right ? 1f : 0f, 1f);
+                fr.anchoredPosition = new Vector2(X(30f) + (right ? FrameWidth : -FrameWidth), y + FrameWidth);
+                fr.sizeDelta = new Vector2(width + FrameWidth * 2f, height + FrameWidth * 2f);
+                var image = new GameObject(n, typeof(RectTransform)).AddComponent<Image>();
                 image.transform.SetParent(panel.transform, false);
                 image.color = new Color(0.01f, 0.02f, 0.04f, 0.95f);
                 image.raycastTarget = false;
@@ -2335,7 +2407,7 @@ namespace RogueProtocol.EditorTools
                 g.anchoredPosition = new Vector2(320f, -75f);
                 g.sizeDelta = new Vector2(586f + 60f, 30f + 44f);
             }
-            var healthTrack = Track("HealthBar", -60f, 30f, 586f, out var healthImage);
+            var healthTrack = Track("HealthBar", -60f, 30f, 586f, new Color(accent.r, accent.g, accent.b, 0.7f), out result.frame);
             result.lag = Fill(healthTrack, "DamageTrail", Color.Lerp(accent, Color.white, 0.75f) * new Color(1f, 1f, 1f, 0.75f), 4f);
             result.health = Fill(healthTrack, "Fill", accent, 4f);
             var shine = Fill(result.health, "Shine", Color.Lerp(accent, Color.white, 0.6f) * new Color(1f, 1f, 1f, 0.45f), 0f);
@@ -2352,13 +2424,10 @@ namespace RogueProtocol.EditorTools
                 r.anchorMax = new Vector2(i / (float)blocks, 1f);
                 r.sizeDelta = new Vector2(3f, 0f);
             }
-            result.outline = healthImage.gameObject.AddComponent<Outline>();
-            result.outline.effectColor = new Color(accent.r, accent.g, accent.b, 0.7f);
 
             if (withEnergy)
             {
-                var energyTrack = Track("EnergyBar", -100f, 12f, 420f, out var energyImage);
-                energyImage.gameObject.AddComponent<Outline>().effectColor = new Color(Cyan.r, Cyan.g, Cyan.b, 0.5f);
+                var energyTrack = Track("EnergyBar", -100f, 12f, 420f, new Color(Cyan.r, Cyan.g, Cyan.b, 0.5f), out _);
                 result.energy = Fill(energyTrack, "Fill", Cyan, 2f);
                 Label("EnergyTag", "NRG", 16, new Color(0.55f, 0.65f, 0.75f, 0.9f), 460f, -106f, 60f, Near);
                 result.special = Label("SpecialLabel", "", 18, TextLight, 30f, -130f, 420f, Near);
@@ -2370,6 +2439,10 @@ namespace RogueProtocol.EditorTools
         /// Arena HUD: SENTRY's status panel (top left: health, energy, laser status) and, with
         /// <paramref name="withDummy"/>, the test dummy's (top right: health). Popups use the mono font.
         /// </summary>
+        // The player's HUD colour in training (name, health bar, its frame and glow): SENTRY's red for every fighter,
+        // so the HUD looks the same whoever is picked (their own colour stays on character select).
+        private static readonly Color PlayerHudColor = new Color(1f, 0.25f, 0.32f);
+
         private static TrainingHud AddTrainingHud(Transform canvas, bool withDummy)
         {
             var mono = AssetDatabase.LoadAssetAtPath<Font>(MonoFontPath) ?? _font;
@@ -2380,7 +2453,7 @@ namespace RogueProtocol.EditorTools
             var hud = hudGo.AddComponent<TrainingHud>();
             var t = hudGo.transform;
 
-            var player = BuildStatusPanel(t, mono, glow, "SENTRY", "// UNIT 01", new Color(1f, 0.25f, 0.32f), false, true, 100);
+            var player = BuildStatusPanel(t, mono, glow, "SENTRY", "// UNIT 01", PlayerHudColor, false, true, 100);
             var dummy = withDummy
                 ? BuildStatusPanel(t, mono, glow, "HOLO DUMMY", "// TARGET", Cyan, true, false, 100)
                 : null;
@@ -2391,7 +2464,7 @@ namespace RogueProtocol.EditorTools
             var so = new SerializedObject(hud);
             so.FindProperty("playerNameText").objectReferenceValue = player.name;
             so.FindProperty("playerTagText").objectReferenceValue = player.tag;
-            so.FindProperty("playerHealthOutline").objectReferenceValue = player.outline;
+            so.FindProperty("playerHealthFrame").objectReferenceValue = player.frame;
             so.FindProperty("playerHealthFill").objectReferenceValue = player.health;
             so.FindProperty("playerHealthLag").objectReferenceValue = player.lag;
             so.FindProperty("playerHealthGlow").objectReferenceValue = player.glow;
@@ -2454,7 +2527,7 @@ namespace RogueProtocol.EditorTools
             var setupGo = new GameObject("TrainingSetup");
             SceneManager.MoveGameObjectToScene(setupGo, scene);
             var setup = setupGo.AddComponent<TrainingSetup>();
-            var kits = new List<(int index, string name, Color accent, GameObject root)>();
+            var kits = new List<(int index, string name, GameObject root)>();
             for (int i = 0; i < PlaceholderFighters.Length; i++)
             {
                 var f = PlaceholderFighters[i];
@@ -2467,7 +2540,7 @@ namespace RogueProtocol.EditorTools
                     continue;
                 }
                 kitRoot.SetActive(false);             // TrainingSetup switches on the picked fighter's kit
-                kits.Add((i, f.name, f.accent, kitRoot));
+                kits.Add((i, f.name, kitRoot));
             }
             var sso = new SerializedObject(setup);
             var kitsProp = sso.FindProperty("kits");
@@ -2477,8 +2550,8 @@ namespace RogueProtocol.EditorTools
                 var e = kitsProp.GetArrayElementAtIndex(k);
                 e.FindPropertyRelative("fighterIndex").intValue = kits[k].index;
                 e.FindPropertyRelative("fighterName").stringValue = kits[k].name;
-                e.FindPropertyRelative("unitTag").stringValue = $"// UNIT {kits[k].index + 1:00}";
-                e.FindPropertyRelative("accent").colorValue = kits[k].accent;
+                e.FindPropertyRelative("unitTag").stringValue = $"// UNIT {k + 1:00}";   // playable fighters: 01, 02, ...
+                e.FindPropertyRelative("accent").colorValue = PlayerHudColor;   // one HUD look for every fighter
                 e.FindPropertyRelative("specialName").stringValue =
                     kits[k].root.GetComponentInChildren<EyeLaser>(true) != null ? "LASER"
                     : kits[k].root.GetComponentInChildren<PistonStrike>(true) != null ? "PISTON" : "SPECIAL";

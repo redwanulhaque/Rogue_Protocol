@@ -1,6 +1,6 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using RogueProtocol.Core;
 using UnityEngine.UI;
 
 namespace RogueProtocol.UI.Effects
@@ -56,9 +56,9 @@ namespace RogueProtocol.UI.Effects
             _loading = true;
             TransitionStarted?.Invoke(duration);
             if (_fade != null) { StopCoroutine(_fade); _fade = null; }
+            var load = AsyncSceneLoad.Begin(sceneName);        // loads in the background while the screen fades out
             yield return FadeRoutine(GetAlpha(), 1f, duration);
-            SceneManager.LoadScene(sceneName);
-            yield return null; // let the new scene run Awake/Start
+            yield return AsyncSceneLoad.Finish(load, sceneName);
             yield return FadeRoutine(1f, 0f, duration);
             _loading = false;
         }
@@ -66,7 +66,7 @@ namespace RogueProtocol.UI.Effects
         private IEnumerator FadeRoutine(float from, float to, float duration)
         {
             _overlay.raycastTarget = true;
-            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < duration; t += AsyncSceneLoad.Dt)
             {
                 SetAlpha(Mathf.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / duration)));
                 yield return null;

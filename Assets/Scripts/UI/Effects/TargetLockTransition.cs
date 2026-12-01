@@ -1,7 +1,7 @@
 using System.Collections;
 using RogueProtocol.Audio;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using RogueProtocol.Core;
 using UnityEngine.UI;
 
 namespace RogueProtocol.UI.Effects
@@ -65,6 +65,7 @@ namespace RogueProtocol.UI.Effects
         private IEnumerator Run(string sceneName)
         {
             ScreenFader.NotifyTransition(0.5f); // ambient sound fades out as for a normal fade
+            var load = AsyncSceneLoad.Begin(sceneName);   // loads in the background during the lock-on
 
             // Where the fighter is, in this overlay's space (before freezing the picture).
             var r = _root.rect;
@@ -141,14 +142,8 @@ namespace RogueProtocol.UI.Effects
             _shot.enabled = _tint.enabled = _locked.enabled = _fighter.enabled = false;
             foreach (var rt in _corners) rt.gameObject.SetActive(false);
 
-            // 5. Load the next scene behind the black.
-            var load = SceneManager.LoadSceneAsync(sceneName);
-            if (load != null)
-            {
-                while (!load.isDone) yield return null;
-            }
-            else SceneManager.LoadScene(sceneName);
-            yield return null; // let the new scene run Awake/Start
+            // 5. Switch to the next scene behind the black (mostly loaded by now).
+            yield return AsyncSceneLoad.Finish(load, sceneName);
 
             // 6. The new screen opens behind a bright scan line running down it.
             Play(_sounds.powerOn, 0.7f);
@@ -207,7 +202,7 @@ namespace RogueProtocol.UI.Effects
 
         private static IEnumerator Animate(float seconds, System.Action<float> step)
         {
-            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < seconds; t += AsyncSceneLoad.Dt)
             {
                 step(Mathf.Clamp01(t / seconds));
                 yield return null;
@@ -217,7 +212,7 @@ namespace RogueProtocol.UI.Effects
 
         private static IEnumerator Wait(float seconds)
         {
-            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime) yield return null;
+            for (float t = 0f; t < seconds; t += AsyncSceneLoad.Dt) yield return null;
         }
 
         private static void SetAlpha(Graphic g, float a)

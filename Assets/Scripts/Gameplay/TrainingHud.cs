@@ -15,7 +15,8 @@ namespace RogueProtocol.Gameplay
         [Header("Identity (set by TrainingSetup for the picked fighter)")]
         [SerializeField] private Text playerNameText;
         [SerializeField] private Text playerTagText;
-        [SerializeField] private Outline playerHealthOutline;
+        [Tooltip("The frame round the player's health bar (takes the fighter's colour).")]
+        [SerializeField] private Graphic playerHealthFrame;
         [SerializeField] private string specialName = "SPECIAL";
 
         [Header("Bars")]
@@ -72,7 +73,7 @@ namespace RogueProtocol.Gameplay
             {
                 specialLabel.text = counterReady ? "COUNTER READY"
                     : cooldownLeft > 0f ? $"{specialName}  {cooldownLeft:0.0}s"
-                    : ready ? $"{specialName} READY  [3]" : $"{specialName}  CHARGING";
+                    : ready ? $"{specialName} READY  [L]" : $"{specialName}  CHARGING";
                 specialLabel.color = counterReady ? new Color(1f, 0.85f, 0.2f) : ready ? EnergyReady : new Color(0.55f, 0.65f, 0.75f);
             }
         }
@@ -104,7 +105,18 @@ namespace RogueProtocol.Gameplay
         public void SetIdentity(string fighterName, string unitTag, Color accent, string special)
         {
             if (playerNameText != null) { playerNameText.text = fighterName; playerNameText.color = accent; }
-            if (playerTagText != null) playerTagText.text = unitTag;
+            if (playerTagText != null)
+            {
+                playerTagText.text = unitTag;
+                // The tag follows the name, whatever its length (the scene is built with SENTRY's).
+                if (playerNameText != null)
+                {
+                    var nameRect = playerNameText.rectTransform;
+                    var tagRect = playerTagText.rectTransform;
+                    float nameRight = nameRect.anchoredPosition.x + playerNameText.preferredWidth * (1f - nameRect.pivot.x);
+                    tagRect.anchoredPosition = new Vector2(nameRight + 14f, tagRect.anchoredPosition.y);
+                }
+            }
             if (!string.IsNullOrEmpty(special)) specialName = special.ToUpperInvariant();
             if (playerHealthFill != null && playerHealthFill.TryGetComponent<Image>(out var fill))
             {
@@ -121,8 +133,8 @@ namespace RogueProtocol.Gameplay
                 playerHealthGlow.color = new Color(accent.r, accent.g, accent.b, playerHealthGlow.color.a);
                 _glowColor = playerHealthGlow.color;
             }
-            if (playerHealthOutline != null)
-                playerHealthOutline.effectColor = new Color(accent.r, accent.g, accent.b, playerHealthOutline.effectColor.a);
+            if (playerHealthFrame != null)
+                playerHealthFrame.color = new Color(accent.r, accent.g, accent.b, playerHealthFrame.color.a);
         }
 
         public void SetDummy(float health01)

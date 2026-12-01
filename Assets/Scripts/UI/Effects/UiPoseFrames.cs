@@ -6,7 +6,7 @@ namespace RogueProtocol.UI.Effects
     /// <summary>
     /// Plays a fighter's pre-rendered character select animation on a UI Image.
     /// While seated it loops <see cref="seated"/> (or holds frame 0 of <see cref="standUp"/> without it). While <see cref="playWhenEnabled"/> is showing
-    /// (the fighter's selection glow) the fighter stands up, plays <see cref="greet"/> once, then loops
+    /// (the fighter's selection glow) the fighter stands up, then loops
     /// <see cref="idle"/>. When the selection goes away, the fighter sits back down: <see cref="sitDown"/> if
     /// there is one (and they were fully up), otherwise the stand-up played backward. All frames must be the
     /// same size so they line up.
@@ -19,19 +19,17 @@ namespace RogueProtocol.UI.Effects
         [SerializeField] private float seatedFps = 12f;
         [Tooltip("Seated (first frame) to standing (last frame).")]
         [SerializeField] private Sprite[] standUp;
-        [Tooltip("Played once after standing up. Optional.")]
-        [SerializeField] private Sprite[] greet;
         [Tooltip("Standing (first frame) to seated (last frame). Optional; without it the stand-up plays backward.")]
         [SerializeField] private Sprite[] sitDown;
         [Tooltip("Looped while standing. Optional; without it the fighter holds the last stand-up frame.")]
         [SerializeField] private Sprite[] idle;
         [SerializeField] private float standUpFps = 24f;
-        [Tooltip("Frame rate of the greet and idle frames.")]
+        [Tooltip("Frame rate of the idle frames.")]
         [SerializeField] private float loopFps = 12f;
         [Tooltip("While this graphic is enabled the fighter stands; otherwise sits.")]
         [SerializeField] private Graphic playWhenEnabled;
 
-        private enum State { Seated, Rising, Greeting, Idling, Sitting, SittingDown }
+        private enum State { Seated, Rising, Idling, Sitting, SittingDown }
 
         private State _state = State.Seated;
         private float _frame;
@@ -77,7 +75,7 @@ namespace RogueProtocol.UI.Effects
             {
                 case State.Rising:
                     _frame = Mathf.MoveTowards(_frame, lastStand, standUpFps * dt);
-                    if (_frame >= lastStand) Next(HasFrames(greet) ? State.Greeting : State.Idling);
+                    if (_frame >= lastStand) Next(State.Idling);
                     break;
                 case State.Sitting:
                     _frame = Mathf.MoveTowards(_frame, 0f, standUpFps * dt);
@@ -95,10 +93,6 @@ namespace RogueProtocol.UI.Effects
                         _seatedFrame = 0f;
                     }
                     break;
-                case State.Greeting:
-                    _frame += loopFps * dt;
-                    if (_frame >= greet.Length) Next(State.Idling);
-                    break;
                 case State.Idling:
                     if (HasFrames(idle)) _frame = (_frame + loopFps * dt) % idle.Length;
                     break;
@@ -106,7 +100,6 @@ namespace RogueProtocol.UI.Effects
 
             switch (_state)
             {
-                case State.Greeting: Show(greet, _frame); break;
                 case State.SittingDown: Show(sitDown, _frame); break;
                 case State.Idling:
                     if (HasFrames(idle)) Show(idle, _frame); else Show(standUp, lastStand);
