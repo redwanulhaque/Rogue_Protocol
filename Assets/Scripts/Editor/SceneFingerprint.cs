@@ -70,6 +70,10 @@ namespace RogueProtocol.EditorTools
         /// <summary>Records a folder whose file list the build depends on (e.g. a fighter's frames).</summary>
         public static void Folder(string folder) => _recording?.Add("folder:" + folder);
 
+        /// <summary>Records another scene the build wrote (e.g. a fighter's training kit): its file and everything it
+        /// uses count toward this scene's fingerprint, and it going missing makes this scene need a rebuild.</summary>
+        public static void AlsoScene(string scenePath) => _recording?.Add("scene:" + scenePath);
+
         // ---------- checking and recording ----------
 
         /// <summary>True if the scene exists and nothing it was built from has changed since.</summary>
@@ -119,10 +123,17 @@ namespace RogueProtocol.EditorTools
         /// <summary>After building and saving a scene: records what it was built from.</summary>
         public static void Record(string sceneName, string scenePath, string buildMethod)
         {
-            var inputs = new SortedSet<string>(_recording ?? new HashSet<string>());
+            var recorded = _recording ?? new HashSet<string>();
             _recording = null;
-            foreach (var dep in AssetDatabase.GetDependencies(scenePath, true))
-                if (dep != scenePath && !dep.StartsWith("Packages/") && !dep.EndsWith(".cs")) inputs.Add("file:" + dep);
+            var inputs = new SortedSet<string>(recorded.Where(r => !r.StartsWith("scene:")));
+            var scenes = new List<string> { scenePath };
+            scenes.AddRange(recorded.Where(r => r.StartsWith("scene:")).Select(r => r.Substring(6)));
+            foreach (var path in scenes)
+            {
+                if (path != scenePath) inputs.Add("file:" + path);
+                foreach (var dep in AssetDatabase.GetDependencies(path, true))
+                    if (dep != scenePath && !dep.StartsWith("Packages/") && !dep.EndsWith(".cs")) inputs.Add("file:" + dep);
+            }
             var store = Load();
             if (store.version != Version) store = new Store();
             store.scenes.RemoveAll(e => e.scene == sceneName);

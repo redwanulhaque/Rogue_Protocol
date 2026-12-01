@@ -1,13 +1,18 @@
-# Renders SOUL's character select animation: the same frames, camera and lighting as SENTRY's
-# (Tools/fighter1_menu_frames.py, which documents every frame group), with SOUL's model playing SENTRY's Mixamo clips
-# (retargeted as in Tools/fighter3_arena_frames.py):
+# Renders SOUL's character select animation: SOUL's model playing SENTRY's Mixamo clips (retargeted as in
+# Tools/fighter3_arena_frames.py), with SENTRY's camera and lighting. He sits on the floor to AQUASTAR's right
+# (placed by Tools/make_fighter3_menu_frames.py), turned toward the screen like her:
+#   Wait_NNN     "Sitting Idle" (sitting on the floor), looped while he isn't picked
+#   StandUp_NNN  picked: "Getting Up" off the floor, then eased into his fighting stance
+#   Idle_NNN     "Ready Idle" (his arena stance), looped while he's picked
+# No SitDown: when the pick is cleared, character select plays StandUp backward, so he sits back down.
 #   Model:  SourceArt/Fighter3/soul_rigged.fbx + the material of SourceArt/Fighter3/soul_textured.fbx
-#   Clips:  SourceArt/Fighter1/*.fbx (only their animation is used)
+#   Clips:  SourceArt/Fighter3/Sitting Idle.fbx, Getting Up.fbx (30 fps); SourceArt/Fighter1/Ready Idle.fbx (SENTRY's,
+#           24 fps). Only their animation is used, retargeted per clip to SOUL's leg length.
 # Run with Blender:
-#   blender -b --factory-startup -P Tools/fighter3_menu_frames.py -- <out_dir> [test | seated | transitions]
+#   blender -b --factory-startup -P Tools/fighter3_menu_frames.py -- <out_dir> [test]
 # then:  python Tools/make_fighter3_menu_frames.py <out_dir>
 import bpy, sys, math, os, json
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,20 +20,18 @@ CLIP_DIR = os.path.join(ROOT, "SourceArt", "Fighter1")   # SENTRY's Mixamo clips
 SOUL_DIR = os.path.join(ROOT, "SourceArt", "Fighter3")
 MODEL = os.path.join(SOUL_DIR, "soul_rigged.fbx")
 TEXTURED = os.path.join(SOUL_DIR, "soul_textured.fbx")
-SEATED_CLIPS = [("Sitting Talking.fbx", 300)]   # (clip, last frame): Talking is 1323 frames; 12.5 s is plenty
-STAND_UP, SIT_DOWN, IDLE = "Sit To Stand.fbx", "Stand To Sit.fbx", "Idle 1.fbx"
-IDLE_LAST = 121                            # Idle 1 is 251 frames long; its first 5 s are plenty for the loop
+WAIT_CLIP = os.path.join(SOUL_DIR, "Sitting Idle.fbx")
+GET_UP_CLIP = os.path.join(SOUL_DIR, "Getting Up.fbx")
+READY_CLIP = "Ready Idle.fbx"              # SENTRY's (SourceArt/Fighter1)
+FACE_SCREEN = 0.85                         # 0 = as he faces in the clips, 1 = straight at the camera (as AQUASTAR)
 
 args = sys.argv[sys.argv.index('--') + 1:]
 out_dir = args[0]
 test = len(args) > 1 and args[1] == 'test'
-only_seated = len(args) > 1 and args[1] == 'seated'   # re-render just the seated loop
-only_transitions = len(args) > 1 and args[1] == 'transitions'   # re-render just StandUp and SitDown
 os.makedirs(out_dir, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-
 
 def import_fbx(name):
     before = set(bpy.data.objects)
@@ -65,39 +68,50 @@ def rest_hips_height(a):
 
 bpy.context.view_layer.update()
 SOUL_HIPS = rest_hips_height(arm)
-HIP_RATIO = None
 HIPS_LOCATION = 'pose.bones["mixamorig:Hips"].location'
+
+
+def fcurves(action):
+    """An action's F-curves (Blender 4.4+ keeps them in layers / strips / channel bags per slot)."""
+    if hasattr(action, "layers") and action.layers:
+        out = []
+        for layer in action.layers:
+            for strip in layer.strips:
+                for slot in action.slots:
+                    bag = strip.channelbag(slot)
+                    if bag:
+                        out += list(bag.fcurves)
+        return out
+    return list(action.fcurves)
 
 
 def load_action(name, keep=False):
     """One of SENTRY's clips as an action for SOUL's rig: the clip's armature and mesh are discarded, and the hips'
     movement is scaled to SOUL's leg length (see Tools/fighter3_arena_frames.py)."""
-    global HIP_RATIO
     objs = import_fbx(name)
     clip_arm = [o for o in objs if o.type == 'ARMATURE'][0]
     act = clip_arm.animation_data.action
     clip_arm.animation_data.action = None
     clip_arm.scale = (1, 1, 1)
     bpy.context.view_layer.update()
-    if HIP_RATIO is None:
-        HIP_RATIO = SOUL_HIPS / rest_hips_height(clip_arm)
-        print(f"hip ratio {HIP_RATIO:.3f}")
-    for fc in act.fcurves:
+    ratio = SOUL_HIPS / rest_hips_height(clip_arm)       # each clip's own rig (SENTRY's clips and SOUL's differ)
+    print(f"{os.path.basename(name)}: hip ratio {ratio:.3f}")
+    for fc in fcurves(act):
         if fc.data_path == HIPS_LOCATION:
             for k in fc.keyframe_points:
-                k.co.y *= HIP_RATIO
-                k.handle_left.y *= HIP_RATIO
-                k.handle_right.y *= HIP_RATIO
+                k.co.y *= ratio
+                k.handle_left.y *= ratio
+                k.handle_right.y *= ratio
     act.use_fake_user = True
     for o in objs:
         bpy.data.objects.remove(o)
     return objs, act
 
 
-STAND_ACT = load_action(STAND_UP)[1]
-_, SIT_ACT = load_action(SIT_DOWN)
-_, IDLE_ACT = load_action(IDLE)
-SEATED = [(load_action(n)[1], last) for n, last in SEATED_CLIPS]
+
+WAIT_ACT = load_action(WAIT_CLIP)[1]
+GET_UP_ACT = load_action(GET_UP_CLIP)[1]
+READY_ACT = load_action(READY_CLIP)[1]
 
 
 def B(n):
@@ -143,34 +157,25 @@ def rng(action, last=None):
     return a0, min(a1, last) if last else a1
 
 
-first_seated = SEATED[0][0]
-set_frame(first_seated, rng(first_seated)[0])
+def facing():
+    """The way he faces on the floor, from where his toes point."""
+    M = arm.matrix_world
+    v = sum(((M @ B(s + 'ToeBase').head) - (M @ B(s + 'Foot').head) for s in ("Left", "Right")), Vector())
+    return math.atan2(v.y, v.x)
+
+
+set_frame(READY_ACT, rng(READY_ACT)[0])
+FACING = facing()                          # standing: the way he'll face (his feet point every which way sitting)
+set_frame(WAIT_ACT, rng(WAIT_ACT)[0])
 FEET_HOME = feet()                         # planted here in every frame
 
 
 def plant():
-    d = FEET_HOME - feet(); d.z = 0.0      # keep the feet over the same spot, leave their height alone
-    arm.location = d
-    bpy.context.view_layer.update()
-
-
-def hips_world():
-    return arm.matrix_world @ B('Hips').head
-
-
-plant()
-HIPS_HOME = hips_world()                   # seated: the hips stay exactly here
-HIPS_REST = B('Hips').rotation_quaternion.copy()
-HIP_ROCK = 0.4                             # keep 40% of the clips' pelvis rocking
-
-
-def seat_pin():
-    """Seated frames: damp the pelvis rotation, then move the rig so the hips sit on the same spot."""
-    pb = B('Hips')
-    pb.rotation_quaternion = HIPS_REST.slerp(pb.rotation_quaternion, HIP_ROCK)
+    """Feet over the same spot (their height left alone)."""
     arm.location = Vector()
     bpy.context.view_layer.update()
-    arm.location = HIPS_HOME - hips_world()
+    d = FEET_HOME - feet(); d.z = 0.0
+    arm.location = d
     bpy.context.view_layer.update()
 
 
@@ -192,11 +197,22 @@ def light(e, c, r):
 
 light(2.8, (1, 0.95, 0.9), (55, 0, -60)); light(3.4, (1.0, 0.25, 0.75), (75, 0, 150)); light(2.6, (0.2, 0.8, 1.0), (75, 0, -150))
 cam = bpy.data.objects.new("C", bpy.data.cameras.new("C")); sc.collection.objects.link(cam); sc.camera = cam
-cam.data.type = 'ORTHO'; cam.data.ortho_scale = 2.5
+ORTHO = 2.5
+cam.data.type = 'ORTHO'; cam.data.ortho_scale = ORTHO
 a = math.radians(-60)
 look = Vector((FEET_HOME.x, FEET_HOME.y + 0.15, 1.0))
 cam.location = look + Vector((math.sin(a) * 6, -math.cos(a) * 6, 0.52))
 cam.rotation_euler = (math.radians(85), 0, a)
+bpy.context.view_layer.update()
+
+# Turn him toward the screen (as AQUASTAR): the shortest turn from his facing toward the camera, scaled by FACE_SCREEN.
+# plant() keeps his feet on one spot, so the turn is about it.
+view = cam.matrix_world.to_3x3() @ Vector((0.0, 0.0, -1.0))
+to_camera = math.atan2(-view.y, -view.x)
+TURN = ((to_camera - FACING + math.pi) % (2 * math.pi) - math.pi) * FACE_SCREEN
+arm.matrix_world = Matrix.Rotation(TURN, 4, 'Z') @ arm.matrix_world
+bpy.context.view_layer.update()
+print(f"turn toward the screen: {math.degrees(TURN):.1f} degrees ({FACE_SCREEN:.0%} of the way)")
 
 
 def render(name):
@@ -204,92 +220,58 @@ def render(name):
     bpy.ops.render.render(write_still=True)
 
 
-STEP = 2                                   # 24 fps clips stored at 12 fps
-BLEND = 6                                  # frames (half a second) to blend between clips
-SEAT_STEP = 1                              # the seated loop keeps every frame (24 fps)
-SEAT_BLEND = 16                            # two-thirds of a second between seated clips
-
-
-def write_hips():
-    v = world_to_camera_view(sc, cam, arm.matrix_world @ B('Hips').head)
+def write_anchors():
+    v = world_to_camera_view(sc, cam, FEET_HOME)
     with open(os.path.join(out_dir, "anchors.json"), "w") as fh:
-        json.dump({"hips": [v.x * sc.render.resolution_x, (1 - v.y) * sc.render.resolution_y]}, fh)
+        json.dump({"feet": [v.x * sc.render.resolution_x, (1 - v.y) * sc.render.resolution_y],
+                   "pxPerMetre": sc.render.resolution_x / ORTHO}, fh)
 
+
+STEP = 2                                   # every second frame: the 30 fps clips play at 15, Ready Idle (24 fps) at 12
+BLEND = 6                                  # frames that ease the end of a loop back into its start
+BRIDGE_IN = 4                              # frames easing from the sitting loop into Getting Up
+BRIDGE_UP = 8                              # frames easing from the end of Getting Up into the stance
 
 if test:
-    for act, f, nm in ((SEATED[0][0], 1, "seatA"), (SEATED[0][0], 60, "seatB"), (SEATED[0][0], 100, "seatC"),
-                       (STAND_ACT, 35, "standMid"), (STAND_ACT, 69, "standEnd"), (IDLE_ACT, 1, "idle"),
-                       (SIT_ACT, 68, "sitEnd")):
-        set_frame(act, f); (seat_pin if nm.startswith("seat") else plant)(); render("test_" + nm)
+    set_frame(WAIT_ACT, rng(WAIT_ACT)[0]); plant(); write_anchors(); render("test_wait")
+    set_frame(GET_UP_ACT, rng(GET_UP_ACT)[1]); plant(); render("test_got_up")
+    set_frame(READY_ACT, rng(READY_ACT)[0]); plant(); render("test_ready")
     sys.exit(0)
 
 
-def clip(action, prefix, n, last=None, step=STEP, pin=plant):
-    """Renders every step-th frame of a clip; returns the next frame number."""
+def loop(action, prefix, last=None):
+    """A looped clip (every STEP-th frame), its end blended back into its start. Returns its first pose."""
     a0, a1 = rng(action, last)
-    for f in range(a0, a1 + 1, step):
-        set_frame(action, f); pin(); render(f"{prefix}_{n:03d}"); n += 1
-    return n
+    set_frame(action, a0); start = capture()
+    n = 0
+    for f in range(a0, a1 + 1, STEP):
+        set_frame(action, f); plant(); render(f"{prefix}_{n:03d}"); n += 1
+    set_frame(action, a1); end = capture()
+    for i in range(1, BLEND):
+        apply_blend(end, start, ss(i / BLEND)); plant(); render(f"{prefix}_{n:03d}"); n += 1
+    return start
 
 
-def blend(pose_a, pose_b, prefix, n, frames=BLEND, pin=plant):
-    for i in range(1, frames):
-        apply_blend(pose_a, pose_b, ss(i / frames)); pin(); render(f"{prefix}_{n:03d}"); n += 1
-    return n
+def first(action):
+    set_frame(action, rng(action)[0]); return capture()
 
 
-STAND_BRIDGE = 4                           # frames easing from the seated pose into Sit To Stand
-SIT_BRIDGE = 8                             # frames easing from the end of Stand To Sit into the seated pose
+def last(action):
+    set_frame(action, rng(action)[1]); return capture()
 
 
-def bridge(pose_a, loc_a, pose_b, loc_b, prefix, n, frames):
-    """Eases pose and placement between two poses (the in-between frames only)."""
-    for i in range(1, frames):
-        t = ss(i / frames)
-        apply_blend(pose_a, pose_b, t)
-        arm.location = loc_a.lerp(loc_b, t)
-        bpy.context.view_layer.update()
-        render(f"{prefix}_{n:03d}"); n += 1
-    return n
-
-
-def posed(action, frame, pin):
-    set_frame(action, frame); pin()
-    return capture(), arm.location.copy()
-
-
-def transitions():
-    seat_pose, seat_loc = posed(first_seated, rng(first_seated, SEATED[0][1])[0], seat_pin)
-    s0, s1 = rng(STAND_ACT)
-    stand_pose, stand_loc = posed(STAND_ACT, s0, plant)
-    n = bridge(seat_pose, seat_loc, stand_pose, stand_loc, "StandUp", 0, STAND_BRIDGE)
-    clip(STAND_ACT, "StandUp", n)
-    n = clip(SIT_ACT, "SitDown", 0)
-    sit_pose, sit_loc = posed(SIT_ACT, rng(SIT_ACT)[1], plant)
-    bridge(sit_pose, sit_loc, seat_pose, seat_loc, "SitDown", n, SIT_BRIDGE)
-
-
-if only_transitions:
-    transitions()
-    sys.exit(0)
-
-# Seated loop: each clip, blended into the next, the last blended back into the first.
+wait_start = loop(WAIT_ACT, "Wait")
+loop(READY_ACT, "Idle")
+# StandUp: eased from the sitting loop's first pose into Getting Up, the clip, then eased into the stance.
 n = 0
-for k, (act, last) in enumerate(SEATED):
-    n = clip(act, "Seated", n, last, SEAT_STEP, seat_pin)
-    end = rng(act, last)[1]
-    set_frame(act, end); pose_end = capture()
-    nxt, nlast = SEATED[(k + 1) % len(SEATED)]
-    set_frame(nxt, rng(nxt, nlast)[0]); pose_next = capture()
-    n = blend(pose_end, pose_next, "Seated", n, SEAT_BLEND, seat_pin)
-set_frame(first_seated, rng(first_seated)[0]); seat_pin(); write_hips()
-if only_seated:
-    sys.exit(0)
-
-# Stand up and sit down (own clips, eased to and from the seated pose), then the idle loop.
-transitions()
-i0, i1 = rng(IDLE_ACT, IDLE_LAST)
-set_frame(IDLE_ACT, i0); idle_start = capture()
-n = clip(IDLE_ACT, "Idle", 0, IDLE_LAST)
-set_frame(IDLE_ACT, i1); idle_end = capture()
-blend(idle_end, idle_start, "Idle", n)
+get_up = first(GET_UP_ACT)
+for i in range(1, BRIDGE_IN):
+    apply_blend(wait_start, get_up, ss(i / BRIDGE_IN)); plant(); render(f"StandUp_{n:03d}"); n += 1
+g0, g1 = rng(GET_UP_ACT)
+for f in range(g0, g1 + 1, STEP):
+    set_frame(GET_UP_ACT, f); plant(); render(f"StandUp_{n:03d}"); n += 1
+up, ready = last(GET_UP_ACT), first(READY_ACT)
+for i in range(1, BRIDGE_UP + 1):
+    apply_blend(up, ready, ss(i / BRIDGE_UP)); plant(); render(f"StandUp_{n:03d}"); n += 1
+write_anchors()
+print("done")

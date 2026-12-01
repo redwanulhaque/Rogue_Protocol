@@ -4,7 +4,7 @@ As Tools/make_fighter1_menu_frames.py (SENTRY's), but every frame is mirrored: h
 facing into the room. Crops every frame (Seated, StandUp, SitDown, Idle) to one shared box so they line up, and works
 out where that box goes on the locker-room art so the first seated frame has his hips on the bench's seat. Writes
 Assets/Art/Characters/Fighter2/MenuFrames/*.png, Menu.json ({"rect": [x0, y0, x1, y1] in pixels of the 1024x572 art,
-fps}) and Fighter2/Portrait.png (the first seated frame).
+fps}).
 
 Run:  python Tools/make_fighter2_menu_frames.py <raw_dir>
 """
@@ -60,8 +60,6 @@ def main(raw_dir):
         rgb.save(os.path.join(OUT_DIR, os.path.basename(p)), optimize=True)
     with open(os.path.join(OUT_DIR, "Menu.json"), "w") as fh:
         json.dump({"rect": rect, "standUpFps": 12, "loopFps": 12, "seatedFps": 24}, fh, indent=2)
-    with Image.open(os.path.join(OUT_DIR, "Seated_000.png")) as im:
-        im.save(os.path.join(os.path.dirname(OUT_DIR), "Portrait.png"), optimize=True)
     print(f"{len(paths)} frames at {w}x{OUT_HEIGHT}, rect {rect}")
 
 

@@ -1,10 +1,10 @@
 """Turns the raw renders from Tools/fighter4_menu_frames.py into AQUASTAR's character select frames.
 
-As Tools/make_fighter2_menu_frames.py, but she only idles (she stands on the floor in front of the back-left bench
-and never sits) and the frames are not mirrored. Crops every Idle frame to one shared box so they line up, and works
-out where that box goes on the locker-room art so her feet are on the floor at FEET_AT. Writes
-Assets/Art/Characters/Fighter4/MenuFrames/*.png, Menu.json ({"rect": [x0, y0, x1, y1] in pixels of the 1024x572 art,
-loopFps}) and Fighter4/Portrait.png (the first idle frame).
+As Tools/make_fighter2_menu_frames.py, but she stands on the floor in front of the back-left bench (she never sits)
+and the frames are not mirrored. Crops every frame (Wait, StandUp, Idle, SitDown: see fighter4_menu_frames.py) to one
+shared box so they line up, and works out where that box goes on the locker-room art so her feet are on the floor at
+FEET_AT. Writes Assets/Art/Characters/Fighter4/MenuFrames/*.png, Menu.json ({"rect": [x0, y0, x1, y1] in pixels of
+the 1024x572 art, and the frame rates}).
 
 Run:  python Tools/make_fighter4_menu_frames.py <raw_dir>
 """
@@ -17,15 +17,17 @@ from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter4", "MenuFrames")
-FEET_AT = (405.0, 426.0)  # on the floor in front of the back-left bench, at the blue arrow (pixels of the 1024x572 art)
-ART_PX_PER_M = 92.0       # the back benches are drawn at about 0.65 of the front ones (SENTRY: 141)
+FEET_AT = (430.5, 458.0)  # on the floor in front of the back-left bench (pixels of the 1024x572 art)
+ART_PX_PER_M = 120.0      # she stands well in front of the back bench: between the back benches' 92 and SENTRY's 141
 LOOP_FPS = 15             # the idle clip is 30 fps and every second frame is rendered
 OUT_HEIGHT = 640
 PAD = 12
 
 
 def main(raw_dir):
-    paths = sorted(glob.glob(os.path.join(raw_dir, "Idle_*.png")))
+    paths = []
+    for group in ("Wait", "StandUp", "Idle", "SitDown"):       # every set shares one box, so they line up
+        paths += sorted(glob.glob(os.path.join(raw_dir, group + "_*.png")))
 
     def load(p):
         with Image.open(p) as im:
@@ -56,9 +58,7 @@ def main(raw_dir):
         rgb.putalpha(small.getchannel("A"))
         rgb.save(os.path.join(OUT_DIR, os.path.basename(p)), optimize=True)
     with open(os.path.join(OUT_DIR, "Menu.json"), "w") as fh:
-        json.dump({"rect": rect, "loopFps": LOOP_FPS}, fh, indent=2)
-    with Image.open(os.path.join(OUT_DIR, "Idle_000.png")) as im:
-        im.save(os.path.join(os.path.dirname(OUT_DIR), "Portrait.png"), optimize=True)
+        json.dump({"rect": rect, "seatedFps": LOOP_FPS, "standUpFps": LOOP_FPS, "loopFps": LOOP_FPS}, fh, indent=2)
     print(f"{len(paths)} frames at {w}x{OUT_HEIGHT}, rect {rect}")
 
 

@@ -1,15 +1,19 @@
-# Renders AQUASTAR's character select animation (based on Tools/fighter2_menu_frames.py, LANKYLEGS'):
-#   Idle_NNN   "Catwalk Idle", looped. She never sits: she stands on the floor in front of the back-left bench.
+# Renders AQUASTAR's character select animation (based on Tools/fighter2_menu_frames.py, LANKYLEGS'). She stands on
+# the floor in front of the back-left bench; picking her drops her into a kneel:
+#   Wait_NNN     "Rifle Idle", looped while she isn't picked
+#   StandUp_NN   picked: eased from the rifle idle into "Pistol Stand To Kneel", then eased into the kneeling loop
+#   Idle_NNN     "Pistol Kneeling Idle", looped while she's picked
+#   SitDown_NN   pick cleared: "Pistol Kneel To Stand", eased back into the rifle idle's first pose
+# (The names follow the seated fighters' StandUp / SitDown, so character select plays her the same way.)
 # The body is her own Mixamo-rigged FBX (SourceArt/Fighter4/AquaStar.fbx, downloaded "With Skin"), sized and
-# textured by Tools/fighter4_body.py. The idle clip is SourceArt/Fighter4/Catwalk Idle.fbx (downloaded "Without
-# Skin", 30 fps).
+# textured by Tools/fighter4_body.py. The clips are in SourceArt/Fighter4 (30 fps).
 # She is turned toward the screen: FACE_SCREEN is how far she turns from the way she faces in the clip (toward the
-# room, as in the arena) to straight at the camera, e.g. 0.30 = 30% of the way. Her feet stay planted on one spot,
+# room, as in the arena) to straight at the camera, e.g. 0.85 = 85% of the way. Her feet stay planted on one spot,
 # and the turn is about that spot. Rendered from SENTRY's camera angle (so she is lit and seen like the others);
 # make_fighter4_menu_frames.py crops the frames and places her feet on the floor in the locker-room art. The feet
 # position goes to anchors.json.
 # She holds the blaster of Tools/fighter4_gun.py in her right hand. Run with the "test" argument first and check
-# test_idle.png (and the "turn" it prints).
+# test_wait.png and test_kneel.png (and the "turn" it prints).
 # Run with Blender:
 #   blender -b --factory-startup -P Tools/fighter4_menu_frames.py -- <out_dir> [test]
 # then:  python Tools/make_fighter4_menu_frames.py <out_dir>
@@ -23,10 +27,15 @@ sys.dont_write_bytecode = True               # (no __pycache__ in Tools)
 import fighter4_body, fighter4_gun
 OWN = os.path.join(ROOT, "SourceArt", "Fighter4")
 BODY_CLIP = "AquaStar.fbx"
-IDLE = os.path.join(OWN, "Catwalk Idle.fbx")
-FACE_SCREEN = 0.30                  # 0 = as she faces in the arena, 1 = straight at the camera
+WAIT = os.path.join(OWN, "Rifle Idle.fbx")
+KNEEL_DOWN = os.path.join(OWN, "Pistol Stand To Kneel.fbx")
+KNEEL_IDLE = os.path.join(OWN, "Pistol Kneeling Idle.fbx")
+KNEEL_UP = os.path.join(OWN, "Pistol Kneel To Stand.fbx")
+FACE_SCREEN = 0.85                  # 0 = as she faces in the arena, 1 = straight at the camera (100% aims at the viewer)
 STEP = 2                            # clip frames per rendered frame (a 30 fps clip plays back at 15 fps)
-BLEND = 6                           # frames that ease the end of the loop back into its start
+BLEND = 6                           # frames that ease the end of a loop back into its start
+BRIDGE = 4                          # frames easing between two clips
+BRIDGE_BACK = 8                     # frames easing from standing back up into the rifle idle
 PX_PER_METRE = 440                  # render resolution (the frames end up about 1/1.7 of this)
 ORTHO = 2.8
 
@@ -88,7 +97,10 @@ def load_borrowed(path):
     return act
 
 
-IDLE_ACT = load_borrowed(IDLE)
+WAIT_ACT = load_borrowed(WAIT)
+KNEEL_DOWN_ACT = load_borrowed(KNEEL_DOWN)
+KNEEL_IDLE_ACT = load_borrowed(KNEEL_IDLE)
+KNEEL_UP_ACT = load_borrowed(KNEEL_UP)
 
 
 def B(n):
@@ -155,7 +167,7 @@ def facing():
     return math.atan2(v.y, v.x)
 
 
-set_frame(IDLE_ACT, rng(IDLE_ACT)[0])
+set_frame(WAIT_ACT, rng(WAIT_ACT)[0])
 FEET_HOME = feet()
 FACING = facing()
 
@@ -225,17 +237,58 @@ def write_anchors():
 
 
 if test:
-    set_frame(IDLE_ACT, rng(IDLE_ACT)[0]); plant(); write_anchors(); render("test_idle")
+    set_frame(WAIT_ACT, rng(WAIT_ACT)[0]); plant(); write_anchors(); render("test_wait")
+    set_frame(KNEEL_IDLE_ACT, rng(KNEEL_IDLE_ACT)[0]); plant(); render("test_kneel")
     sys.exit(0)
 
-# Idle loop, its end blended back into its start.
-i0, i1 = rng(IDLE_ACT)
-set_frame(IDLE_ACT, i0); idle_start = capture()
-n = 0
-for f in range(i0, i1 + 1, STEP):
-    set_frame(IDLE_ACT, f); plant(); render(f"Idle_{n:03d}"); n += 1
-set_frame(IDLE_ACT, i1); idle_end = capture()
-for i in range(1, BLEND):
-    apply_blend(idle_end, idle_start, ss(i / BLEND)); plant(); render(f"Idle_{n:03d}"); n += 1
+
+def loop(action, prefix):
+    """A looped clip (every STEP-th frame), its end blended back into its start. Returns its first pose."""
+    a0, a1 = rng(action)
+    set_frame(action, a0); start = capture()
+    n = 0
+    for f in range(a0, a1 + 1, STEP):
+        set_frame(action, f); plant(); render(f"{prefix}_{n:03d}"); n += 1
+    set_frame(action, a1); end = capture()
+    for i in range(1, BLEND):
+        apply_blend(end, start, ss(i / BLEND)); plant(); render(f"{prefix}_{n:03d}"); n += 1
+    return start
+
+
+def clip(action, prefix, n):
+    """Every STEP-th frame of a clip, numbered from n; returns the next number."""
+    a0, a1 = rng(action)
+    for f in range(a0, a1 + 1, STEP):
+        set_frame(action, f); plant(); render(f"{prefix}_{n:02d}"); n += 1
+    return n
+
+
+def bridge(pose_a, pose_b, prefix, n, frames):
+    """Eased in-between frames from pose_a to pose_b (neither end included); returns the next number."""
+    for i in range(1, frames):
+        apply_blend(pose_a, pose_b, ss(i / frames)); plant(); render(f"{prefix}_{n:02d}"); n += 1
+    return n
+
+
+def first(action):
+    set_frame(action, rng(action)[0]); return capture()
+
+
+def last(action):
+    set_frame(action, rng(action)[1]); return capture()
+
+
+# Wait_NNN: the rifle idle, looped while she isn't picked.
+wait_start = loop(WAIT_ACT, "Wait")
+# StandUp_NN (played when she's picked): from the rifle idle into Stand To Kneel, then into the kneeling loop.
+n = bridge(wait_start, first(KNEEL_DOWN_ACT), "StandUp", 0, BRIDGE)
+n = clip(KNEEL_DOWN_ACT, "StandUp", n)
+bridge(last(KNEEL_DOWN_ACT), first(KNEEL_IDLE_ACT), "StandUp", n, BRIDGE)
+# Idle_NNN: the kneeling idle, looped while she's picked.
+loop(KNEEL_IDLE_ACT, "Idle")
+# SitDown_NN (played when the pick is cleared): Kneel To Stand, then back into the rifle idle's first pose.
+n = bridge(first(KNEEL_IDLE_ACT), first(KNEEL_UP_ACT), "SitDown", 0, BRIDGE)
+n = clip(KNEEL_UP_ACT, "SitDown", n)
+bridge(last(KNEEL_UP_ACT), wait_start, "SitDown", n, BRIDGE_BACK)
 write_anchors()
 print("done")

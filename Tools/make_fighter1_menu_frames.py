@@ -3,8 +3,7 @@
 Crops every frame (Seated_NNN, StandUp_NNN, SitDown_NNN, Idle_NNN) to one shared box so they line up, sharpens them,
 and works out where that box goes on the locker-room art so the first (seated) frame has his hips
 mid-seat on the bench. Writes Assets/Art/Characters/Fighter1/MenuFrames/*.png and Menu.json:
-{"rect": [x0, y0, x1, y1] in pixels of the 1024x572 art, "standUpFps": 12, "loopFps": 12, "seatedFps": 24},
-and Fighter1/Portrait.png (the first seated frame), the fighter's art for the scene generator.
+{"rect": [x0, y0, x1, y1] in pixels of the 1024x572 art, "standUpFps": 12, "loopFps": 12, "seatedFps": 24}.
 
 Run:  python Tools/make_fighter1_menu_frames.py <raw_dir>
 """
@@ -58,8 +57,6 @@ def main(raw_dir):
         rgb.save(os.path.join(OUT_DIR, os.path.basename(p)), optimize=True)
     with open(os.path.join(OUT_DIR, "Menu.json"), "w") as fh:
         json.dump({"rect": rect, "standUpFps": 12, "loopFps": 12, "seatedFps": 24}, fh, indent=2)
-    with Image.open(os.path.join(OUT_DIR, "Seated_000.png")) as im:
-        im.save(os.path.join(os.path.dirname(OUT_DIR), "Portrait.png"), optimize=True)
     print(f"{len(paths)} frames at {w}x{OUT_HEIGHT}, rect {rect}")
 
 

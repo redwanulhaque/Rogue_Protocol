@@ -9,7 +9,7 @@ namespace RogueProtocol.UI
     /// <summary>
     /// Scene 3: four fighters, each sitting on a bench in the locker-room artwork.
     /// Click a fighter to pick them, then DEPLOY to continue.
-    /// Edit names, colors and portraits on this component in the Inspector.
+    /// The scene generator fills in the fighters (Rogue Protocol > Generate Menu Scenes).
     /// </summary>
     public class CharacterSelectMenu : MonoBehaviour
     {
@@ -17,21 +17,16 @@ namespace RogueProtocol.UI
         public class FighterSlot
         {
             public string fighterName;
-            public Color accent = Color.white;
-            [Tooltip("Seated character art shown on the bench. Leave empty until the art exists.")]
+            [Tooltip("Their first frame, shown until their animation starts.")]
             public Sprite portrait;
 
             [Header("Scene references")]
             public Button button;
             public Image portraitImage;
-            [Tooltip("Optional: shown in the fighter's colour while selected.")]
+            [Tooltip("Switched on while the fighter is picked (invisible): their animation, idle life and name tag follow it.")]
             public Image selectionHighlight;
-            [Tooltip("Off: the highlight still switches on and off (animations listen to it) but stays invisible.")]
-            public bool showHighlight = true;
             [Tooltip("Has a training kit (arena frames). DEPLOY stays locked for fighters that don't yet.")]
             public bool playable = true;
-            [Tooltip("Optional: shows the fighter's name.")]
-            public Text nameLabel;
         }
 
         [SerializeField] private FighterSlot[] slots;
@@ -64,7 +59,6 @@ namespace RogueProtocol.UI
                 var slot = slots[i];
                 int index = i;
 
-                if (slot.nameLabel != null) slot.nameLabel.text = slot.fighterName;
                 slot.portraitImage.sprite = slot.portrait;
                 slot.portraitImage.enabled = slot.portrait != null;
                 slot.portraitImage.preserveAspect = true;
@@ -89,16 +83,7 @@ namespace RogueProtocol.UI
             _selected = (index >= 0 && index < slots.Length) ? index : -1;
 
             for (int i = 0; i < slots.Length; i++)
-            {
-                var slot = slots[i];
-                bool on = i == _selected;
-                if (slot.selectionHighlight != null)
-                {
-                    slot.selectionHighlight.enabled = on;
-                    slot.selectionHighlight.color = new Color(slot.accent.r, slot.accent.g, slot.accent.b,
-                                                              slot.showHighlight ? 0.35f : 0f);
-                }
-                if (slot.nameLabel != null) slot.nameLabel.color = on ? slot.accent : Color.white;            }
+                if (slots[i].selectionHighlight != null) slots[i].selectionHighlight.enabled = i == _selected;
 
             bool ready = _selected >= 0 && slots[_selected].playable;
             startButton.interactable = ready;

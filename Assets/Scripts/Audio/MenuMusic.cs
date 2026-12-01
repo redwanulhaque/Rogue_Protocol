@@ -45,6 +45,8 @@ namespace RogueProtocol.Audio
         /// </summary>
         private static void ReviveInMenus(Scene scene, LoadSceneMode mode)
         {
+            // Only a scene change counts: a scene loaded next to the current one (a training kit) isn't a menu.
+            if (mode == LoadSceneMode.Additive) return;
             if (_current != null || _rememberedClip == null || scene.name == SceneNames.Intro) return;
             if (StopsIn(scene.name, _rememberedStops)) return;
             var go = new GameObject("MenuMusic");

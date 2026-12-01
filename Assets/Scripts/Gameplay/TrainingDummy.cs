@@ -32,6 +32,9 @@ namespace RogueProtocol.Gameplay
 
         public Vector3 Position => transform.position;
 
+        /// <summary>Connects the arena's HUD (the kit is its own scene, loaded next to the arena).</summary>
+        public void SetHud(TrainingHud arenaHud) => hud = arenaHud;
+
         private float _materialized = 1f;
 
         /// <summary>0 = not there yet, 1 = fully built: it builds up from its pad, flickering (arena intro).</summary>

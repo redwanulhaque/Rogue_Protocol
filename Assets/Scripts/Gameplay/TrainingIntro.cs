@@ -56,19 +56,25 @@ namespace RogueProtocol.Gameplay
         private void Start()
         {
             if (!playIntro) return;
-            var kit = setup != null ? setup.Active : null;
-            if (kit?.root != null)
-            {
-                _fighter = kit.root.GetComponentInChildren<TrainingFighter>(true);
-                _dummy = kit.root.GetComponentInChildren<TrainingDummy>(true);
-            }
+            StartCoroutine(Run(setup != null && setup.Active != null ? setup.Active.fighterName : "FIGHTER"));
+        }
+
+        /// <summary>
+        /// Waits until the picked fighter's kit (its own scene, loading while the readout plays over black) is in,
+        /// then takes hold of the fighter (out of sight above, until his entrance) and the dummy (not built yet).
+        /// </summary>
+        private IEnumerator WaitForKit()
+        {
+            while (setup != null && !setup.Ready) yield return null;
+            if (setup == null || setup.Root == null) yield break;
+            _fighter = setup.Root.GetComponentInChildren<TrainingFighter>(true);
+            _dummy = setup.Root.GetComponentInChildren<TrainingDummy>(true);
             if (_fighter != null)
             {
                 _fighter.InputLocked = true;
-                _fighter.HoldAbove(dropHeight);                            // out of sight until his entrance
+                _fighter.HoldAbove(dropHeight);
             }
             if (_dummy != null) _dummy.SetMaterialized(0f);
-            StartCoroutine(Run(kit?.fighterName ?? "FIGHTER"));
         }
 
         private void Update()
@@ -115,6 +121,8 @@ namespace RogueProtocol.Gameplay
                 yield return null;
             }
             SetBar(1f);
+            yield return WaitForKit();                     // usually in already: it loads during the readout
+            if (_skipped) { Finish(); yield break; }
             yield return Wait(0.1f);
 
             // 2. Scan line sweeps down; the room renders in behind it, as a wireframe first.
@@ -227,6 +235,8 @@ namespace RogueProtocol.Gameplay
             if (_done) return;
             _done = true;
             StopAllCoroutines();
+            // Skipped before the fighter's kit finished loading: settle it the moment it arrives.
+            if (setup != null && !setup.Ready) StartCoroutine(SettleKitWhenLoaded());
             if (ambienceRoot != null)
                 foreach (Transform child in ambienceRoot) child.gameObject.SetActive(true);
             if (_dummy != null) _dummy.SetMaterialized(1f);
@@ -239,6 +249,16 @@ namespace RogueProtocol.Gameplay
             }
             if (_canvasGo != null) Destroy(_canvasGo);
             if (_gridTex != null) Destroy(_gridTex);
+        }
+
+        private IEnumerator SettleKitWhenLoaded()
+        {
+            while (!setup.Ready) yield return null;
+            if (setup.Root == null) yield break;
+            var dummy = setup.Root.GetComponentInChildren<TrainingDummy>(true);
+            if (dummy != null) dummy.SetMaterialized(1f);
+            var fighter = setup.Root.GetComponentInChildren<TrainingFighter>(true);
+            if (fighter != null) fighter.InputLocked = false;
         }
 
         // ---------------------------------------------------------------- building

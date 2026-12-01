@@ -33,32 +33,24 @@ namespace RogueProtocol.EditorTools
         private static readonly Color ButtonFill = new Color(0.10f, 0.08f, 0.22f);
         private static readonly Color TextLight = new Color(0.90f, 0.95f, 1.0f);
 
-        /// <summary>How a fighter's character select art is posed.</summary>
-        private enum ArtPose
-        {
-            /// <summary>Stands in front of the bench.</summary>
-            Standing,
-            /// <summary>Faces the camera, sitting on the bench seat.</summary>
-            SeatedFront,
-        }
-
         // AQUASTAR (Fighter4) is the one fighter with a pistol: the scene setup that is only hers goes by this name.
         private const string AquaStarName = "AQUASTAR";
 
-        // Roster: name, accent colour, character art (null = placeholder until the art exists), the
-        // art's pose, and which bench (index into LockerBenches: 0 front-left, 1 back-left, 2 back-right,
-        // 3 front-right). Roster order is the fighter index saved in GameSession.
-        private static readonly (string name, Color accent, string art, ArtPose pose, int bench)[] PlaceholderFighters =
+        // Roster: name, accent colour, the fighter's art folder (its MenuFrames and ArenaFrames), and their slot on
+        // character select (0 front-left bench, 1 back-left, 2 back-right, 3 front-right: the draw order, nearer last;
+        // where they actually appear is their Menu.json rect). Roster order is the fighter index saved in GameSession.
+        private static readonly (string name, Color accent, string folder, int bench)[] PlaceholderFighters =
         {
             // AQUASTAR (Fighter4, back-left bench), rendered by Tools/fighter4_arena_frames.py and fighter4_menu_frames.py
-            // (+ their make_ scripts). She never sits: her character select art is a standing idle loop.
-            (AquaStarName, new Color(0.20f, 0.90f, 0.85f), "Assets/Art/Characters/Fighter4/Portrait.png", ArtPose.SeatedFront, 1),
-            // SOUL (Fighter3, back-right bench): streetwear model rigged on Mixamo, playing SENTRY's clips:
-            // Tools/fighter3_arena_frames.py and Tools/fighter3_menu_frames.py (+ their make_ scripts).
-            ("SOUL", new Color(0.55f, 1.00f, 0.78f), "Assets/Art/Characters/Fighter3/Portrait.png", ArtPose.SeatedFront, 2),
-            ("SENTRY", new Color(1.00f, 0.22f, 0.28f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 0),
+            // (+ their make_ scripts). She never sits: she waits standing, and kneels when picked.
+            (AquaStarName, new Color(0.20f, 0.90f, 0.85f), "Assets/Art/Characters/Fighter4", 1),
+            // SOUL (Fighter3): streetwear model rigged on Mixamo, playing SENTRY's clips. On character select he stands
+            // at AQUASTAR's right and takes his fighting stance when picked: Tools/fighter3_arena_frames.py and
+            // Tools/fighter3_menu_frames.py (+ their make_ scripts). (Bench 2 is only his slot's place in the list.)
+            ("SOUL", new Color(0.55f, 1.00f, 0.78f), "Assets/Art/Characters/Fighter3", 2),
+            ("SENTRY", new Color(1.00f, 0.22f, 0.28f), "Assets/Art/Characters/Fighter1", 0),
             // Rendered by Tools/fighter2_arena_frames.py and Tools/fighter2_menu_frames.py (+ their make_ scripts).
-            ("LANKYLEGS", new Color(0.10f, 0.85f, 1.00f), "Assets/Art/Characters/Fighter2/Portrait.png", ArtPose.SeatedFront, 3),
+            ("LANKYLEGS", new Color(0.10f, 0.85f, 1.00f), "Assets/Art/Characters/Fighter2", 3),
         };
 
         private const string BenchFolder = "Assets/Art/UI/LockerBench";
@@ -98,9 +90,9 @@ namespace RogueProtocol.EditorTools
             public MenuFramesLayout layout;
         }
 
-        private static MenuFrames LoadMenuFrames(string art)
+        private static MenuFrames LoadMenuFrames(string fighterFolder)
         {
-            string folder = Path.GetDirectoryName(art).Replace('\\', '/') + "/MenuFrames";
+            string folder = fighterFolder + "/MenuFrames";
             string json = folder + "/Menu.json";
             if (!SceneFingerprint.Exists(json)) return null;
             var layout = JsonUtility.FromJson<MenuFramesLayout>(SceneFingerprint.Read(json));
@@ -110,14 +102,17 @@ namespace RogueProtocol.EditorTools
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .OrderBy(path => path, System.StringComparer.Ordinal)
                 .ToArray();
+            PrepareCharacterSprites(paths, 100f, new Vector2(0.5f, 0f));      // new frames: one batch, one atlas pack
             Sprite[] Group(string prefix) => paths
                 .Where(path => Path.GetFileName(path).StartsWith(prefix + "_"))
                 .Select(path => ImportCharacterSprite(path, 100f, new Vector2(0.5f, 0f)))
                 .Where(sprite => sprite != null)
                 .ToArray();
-            var frames = new MenuFrames { seated = Group("Seated"), standUp = Group("StandUp"), sitDown = Group("SitDown"), idle = Group("Idle"), layout = layout };
-            // Idle-only frames are a fighter who never sits (AQUASTAR); everyone else needs a stand-up animation.
-            if (frames.standUp.Length == 0 && (frames.idle.Length == 0 || frames.seated.Length > 0)) return null;
+            // The loop while not picked is Seated_ for the fighters on the benches, Wait_ for one who stands (AQUASTAR).
+            var waiting = Group("Seated");
+            if (waiting.Length == 0) waiting = Group("Wait");
+            var frames = new MenuFrames { seated = waiting, standUp = Group("StandUp"), sitDown = Group("SitDown"), idle = Group("Idle"), layout = layout };
+            if (frames.standUp.Length == 0) return null;
             // Drawn by UI Images, which show the whole sprite rectangle: no tight packing (neighbours would show).
             EnsureFrameAtlas(folder, tightPacking: false);
             return frames;
@@ -280,12 +275,19 @@ namespace RogueProtocol.EditorTools
         [MenuItem("Rogue Protocol/Regenerate Single Scene/06 Campaign")]
         public static void GenerateCampaignOnly() => RegenerateOne(SceneNames.Campaign);
 
-        /// <summary>Build Settings = every scene in SceneNames.BuildOrder that exists, in that order.</summary>
+        /// <summary>Build Settings = every scene in SceneNames.BuildOrder that exists, in that order, then the
+        /// fighters' training kit scenes (loaded by name next to the arena).</summary>
         private static void SyncBuildSettings()
         {
+            var kits = Directory.Exists(KitFolder)
+                ? Directory.GetFiles(KitFolder, "Kit_*.unity").Select(p => p.Replace('\\', '/'))
+                    .OrderBy(p => p, System.StringComparer.Ordinal)
+                : Enumerable.Empty<string>();
             EditorBuildSettings.scenes = SceneNames.BuildOrder
                 .Where(n => File.Exists(PathFor(n)))
-                .Select(n => new EditorBuildSettingsScene(PathFor(n), true))
+                .Select(PathFor)
+                .Concat(kits)
+                .Select(p => new EditorBuildSettingsScene(p, true))
                 .ToArray();
         }
 
@@ -1402,23 +1404,8 @@ namespace RogueProtocol.EditorTools
         private static readonly Vector4 LockerBackPx = new Vector4(46, 505, 173, 550);
         private static readonly Vector4 LockerDeployPx = new Vector4(857, 505, 985, 550);
 
-        // Where each fighter sits, left to right: front-left, back-left, back-right and front-right
-        // bench (pixels of the 1024x572 image: x0, y0 from the top-left, x1, y1).
-        // seat = the seated character's art (also the click area); floor = selection glow;
-        // stand = where a standing character's art goes, in front of the bench, feet on the floor.
-        private static readonly (Vector4 seat, Vector4 floor, Vector4 stand)[] LockerBenches =
-        {
-            (new Vector4(204, 239, 338, 477), new Vector4(228, 488, 364, 520), new Vector4(75, 225, 335, 505)),
-            (new Vector4(272, 262, 378, 420), new Vector4(255, 395, 395, 450), new Vector4(268, 215, 392, 425)),
-            (new Vector4(660, 262, 768, 420), new Vector4(645, 395, 785, 450), new Vector4(648, 215, 772, 425)),
-            (new Vector4(735, 220, 910, 495), new Vector4(710, 440, 935, 540), new Vector4(640, 132, 980, 500)),
-        };
         // Front benches are drawn last, so their fighters stand in front of the back ones.
         private static readonly int[] BenchDrawOrder = { 1, 2, 0, 3 };
-        private static readonly Vector2 StandingFeetPivot = new Vector2(0.447f, 0.004f);
-        // Seated art is lowered a little inside the seat rect so the hips rest on the seat
-        // and the feet reach the floor in front of the bench (pixels of the 1024x572 image).
-        private static readonly Vector4 SeatedArtOffset = new Vector4(0, 28, 0, 28);
 
         /// <summary>
         /// Fighter select over the locker-room art. Nothing is drawn on top of the image: each
@@ -1465,129 +1452,98 @@ namespace RogueProtocol.EditorTools
                 int i = System.Array.FindIndex(PlaceholderFighters, x => x.bench == b);
                 if (i < 0) continue;
                 var f = PlaceholderFighters[i];
-                var bench = LockerBenches[b];
                 var slotRoot = new GameObject($"Bench_{b + 1}", typeof(RectTransform));
                 slotRoot.transform.SetParent(art, false);
                 FitFraction(slotRoot.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
 
-                // Seated art goes on the bench seat; standing art stands in front of the bench.
-                // Fighters without art keep the seat spot as their click area.
-                var sprite = f.art != null ? ImportCharacterSprite(f.art, 100f, StandingFeetPivot) : null;
-                bool standing = sprite != null && f.pose == ArtPose.Standing;
-                var menuFrames = f.art != null ? LoadMenuFrames(f.art) : null;
-                // Menu frames with an idle loop but no seated frames (AQUASTAR): she idles standing whether or not she is
-                // picked, placed by her Menu.json rect (FEET_AT in Tools/make_fighter4_menu_frames.py).
-                bool alwaysStanding = menuFrames != null && menuFrames.idle.Length > 0 && menuFrames.seated.Length == 0;
-                if (menuFrames != null) sprite = alwaysStanding ? menuFrames.idle[0] : menuFrames.standUp[0];
-                var area = PxToFraction(menuFrames != null ? V4(menuFrames.layout.rect)
-                    : standing ? bench.stand
-                    : sprite != null ? bench.seat + SeatedArtOffset
-                    : bench.seat);
-                var floor = bench.floor;
-                if (standing) // glow under the standing fighter's feet
-                    floor = new Vector4(bench.stand.x + 40, bench.stand.w - 34, bench.stand.z - 40, bench.stand.w + 26);
+                // Every fighter has a character select animation (MenuFrames), placed by its Menu.json rect.
+                var menuFrames = LoadMenuFrames(f.folder);
+                if (menuFrames == null)
+                {
+                    Debug.LogWarning($"{f.name} has no character select frames in {f.folder}/MenuFrames; left out.");
+                    continue;
+                }
+                var sprite = menuFrames.standUp[0];
+                var area = PxToFraction(V4(menuFrames.layout.rect));
 
-                // Draw order: floor glow, bench shadow, the fighter.
-                var floorGlow = CreateFractionImage(slotRoot.transform, "SelectionGlow", PxToFraction(floor));
-                floorGlow.sprite = glow;
-                floorGlow.enabled = false;
+                // Switched on while the fighter is picked (invisible): their animation, idle life and name tag follow it.
+                var selected = CreateFractionImage(slotRoot.transform, "Selected", area);
+                selected.color = Color.clear;
+                selected.enabled = false;
 
                 // Bench overlay (behind the fighter): a contact shadow on the seat.
                 var benchLife = LoadBenchLife(b + 1);
-                if (benchLife != null)
+                if (benchLife?.shadow?.Length == 4)
                 {
-                    if (benchLife.shadow?.Length == 4)
-                    {
-                        var shadow = CreateFractionImage(slotRoot.transform, "BenchShadow", PxToFraction(V4(benchLife.shadow)));
-                        shadow.sprite = ImportCharacterSprite($"{BenchFolder}/Bench{b + 1}Shadow.png", 100f, new Vector2(0.5f, 0.5f));
-                        shadow.enabled = shadow.sprite != null;
-                    }
+                    var shadow = CreateFractionImage(slotRoot.transform, "BenchShadow", PxToFraction(V4(benchLife.shadow)));
+                    shadow.sprite = ImportCharacterSprite($"{BenchFolder}/Bench{b + 1}Shadow.png", 100f, new Vector2(0.5f, 0.5f));
+                    shadow.enabled = shadow.sprite != null;
                 }
 
                 var portrait = CreateFractionImage(slotRoot.transform, "Portrait", area);
                 portrait.enabled = false;
 
-                UiPoseFrames player = null;
-                if (menuFrames != null)
-                {
-                    // Selected: stands up, then idles. Pick cleared: sits back down.
-                    player = portrait.gameObject.AddComponent<UiPoseFrames>();
-                    var poseFrames = new SerializedObject(player);
-                    poseFrames.FindProperty("target").objectReferenceValue = portrait;
-                    // alwaysStanding: the idle loop plays in every state, so there is no sitting or standing up.
-                    SetArray(poseFrames.FindProperty("seated"), alwaysStanding ? menuFrames.idle : menuFrames.seated);
-                    poseFrames.FindProperty("seatedFps").floatValue = alwaysStanding ? menuFrames.layout.loopFps : menuFrames.layout.seatedFps;
-                    SetArray(poseFrames.FindProperty("standUp"), alwaysStanding ? menuFrames.idle : menuFrames.standUp);
-                    SetArray(poseFrames.FindProperty("sitDown"), alwaysStanding ? new Sprite[0] : menuFrames.sitDown);
-                    SetArray(poseFrames.FindProperty("idle"), menuFrames.idle);
-                    poseFrames.FindProperty("standUpFps").floatValue = menuFrames.layout.standUpFps;
-                    poseFrames.FindProperty("loopFps").floatValue = menuFrames.layout.loopFps;
-                    poseFrames.FindProperty("playWhenEnabled").objectReferenceValue = floorGlow;
-                    poseFrames.ApplyModifiedPropertiesWithoutUndo();
-                }
+                // Picked: stands up (AQUASTAR kneels, SOUL gets up off the floor), then idles. Pick cleared: back again.
+                var player = portrait.gameObject.AddComponent<UiPoseFrames>();
+                var poseFrames = new SerializedObject(player);
+                poseFrames.FindProperty("target").objectReferenceValue = portrait;
+                SetArray(poseFrames.FindProperty("seated"), menuFrames.seated);
+                poseFrames.FindProperty("seatedFps").floatValue = menuFrames.layout.seatedFps;
+                SetArray(poseFrames.FindProperty("standUp"), menuFrames.standUp);
+                SetArray(poseFrames.FindProperty("sitDown"), menuFrames.sitDown);
+                SetArray(poseFrames.FindProperty("idle"), menuFrames.idle);
+                poseFrames.FindProperty("standUpFps").floatValue = menuFrames.layout.standUpFps;
+                poseFrames.FindProperty("loopFps").floatValue = menuFrames.layout.loopFps;
+                poseFrames.FindProperty("playWhenEnabled").objectReferenceValue = selected;
+                poseFrames.ApplyModifiedPropertiesWithoutUndo();
 
-                if (sprite != null)
-                {
-                    // Breathing and a gentle sway; flexes and breathes faster while selected.
-                    // Seated characters sway less, so their hips stay on the seat. With menu frames it only
-                    // runs while seated: the rendered idle animation takes over once the fighter is up.
-                    var life = new SerializedObject(portrait.gameObject.AddComponent<UiIdleLife>());
-                    life.FindProperty("readyWhenEnabled").objectReferenceValue = floorGlow;
-                    if (!standing) life.FindProperty("swayDegrees").floatValue = 0.25f;
-                    if (player != null)
-                    {
-                        life.FindProperty("flexAmount").floatValue = 0f;
-                        life.FindProperty("stillWhileUp").objectReferenceValue = player;
-                    }
-                    life.ApplyModifiedPropertiesWithoutUndo();
-                }
+                // Breathing and a gentle sway while waiting; the rendered animation takes over once they're up.
+                var life = new SerializedObject(portrait.gameObject.AddComponent<UiIdleLife>());
+                life.FindProperty("readyWhenEnabled").objectReferenceValue = selected;
+                life.FindProperty("swayDegrees").floatValue = 0.25f;
+                life.FindProperty("flexAmount").floatValue = 0f;
+                life.FindProperty("stillWhileUp").objectReferenceValue = player;
+                life.ApplyModifiedPropertiesWithoutUndo();
 
                 var button = CreateHotspot(slotRoot.transform, "SelectButton", area.min, area.max);
                 button.transition = Selectable.Transition.None;
                 button.GetComponent<Image>().color = Color.clear; // invisible, still clickable
                 button.gameObject.AddComponent<RogueProtocol.Audio.UiSound>().Configure(hover, click);
 
-                // The fighter's name above their head while the pointer is over them (fighters with art only).
-                if (sprite != null)
-                {
-                    var tagRoot = new GameObject($"NameTag_{f.name}", typeof(RectTransform));
-                    tagRoot.transform.SetParent(nameTags.transform, false);
-                    var trt = tagRoot.GetComponent<RectTransform>();
-                    trt.anchorMin = trt.anchorMax = new Vector2((area.min.x + area.max.x) * 0.5f, area.max.y);
-                    trt.pivot = new Vector2(0.5f, 0f);
-                    trt.sizeDelta = new Vector2(420f, 80f);
-                    trt.anchoredPosition = new Vector2(0f, 10f);
-                    var group = tagRoot.AddComponent<CanvasGroup>();
-                    group.alpha = 0f;
-                    group.blocksRaycasts = group.interactable = false;
-                    var tagGlow = CreateFractionImage(tagRoot.transform, "Glow", (Vector2.zero, Vector2.one));
-                    tagGlow.sprite = glow;
-                    tagGlow.color = new Color(f.accent.r, f.accent.g, f.accent.b, 0.22f);
-                    tagGlow.rectTransform.offsetMin = new Vector2(30f, 0f);
-                    tagGlow.rectTransform.offsetMax = new Vector2(-30f, 0f);
-                    var tagName = MonoText(tagRoot.transform, "Name", f.name, 40, f.accent, tagFont,
-                        new Vector2(0f, 10f), new Vector2(420f, 56f));
-                    var tagShadow = tagName.gameObject.AddComponent<Shadow>();
-                    tagShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
-                    tagShadow.effectDistance = new Vector2(3f, -3f);
-                    var underline = CreateFractionImage(tagRoot.transform, "Underline", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
-                    underline.sprite = glow;
-                    underline.color = new Color(f.accent.r, f.accent.g, f.accent.b, 0.9f);
-                    Place(underline.rectTransform, new Vector2(0f, -22f), new Vector2(260f, 6f));
-                    button.gameObject.AddComponent<UiHoverTag>().Configure(group);
-                }
+                // The fighter's name above their head while the pointer is over them or they're picked.
+                var tagRoot = new GameObject($"NameTag_{f.name}", typeof(RectTransform));
+                tagRoot.transform.SetParent(nameTags.transform, false);
+                var trt = tagRoot.GetComponent<RectTransform>();
+                trt.anchorMin = trt.anchorMax = new Vector2((area.min.x + area.max.x) * 0.5f, area.max.y);
+                trt.pivot = new Vector2(0.5f, 0f);
+                trt.sizeDelta = new Vector2(420f, 80f);
+                trt.anchoredPosition = new Vector2(0f, 10f);
+                var group = tagRoot.AddComponent<CanvasGroup>();
+                group.alpha = 0f;
+                group.blocksRaycasts = group.interactable = false;
+                var tagGlow = CreateFractionImage(tagRoot.transform, "Glow", (Vector2.zero, Vector2.one));
+                tagGlow.sprite = glow;
+                tagGlow.color = new Color(f.accent.r, f.accent.g, f.accent.b, 0.22f);
+                tagGlow.rectTransform.offsetMin = new Vector2(30f, 0f);
+                tagGlow.rectTransform.offsetMax = new Vector2(-30f, 0f);
+                var tagName = MonoText(tagRoot.transform, "Name", f.name, 40, f.accent, tagFont,
+                    new Vector2(0f, 10f), new Vector2(420f, 56f));
+                var tagShadow = tagName.gameObject.AddComponent<Shadow>();
+                tagShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+                tagShadow.effectDistance = new Vector2(3f, -3f);
+                var underline = CreateFractionImage(tagRoot.transform, "Underline", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+                underline.sprite = glow;
+                underline.color = new Color(f.accent.r, f.accent.g, f.accent.b, 0.9f);
+                Place(underline.rectTransform, new Vector2(0f, -22f), new Vector2(260f, 6f));
+                button.gameObject.AddComponent<UiHoverTag>().Configure(group, selected);   // also while picked
 
                 var element = slotsProp.GetArrayElementAtIndex(i);
                 element.FindPropertyRelative("fighterName").stringValue = f.name;
-                element.FindPropertyRelative("accent").colorValue = f.accent;
                 element.FindPropertyRelative("portrait").objectReferenceValue = sprite;
                 element.FindPropertyRelative("button").objectReferenceValue = button;
                 element.FindPropertyRelative("portraitImage").objectReferenceValue = portrait;
-                element.FindPropertyRelative("selectionHighlight").objectReferenceValue = floorGlow;
-                // Fighters who stand up when picked don't need the floor glow to show it.
-                element.FindPropertyRelative("showHighlight").boolValue = menuFrames == null;
-                element.FindPropertyRelative("nameLabel").objectReferenceValue = null;
-                element.FindPropertyRelative("playable").boolValue = HasArenaFrames(f.art);
+                element.FindPropertyRelative("selectionHighlight").objectReferenceValue = selected;
+                element.FindPropertyRelative("playable").boolValue = HasArenaFrames(f.folder);
             }
             nameTags.transform.SetAsLastSibling();
 
@@ -1988,30 +1944,65 @@ namespace RogueProtocol.EditorTools
             }
             // Only re-import when a setting differs: there are thousands of frames, and re-importing each one (and so
             // repacking its atlas) on every regenerate made it slow.
+            if (ApplySpriteSettings(importer, pixelsPerUnit, pivot)) importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        /// <summary>
+        /// Gives a whole folder's worth of frames their sprite settings in one batch, before they are loaded one by
+        /// one. New frames come in with default settings; fixing them one at a time re-imports each straight away,
+        /// and each re-import repacks the frames' atlas from scratch (about 10 s each: a fighter's new frames took
+        /// most of an hour). In a batch Unity imports them together and packs the atlas once.
+        /// </summary>
+        private static void PrepareCharacterSprites(IEnumerable<string> paths, float pixelsPerUnit, Vector2 pivot)
+        {
+            var toFix = paths.Select(p => AssetImporter.GetAtPath(p) as TextureImporter)
+                .Where(i => i != null && !SpriteSettingsUpToDate(i, pixelsPerUnit, pivot)).ToList();
+            if (toFix.Count == 0) return;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var importer in toFix)
+                {
+                    ApplySpriteSettings(importer, pixelsPerUnit, pivot);
+                    importer.SaveAndReimport();            // queued until StopAssetEditing
+                }
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+            }
+        }
+
+        private static bool SpriteSettingsUpToDate(TextureImporter importer, float pixelsPerUnit, Vector2 pivot)
+        {
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
-            bool upToDate = importer.textureType == TextureImporterType.Sprite &&
-                            importer.spriteImportMode == SpriteImportMode.Single &&
-                            Mathf.Approximately(importer.spritePixelsPerUnit, pixelsPerUnit) &&
-                            !importer.mipmapEnabled && importer.alphaIsTransparency &&
-                            importer.textureCompression == TextureImporterCompression.Uncompressed &&
-                            settings.spriteAlignment == (int)SpriteAlignment.Custom &&
-                            (settings.spritePivot - pivot).sqrMagnitude < 1e-10f;
-            if (!upToDate)
-            {
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.spritePixelsPerUnit = pixelsPerUnit;
-                importer.mipmapEnabled = false;
-                importer.alphaIsTransparency = true;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                importer.ReadTextureSettings(settings);
-                settings.spriteAlignment = (int)SpriteAlignment.Custom;
-                settings.spritePivot = pivot;
-                importer.SetTextureSettings(settings);
-                importer.SaveAndReimport();
-            }
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            return importer.textureType == TextureImporterType.Sprite &&
+                   importer.spriteImportMode == SpriteImportMode.Single &&
+                   Mathf.Approximately(importer.spritePixelsPerUnit, pixelsPerUnit) &&
+                   !importer.mipmapEnabled && importer.alphaIsTransparency &&
+                   importer.textureCompression == TextureImporterCompression.Uncompressed &&
+                   settings.spriteAlignment == (int)SpriteAlignment.Custom &&
+                   (settings.spritePivot - pivot).sqrMagnitude < 1e-10f;
+        }
+
+        /// <summary>Sets a character sprite's import settings; false if they were already right (nothing to do).</summary>
+        private static bool ApplySpriteSettings(TextureImporter importer, float pixelsPerUnit, Vector2 pivot)
+        {
+            if (SpriteSettingsUpToDate(importer, pixelsPerUnit, pivot)) return false;
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = pixelsPerUnit;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+            settings.spritePivot = pivot;
+            importer.SetTextureSettings(settings);
+            return true;
         }
 
         private const string ArenaBackgroundPath = "Assets/Art/Backgrounds/TrainingRoom.png";
@@ -2074,11 +2065,10 @@ namespace RogueProtocol.EditorTools
         /// dummy made from the same frames, and the HUD (health, energy, special, dummy health, popups).
         /// </summary>
         /// <summary>A fighter's arena frames folder: ArenaFrames next to their character select art.</summary>
-        private static string ArenaFolderFor(string art) =>
-            art == null ? null : Path.GetDirectoryName(art).Replace('\\', '/') + "/ArenaFrames";
+        private static string ArenaFolderFor(string fighterFolder) => fighterFolder + "/ArenaFrames";
 
-        private static bool HasArenaFrames(string art) =>
-            ArenaFolderFor(art) is string folder && SceneFingerprint.Exists(folder + "/Arena.json");
+        private static bool HasArenaFrames(string fighterFolder) =>
+            SceneFingerprint.Exists(ArenaFolderFor(fighterFolder) + "/Arena.json");
 
         /// <summary>
         /// One fighter's training kit, built under <paramref name="kitRoot"/>: the fighter (side-view frames driven
@@ -2102,6 +2092,7 @@ namespace RogueProtocol.EditorTools
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .OrderBy(path => path, System.StringComparer.Ordinal)
                 .ToArray();
+            PrepareCharacterSprites(paths, layout.pixelsPerUnit, pivot);      // new frames: one batch, one atlas pack
             Sprite[] Group(string prefix) => paths
                 .Where(path => Path.GetFileName(path).StartsWith(prefix + "_"))
                 .Select(path => ImportCharacterSprite(path, layout.pixelsPerUnit, pivot))
@@ -2562,8 +2553,49 @@ namespace RogueProtocol.EditorTools
         /// <summary>
         /// Training arena in the training room: SENTRY runs with A / D, jumps with W and crouches with S.
         /// </summary>
+        // Each fighter's training kit is its own scene here (Kit_NAME), loaded next to the arena for the picked fighter only.
+        private const string KitFolder = "Assets/Scenes/Kits";
+
+        /// <summary>
+        /// One scene per fighter with arena frames: their training kit (the fighter, their hologram dummy, their
+        /// special), saved switched off for TrainingSetup to load, connect and switch on. Kit scenes of fighters no
+        /// longer on the roster are deleted. Returns each kit's fighter index, name, HUD special name and scene name.
+        /// </summary>
+        private static List<(int index, string name, string special, string sceneName)> BuildTrainingKits(Material unlit)
+        {
+            Directory.CreateDirectory(KitFolder);
+            var kits = new List<(int index, string name, string special, string sceneName)>();
+            for (int i = 0; i < PlaceholderFighters.Length; i++)
+            {
+                var f = PlaceholderFighters[i];
+                if (!HasArenaFrames(f.folder)) continue;
+                var kitScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                var kitRoot = new GameObject($"Kit_{f.name}");
+                SceneManager.MoveGameObjectToScene(kitRoot, kitScene);
+                // No HUD in a kit scene: TrainingSetup connects the arena's HUD when it loads the kit.
+                if (!AddTrainingFighter(kitScene, unlit, null, ArenaFolderFor(f.folder), f.name, kitRoot.transform))
+                    continue;
+                string special = FighterTuning.SpecialName(f.name) ??
+                    (kitRoot.GetComponentInChildren<EyeLaser>(true) != null ? "LASER"
+                    : kitRoot.GetComponentInChildren<PistonStrike>(true) != null ? "PISTON"
+                    : kitRoot.GetComponentInChildren<PistolShot>(true) != null ? "PISTOL" : "SPECIAL");
+                kitRoot.SetActive(false);             // TrainingSetup switches it on once it's connected
+                string sceneName = $"Kit_{f.name}";
+                string path = $"{KitFolder}/{sceneName}.unity";
+                EditorSceneManager.SaveScene(kitScene, path);
+                SceneFingerprint.AlsoScene(path);     // its art counts toward the arena scene's changes
+                kits.Add((i, f.name, special, sceneName));
+            }
+            // Kit scenes left over from fighters who are no longer on the roster.
+            foreach (var old in Directory.GetFiles(KitFolder, "Kit_*.unity"))
+                if (!kits.Any(k => Path.GetFileNameWithoutExtension(old) == k.sceneName))
+                    AssetDatabase.DeleteAsset(old.Replace('\\', '/'));
+            return kits;
+        }
+
         private static void BuildGameplay()
         {
+            var kits = BuildTrainingKits(AssetDatabase.LoadAssetAtPath<Material>(UnlitSpriteMaterial));
             var (scene, canvas) = NewMenuScene();
 
             // Background: a world-space sprite behind the fighters.
@@ -2602,25 +2634,10 @@ namespace RogueProtocol.EditorTools
             iso.FindProperty("material").objectReferenceValue = unlitMat;
             iso.ApplyModifiedPropertiesWithoutUndo();
 
-            // One training kit per fighter on the roster that has arena frames; the picked one is switched on.
+            // The fighters' kits: TrainingSetup loads the picked one's scene next to the arena.
             var setupGo = new GameObject("TrainingSetup");
             SceneManager.MoveGameObjectToScene(setupGo, scene);
             var setup = setupGo.AddComponent<TrainingSetup>();
-            var kits = new List<(int index, string name, GameObject root)>();
-            for (int i = 0; i < PlaceholderFighters.Length; i++)
-            {
-                var f = PlaceholderFighters[i];
-                if (!HasArenaFrames(f.art)) continue;
-                var kitRoot = new GameObject($"Kit_{f.name}");
-                SceneManager.MoveGameObjectToScene(kitRoot, scene);
-                if (!AddTrainingFighter(scene, unlitMat, hud, ArenaFolderFor(f.art), f.name, kitRoot.transform))
-                {
-                    Object.DestroyImmediate(kitRoot);
-                    continue;
-                }
-                kitRoot.SetActive(false);             // TrainingSetup switches on the picked fighter's kit
-                kits.Add((i, f.name, kitRoot));
-            }
             var sso = new SerializedObject(setup);
             var kitsProp = sso.FindProperty("kits");
             kitsProp.arraySize = kits.Count;
@@ -2631,11 +2648,8 @@ namespace RogueProtocol.EditorTools
                 e.FindPropertyRelative("fighterName").stringValue = kits[k].name;
                 e.FindPropertyRelative("unitTag").stringValue = $"// UNIT {k + 1:00}";   // playable fighters: 01, 02, ...
                 e.FindPropertyRelative("accent").colorValue = PlayerHudColor;   // one HUD look for every fighter
-                e.FindPropertyRelative("specialName").stringValue = FighterTuning.SpecialName(kits[k].name) ??
-                    (kits[k].root.GetComponentInChildren<EyeLaser>(true) != null ? "LASER"
-                    : kits[k].root.GetComponentInChildren<PistonStrike>(true) != null ? "PISTON"
-                    : kits[k].root.GetComponentInChildren<PistolShot>(true) != null ? "PISTOL" : "SPECIAL");
-                e.FindPropertyRelative("root").objectReferenceValue = kits[k].root;
+                e.FindPropertyRelative("specialName").stringValue = kits[k].special;
+                e.FindPropertyRelative("sceneName").stringValue = kits[k].sceneName;
             }
             sso.FindProperty("hud").objectReferenceValue = hud;
             sso.ApplyModifiedPropertiesWithoutUndo();

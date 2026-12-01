@@ -212,6 +212,9 @@ namespace RogueProtocol.Gameplay
         public float SpecialCost01 => specialCost / maxEnergy;
         /// <summary>While true (e.g. during the arena intro) the keyboard is ignored.</summary>
         public bool InputLocked { get; set; }
+
+        /// <summary>Connects the arena's HUD (the fighter's kit is its own scene, loaded next to the arena).</summary>
+        public void SetHud(TrainingHud arenaHud) => hud = arenaHud;
         public bool Grounded => _grounded;
 
         private bool _held, _entrance;

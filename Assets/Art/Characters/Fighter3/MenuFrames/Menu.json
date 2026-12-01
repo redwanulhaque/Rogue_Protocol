@@ -1,11 +1,11 @@
 {
   "rect": [
-    679.9,
-    257.9,
-    773.2,
-    427.9
+    495.9,
+    265.2,
+    681.2,
+    486.6
   ],
-  "standUpFps": 12,
-  "loopFps": 12,
-  "seatedFps": 24
+  "seatedFps": 15,
+  "standUpFps": 15,
+  "loopFps": 12
 }
