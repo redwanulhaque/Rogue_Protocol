@@ -45,35 +45,16 @@ namespace RogueProtocol.EditorTools
         // Roster: name, accent colour, character art (null = placeholder until the art exists), the
         // art's pose, and which bench (index into LockerBenches: 0 front-left, 1 back-left, 2 back-right,
         // 3 front-right). Roster order is the fighter index saved in GameSession.
-        // artBench: the bench the art's menu animation was laid out for (MenuFrames/Menu.json rect), when the
-        // art is borrowed from a fighter on another bench; -1 = laid out for this fighter's own bench.
-        private static readonly (string name, Color accent, string art, ArtPose pose, int bench, int artBench)[] PlaceholderFighters =
+        private static readonly (string name, Color accent, string art, ArtPose pose, int bench)[] PlaceholderFighters =
         {
-            ("NYX HALCYON", new Color(0.75f, 0.35f, 1.00f), null, ArtPose.Standing, 1, -1),
-            // Placeholder model: SENTRY's art and arena frames until SOUL's own exist (then point art at them).
-            ("SOUL", new Color(0.55f, 1.00f, 0.78f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 2, 0),
-            ("SENTRY", new Color(1.00f, 0.22f, 0.28f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 0, -1),
+            ("NYX HALCYON", new Color(0.75f, 0.35f, 1.00f), null, ArtPose.Standing, 1),
+            // Streetwear model rigged on Mixamo, playing SENTRY's clips: Tools/fighter3_arena_frames.py and
+            // Tools/fighter3_menu_frames.py (+ their make_ scripts).
+            ("SOUL", new Color(0.55f, 1.00f, 0.78f), "Assets/Art/Characters/Fighter3/Portrait.png", ArtPose.SeatedFront, 2),
+            ("SENTRY", new Color(1.00f, 0.22f, 0.28f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 0),
             // Rendered by Tools/fighter2_arena_frames.py and Tools/fighter2_menu_frames.py (+ their make_ scripts).
-            ("LANKYLEGS", new Color(0.10f, 0.85f, 1.00f), "Assets/Art/Characters/Fighter2/Portrait.png", ArtPose.SeatedFront, 3, -1),
+            ("LANKYLEGS", new Color(0.10f, 0.85f, 1.00f), "Assets/Art/Characters/Fighter2/Portrait.png", ArtPose.SeatedFront, 3),
         };
-
-        /// <summary>
-        /// Moves a menu-art rect (pixels of the locker-room art) laid out for one bench onto another: scaled by the
-        /// seats' heights (benches further back are smaller) about the middle of the seat's front edge.
-        /// </summary>
-        private static Vector4 RebenchRect(Vector4 rect, int fromBench, int toBench)
-        {
-            if (fromBench < 0 || fromBench == toBench) return rect;
-            var from = LockerBenches[fromBench].seat;
-            var to = LockerBenches[toBench].seat;
-            float scale = (to.w - to.y) / (from.w - from.y);
-            var fromAnchor = new Vector2((from.x + from.z) * 0.5f, from.w);
-            var toAnchor = new Vector2((to.x + to.z) * 0.5f, to.w);
-            Vector2 Map(float x, float y) => toAnchor + (new Vector2(x, y) - fromAnchor) * scale;
-            var min = Map(rect.x, rect.y);
-            var max = Map(rect.z, rect.w);
-            return new Vector4(min.x, min.y, max.x, max.y);
-        }
 
         private const string BenchFolder = "Assets/Art/UI/LockerBench";
 
@@ -1489,7 +1470,7 @@ namespace RogueProtocol.EditorTools
                 bool standing = sprite != null && f.pose == ArtPose.Standing;
                 var menuFrames = f.art != null ? LoadMenuFrames(f.art) : null;
                 if (menuFrames != null) sprite = menuFrames.standUp[0];
-                var area = PxToFraction(menuFrames != null ? RebenchRect(V4(menuFrames.layout.rect), f.artBench, b)
+                var area = PxToFraction(menuFrames != null ? V4(menuFrames.layout.rect)
                     : standing ? bench.stand
                     : sprite != null ? bench.seat + SeatedArtOffset
                     : bench.seat);

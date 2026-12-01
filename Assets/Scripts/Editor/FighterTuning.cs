@@ -52,13 +52,23 @@ namespace RogueProtocol.EditorTools
         }
 
         /// <summary>
-        /// SOUL: a spectral duelist. Placeholder model: SENTRY's frames (same moves: punch chain, uppercut, kick,
-        /// backflip, block / parry), tinted ghost-green. Lighter hits than SENTRY, but a wider parry
-        /// window, a longer counter, faster energy and a cheap half-bar beam: plays around parries and pressure.
+        /// SOUL: a streetwear duelist with a green visor (Tools/fighter3_arena_frames.py: SOUL's model playing SENTRY's
+        /// clips, so the same moves: punch chain, uppercut, kick, backflip, block / parry). Lighter hits than SENTRY,
+        /// but a wider parry window, a longer counter, faster energy and a cheap half-bar beam from the visor: plays
+        /// around parries and pressure.
         /// </summary>
         private static void Soul(SerializedObject f)
         {
-            Colour(f, "bodyTint", new Color(0.78f, 1f, 0.88f, 1f));
+            // SOUL is about 0.85 x SENTRY's height (1.7 m against 2 m): reach and where hits land scale with him (the
+            // defaults are SENTRY's). The sparring dummy is SOUL's own hologram, so the contact heights shrink too.
+            const float Size = 0.85f;
+            Float(f, "attackReach", 1.9f * Size);
+            Float(f, "uppercutReach", 1.6f * Size);
+            Float(f, "kickReach", 2.8f * Size);
+            Prop(f, "impactHeights").vector4Value = new Vector4(3.7f, 4.1f, 2.9f, 2.6f) * Size;
+            Vector(f, "laserBody", new Vector2(0.45f, 4.8f * Size));
+            Float(f, "bodySpacing", 1.0f * Size);
+
             Colour(f, "strikeTrailColor", new Color(0.45f, 1f, 0.75f, 0.4f));
             Int(f, "strikeTrailFrames", 8);
 
