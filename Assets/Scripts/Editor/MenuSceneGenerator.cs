@@ -18,9 +18,9 @@ using UnityEngine.UI;
 namespace RogueProtocol.EditorTools
 {
     /// <summary>
-    /// Builds the five scenes in the menu flow, wires their buttons and adds them
-    /// to Build Settings in order. Run from: Rogue Protocol > Generate Menu Scenes.
-    /// Placeholder visuals only; restyle the scenes freely afterwards.
+    /// Builds the game's scenes from code, wires their buttons and adds them to Build Settings in order.
+    /// Rogue Protocol > Generate Menu Scenes rebuilds only the scenes whose code or assets changed (SceneFingerprint);
+    /// Force Rebuild All Scenes rebuilds every one; Regenerate Single Scene always rebuilds the one picked.
     /// </summary>
     public static class MenuSceneGenerator
     {
@@ -68,8 +68,8 @@ namespace RogueProtocol.EditorTools
         private static BenchLife LoadBenchLife(int benchNumber)
         {
             string path = $"{BenchFolder}/Bench{benchNumber}Life.json";
-            if (!File.Exists(path)) return null;
-            return JsonUtility.FromJson<BenchLife>(File.ReadAllText(path));
+            if (!SceneFingerprint.Exists(path)) return null;
+            return JsonUtility.FromJson<BenchLife>(SceneFingerprint.Read(path));
         }
 
         /// <summary>Optional character select animation next to a fighter's art, in {art folder}/MenuFrames
@@ -95,9 +95,10 @@ namespace RogueProtocol.EditorTools
         {
             string folder = Path.GetDirectoryName(art).Replace('\\', '/') + "/MenuFrames";
             string json = folder + "/Menu.json";
-            if (!File.Exists(json)) return null;
-            var layout = JsonUtility.FromJson<MenuFramesLayout>(File.ReadAllText(json));
+            if (!SceneFingerprint.Exists(json)) return null;
+            var layout = JsonUtility.FromJson<MenuFramesLayout>(SceneFingerprint.Read(json));
             if (layout?.rect?.Length != 4) return null;
+            SceneFingerprint.Folder(folder);                     // added or removed frames change the scene
             var paths = AssetDatabase.FindAssets("t:Texture2D", new[] { folder })
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .OrderBy(path => path, System.StringComparer.Ordinal)
@@ -181,56 +182,95 @@ namespace RogueProtocol.EditorTools
 
         private static Font _font;
 
-        [MenuItem("Rogue Protocol/Generate Menu Scenes")]
-        public static void Generate()
+        // Every scene: its name, its Build method (by name, for its fingerprint) and the method itself.
+        private static readonly (string scene, string method, System.Action build)[] Builders =
+        {
+            (SceneNames.Intro, nameof(BuildIntro), BuildIntro),
+            (SceneNames.MainMenu, nameof(BuildMainMenu), BuildMainMenu),
+            (SceneNames.CharacterSelect, nameof(BuildCharacterSelect), BuildCharacterSelect),
+            (SceneNames.ModeSelect, nameof(BuildModeSelect), BuildModeSelect),
+            (SceneNames.Gameplay, nameof(BuildGameplay), BuildGameplay),
+            (SceneNames.Campaign, nameof(BuildCampaign), BuildCampaign),
+        };
+
+        /// <summary>
+        /// Rebuilds only the scenes whose code or assets changed since they were last generated (see
+        /// SceneFingerprint); the others are left untouched, including any edits made to them by hand.
+        /// </summary>
+        [MenuItem("Rogue Protocol/Generate Menu Scenes", priority = 0)]
+        public static void Generate() => GenerateScenes(force: false);
+
+        /// <summary>Rebuilds every scene, changed or not.</summary>
+        [MenuItem("Rogue Protocol/Force Rebuild All Scenes", priority = 1)]
+        public static void GenerateAll() => GenerateScenes(force: true);
+
+        private static void GenerateScenes(bool force)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-            var existing = SceneNames.BuildOrder.Where(n => File.Exists(PathFor(n))).ToArray();
-            if (existing.Length > 0 &&
-                !EditorUtility.DisplayDialog("Overwrite scenes?",
-                    "These scenes already exist and will be replaced:\n\n" + string.Join("\n", existing),
-                    "Overwrite", "Cancel"))
+            var todo = Builders.Where(b => force || !SceneFingerprint.IsUpToDate(b.scene, PathFor(b.scene), b.method))
+                .ToArray();
+            if (todo.Length == 0)
+            {
+                SyncBuildSettings();
+                Debug.Log("Rogue Protocol: every scene is up to date; nothing was regenerated.");
+                return;
+            }
+            var replaced = todo.Where(b => File.Exists(PathFor(b.scene))).Select(b => b.scene).ToArray();
+            if (replaced.Length > 0 &&
+                !EditorUtility.DisplayDialog(force ? "Rebuild all scenes?" : "Rebuild changed scenes?",
+                    (force ? "These scenes will be replaced:\n\n" : "These scenes changed and will be replaced:\n\n") +
+                    string.Join("\n", replaced) +
+                    (force ? "" : "\n\nThe other scenes are up to date and stay as they are."),
+                    "Rebuild", "Cancel"))
             {
                 return;
             }
 
             Directory.CreateDirectory(SceneFolder);
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-            BuildIntro();
-            BuildMainMenu();
-            BuildCharacterSelect();
-            BuildModeSelect();
-            BuildGameplay();
-            BuildCampaign();
-
+            foreach (var b in todo) BuildAndRecord(b.scene, b.method, b.build);
             SyncBuildSettings();
-
             AssetDatabase.SaveAssets();
-            EditorSceneManager.OpenScene(PathFor(SceneNames.Intro));
-            Debug.Log("Rogue Protocol: menu scenes generated and added to Build Settings.");
+            EditorSceneManager.OpenScene(PathFor(todo[0].scene));
+            Debug.Log("Rogue Protocol: rebuilt " + string.Join(", ", todo.Select(b => b.scene)) +
+                      (todo.Length < Builders.Length ? $" ({Builders.Length - todo.Length} up to date, left as they were)." : "."));
+        }
+
+        // For the Scene Status window.
+        /// <summary>The scenes the generator builds, in build order: name and Build method.</summary>
+        public static IEnumerable<(string scene, string method)> GeneratedScenes => Builders.Select(b => (b.scene, b.method));
+        public static string ScenePath(string sceneName) => PathFor(sceneName);
+        /// <summary>Rebuilds one scene now (changed or not).</summary>
+        public static void RebuildScene(string sceneName) => RegenerateOne(sceneName);
+
+        /// <summary>Builds one scene and records its fingerprint (what it was built from).</summary>
+        private static void BuildAndRecord(string sceneName, string method, System.Action build)
+        {
+            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            SceneFingerprint.BeginBuild();
+            build();
+            SceneFingerprint.Record(sceneName, PathFor(sceneName), method);
         }
 
         // ---------- Scenes ----------
 
         [MenuItem("Rogue Protocol/Regenerate Single Scene/01 Intro")]
-        public static void GenerateIntroOnly() => RegenerateOne(BuildIntro, SceneNames.Intro);
+        public static void GenerateIntroOnly() => RegenerateOne(SceneNames.Intro);
 
         [MenuItem("Rogue Protocol/Regenerate Single Scene/02 Main Menu")]
-        public static void GenerateMainMenuOnly() => RegenerateOne(BuildMainMenu, SceneNames.MainMenu);
+        public static void GenerateMainMenuOnly() => RegenerateOne(SceneNames.MainMenu);
 
         [MenuItem("Rogue Protocol/Regenerate Single Scene/03 Character Select")]
-        public static void GenerateCharacterSelectOnly() => RegenerateOne(BuildCharacterSelect, SceneNames.CharacterSelect);
+        public static void GenerateCharacterSelectOnly() => RegenerateOne(SceneNames.CharacterSelect);
 
         [MenuItem("Rogue Protocol/Regenerate Single Scene/04 Mode Select")]
-        public static void GenerateModeSelectOnly() => RegenerateOne(BuildModeSelect, SceneNames.ModeSelect);
+        public static void GenerateModeSelectOnly() => RegenerateOne(SceneNames.ModeSelect);
 
         [MenuItem("Rogue Protocol/Regenerate Single Scene/05 Training")]
-        public static void GenerateGameplayOnly() => RegenerateOne(BuildGameplay, SceneNames.Gameplay);
+        public static void GenerateGameplayOnly() => RegenerateOne(SceneNames.Gameplay);
 
         [MenuItem("Rogue Protocol/Regenerate Single Scene/06 Campaign")]
-        public static void GenerateCampaignOnly() => RegenerateOne(BuildCampaign, SceneNames.Campaign);
+        public static void GenerateCampaignOnly() => RegenerateOne(SceneNames.Campaign);
 
         /// <summary>Build Settings = every scene in SceneNames.BuildOrder that exists, in that order.</summary>
         private static void SyncBuildSettings()
@@ -241,12 +281,13 @@ namespace RogueProtocol.EditorTools
                 .ToArray();
         }
 
-        private static void RegenerateOne(System.Action build, string sceneName)
+        /// <summary>Always rebuilds the one scene (changed or not).</summary>
+        private static void RegenerateOne(string sceneName)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var b = Builders.First(x => x.scene == sceneName);
             Directory.CreateDirectory(SceneFolder);
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            build();
+            BuildAndRecord(b.scene, b.method, b.build);
             SyncBuildSettings();          // a new scene joins the build
             AssetDatabase.SaveAssets();
             EditorSceneManager.OpenScene(PathFor(sceneName));
@@ -1987,7 +2028,7 @@ namespace RogueProtocol.EditorTools
             public int punchHit = 8, uppercutHit = 30, kickHit = 36;
             public float[] backflipAir;
             public float[] eye;
-            // Fighters with their own J chain (Kick1 / Kick2 / Kick3), a sweep (DownKick) and a special pose (Piston).
+            // Fighters with their own K chain (Kick1 / Kick2 / Kick3), a sweep (DownKick) and a special pose (Piston).
             public float sweepFps = 48f, specialFps = 48f;
             public int chain2Hit = 10, chain3Hit = 17, sweepHit = 15;
             // Piston Strike: the sole when the leg locks out (units from the feet) and its timing in seconds.
@@ -2023,7 +2064,7 @@ namespace RogueProtocol.EditorTools
             art == null ? null : Path.GetDirectoryName(art).Replace('\\', '/') + "/ArenaFrames";
 
         private static bool HasArenaFrames(string art) =>
-            ArenaFolderFor(art) is string folder && File.Exists(folder + "/Arena.json");
+            ArenaFolderFor(art) is string folder && SceneFingerprint.Exists(folder + "/Arena.json");
 
         /// <summary>
         /// One fighter's training kit, built under <paramref name="kitRoot"/>: the fighter (side-view frames driven
@@ -2034,14 +2075,15 @@ namespace RogueProtocol.EditorTools
                                                string fighterName, Transform kitRoot)
         {
             string json = framesFolder + "/Arena.json";
-            if (!File.Exists(json))
+            if (!SceneFingerprint.Exists(json))
             {
                 Debug.LogWarning($"Training fighter frames missing in {framesFolder}. " +
                                  "Run Tools/fighter1_arena_frames.py and Tools/make_fighter1_arena_frames.py.");
                 return false;
             }
-            var layout = JsonUtility.FromJson<ArenaFramesLayout>(File.ReadAllText(json));
+            var layout = JsonUtility.FromJson<ArenaFramesLayout>(SceneFingerprint.Read(json));
             var pivot = layout.pivot?.Length == 2 ? new Vector2(layout.pivot[0], layout.pivot[1]) : new Vector2(0.5f, 0f);
+            SceneFingerprint.Folder(framesFolder);               // added or removed frames change the scene
             var paths = AssetDatabase.FindAssets("t:Texture2D", new[] { framesFolder })
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .OrderBy(path => path, System.StringComparer.Ordinal)
@@ -2058,13 +2100,13 @@ namespace RogueProtocol.EditorTools
             var crouchWalk = Group("CrouchWalk");
             Sprite[] GroupOr(string prefix, string fallback) => Group(prefix) is var g && g.Length > 0 ? g : Group(fallback);
             // SENTRY's frames are named Punch / Uppercut / Kick; a kicker's are Kick1 / UpKick / ForwardKick.
-            var attack = GroupOr("Punch", "Kick1");          // J (the first hit of the chain)
+            var attack = GroupOr("Punch", "Kick1");          // K (the first hit of the chain)
             var chain2 = Group("Kick2");
             var chain3 = Group("Kick3");
-            var uppercut = GroupOr("Uppercut", "UpKick");    // W + J
-            var kick = GroupOr("Kick", "ForwardKick");       // A / D + J
-            var backflip = Group("Backflip");                // S + J
-            var sweep = Group("DownKick");                   // S + J for fighters without a backflip
+            var uppercut = GroupOr("Uppercut", "UpKick");    // W + K
+            var kick = GroupOr("Kick", "ForwardKick");       // A / D + K
+            var backflip = Group("Backflip");                // S + K
+            var sweep = Group("DownKick");                   // S + K for fighters without a backflip
             var special = Group("Piston");                   // the pose while the special runs
             var block = Group("Block");
             var blockHit = Group("BlockHit");
@@ -2100,9 +2142,9 @@ namespace RogueProtocol.EditorTools
 
             // His look: blue lightning crackling off his eye, following the eye through every frame.
             string trackPath = framesFolder + "/EyeTrack.json";
-            if (File.Exists(trackPath) && shadowSprite != null)
+            if (SceneFingerprint.Exists(trackPath) && shadowSprite != null)
             {
-                var track = JsonUtility.FromJson<EyeTrackFile>(File.ReadAllText(trackPath));
+                var track = JsonUtility.FromJson<EyeTrackFile>(SceneFingerprint.Read(trackPath));
                 if (track?.frames != null && track.frames.Length > 0)
                 {
                     var lightning = new GameObject("EyeLightning");
@@ -2117,11 +2159,11 @@ namespace RogueProtocol.EditorTools
 
 
             // Sparring dummy and HUD only once there are attacks to use them with; until then he just moves.
-            bool combat = true;    // the hologram test dummy (passive: it only takes hits) and its health bar
+            bool combat = true;    // the hologram test dummy (it only takes hits) and its health bar
             var dummy = combat
                 ? AddTrainingDummy(scene, unlit, shadowSprite,
-                    holoIdle.Length > 0 ? holoIdle : idle, new Sprite[0],   // a passive dummy: no attack frames
-                    holoIdle.Length > 0 ? layout.idleFps / 2f : layout.idleFps, layout.attackFps)
+                    holoIdle.Length > 0 ? holoIdle : idle,
+                    holoIdle.Length > 0 ? layout.idleFps / 2f : layout.idleFps)
                 : null;
             if (dummy != null) dummy.transform.SetParent(kitRoot, true);
 
@@ -2266,7 +2308,7 @@ namespace RogueProtocol.EditorTools
 
         /// <summary>Translucent neon copy of the fighter, facing the player, for sparring.</summary>
         private static TrainingDummy AddTrainingDummy(Scene scene, Material unlit, Sprite glow,
-                                                      Sprite[] idle, Sprite[] attack, float idleFps, float attackFps)
+                                                      Sprite[] idle, float idleFps)
         {
             var go = new GameObject("HoloDummy");
             SceneManager.MoveGameObjectToScene(go, scene);
@@ -2294,9 +2336,7 @@ namespace RogueProtocol.EditorTools
             var so = new SerializedObject(dummy);
             so.FindProperty("body").objectReferenceValue = body;
             SetArray(so.FindProperty("idle"), idle);
-            SetArray(so.FindProperty("attack"), attack);
             so.FindProperty("idleFps").floatValue = idleFps;
-            so.FindProperty("attackFps").floatValue = attackFps * 0.8f;   // a touch slower than the player's jab
             so.ApplyModifiedPropertiesWithoutUndo();
             return dummy;
         }
@@ -2562,7 +2602,7 @@ namespace RogueProtocol.EditorTools
             if (kits.Count == 0) Debug.LogWarning("No fighter has arena frames: the training arena is empty.");
 
             var mono = AssetDatabase.LoadAssetAtPath<Font>(MonoFontPath) ?? _font;
-            AddControlsBar(canvas, mono, new[] { ("A D", "RUN"), ("W", "JUMP"), ("S", "CROUCH"), ("J", "ATTACK"), ("K", "BLOCK"), ("L", "SPECIAL") });
+            AddControlsBar(canvas, mono, new[] { ("A D", "RUN"), ("W", "JUMP"), ("S", "CROUCH"), ("J", "BLOCK"), ("K", "ATTACK"), ("L", "SPECIAL") });
             var quit = CreateNeonButton(canvas, "QuitButton", "MAIN MENU", new Vector2(740, -462), false, mono, 0.4f,
                 LoadClip("UiHover"), LoadClip("UiClick"), new Vector2(320, 84));
 

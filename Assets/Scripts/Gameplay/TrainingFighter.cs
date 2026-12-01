@@ -8,14 +8,14 @@ namespace RogueProtocol.Gameplay
     /// (facing right; mirrored to face left).
     ///   A / D (or arrows): run      W / Up / Space: jump (tap for a hop, hold for full height)
     ///   S / Down (hold): crouch; with A / D: crouch-walk
-    ///   K (hold): block. Pressing it just before a hit lands is a parry: no damage, the attacker is
+    ///   J (hold): block. Pressing it just before a hit lands is a parry: no damage, the attacker is
     ///             stunned and your next attack is a counter (double damage).
-    ///   J: punch.   W + J: uppercut.   A / D + J: MMA kick.   S + J: backflip (a dodge backward; can't be hit mid-flip).
+    ///   K: punch.   W + K: uppercut.   A / D + K: MMA kick.   S + K: backflip (a dodge backward; can't be hit mid-flip).
     ///   L: special. SENTRY's eye laser (see EyeLaser): he holds his stance and fires a blue beam from his eye;
     ///      costs energy, has a cooldown.
-    ///   (J / L only work when the attack frames exist. K always blocks: he raises his forearms to cover up.)
-    /// Other fighters fill the optional slots instead: LANKYLEGS' J chain is kick 1, kick 2, kick 3 (attack, chain2,
-    /// chain3), W + J an up kick, A / D + J a forward kick, S + J a leg sweep (no backflip), and L the Piston Strike.
+    ///   (K / L only work when the attack frames exist. J always blocks: he raises his forearms to cover up.)
+    /// Other fighters fill the optional slots instead: LANKYLEGS' K chain is kick 1, kick 2, kick 3 (attack, chain2,
+    /// chain3), W + K an up kick, A / D + K a forward kick, S + K a leg sweep (no backflip), and L the Piston Strike.
     /// The sprites' pivot is the ground point between the feet, so this object's position is where
     /// the fighter stands, and squash / stretch keeps the feet planted.
     /// </summary>
@@ -33,19 +33,19 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private Sprite[] crouch;
         [Tooltip("Crouched walking cycle. Optional; without it he can't move while crouched.")]
         [SerializeField] private Sprite[] crouchWalk;
-        [Tooltip("Punch (J).")]
+        [Tooltip("Punch (K).")]
         [SerializeField] private Sprite[] attack;
-        [Tooltip("Uppercut (W + J).")]
+        [Tooltip("Uppercut (W + K).")]
         [SerializeField] private Sprite[] uppercut;
-        [Tooltip("MMA kick (A / D + J).")]
+        [Tooltip("MMA kick (A / D + K).")]
         [SerializeField] private Sprite[] kick;
-        [Tooltip("Backflip (S + J).")]
+        [Tooltip("Backflip (S + K).")]
         [SerializeField] private Sprite[] backflip;
-        [Tooltip("Optional second and third hits of the J chain (e.g. LANKYLEGS' kick 2 and kick 3). " +
-                 "Empty: the chain is attack, attack, then the A / D + J kick as the finisher.")]
+        [Tooltip("Optional second and third hits of the K chain (e.g. LANKYLEGS' kick 2 and kick 3). " +
+                 "Empty: the chain is attack, attack, then the A / D + K kick as the finisher.")]
         [SerializeField] private Sprite[] chain2;
         [SerializeField] private Sprite[] chain3;
-        [Tooltip("Optional leg sweep (S + J) for fighters without a backflip.")]
+        [Tooltip("Optional leg sweep (S + K) for fighters without a backflip.")]
         [SerializeField] private Sprite[] sweep;
         [Tooltip("Optional pose played while the special runs (e.g. the Piston Strike leg lock-out).")]
         [SerializeField] private Sprite[] special;
@@ -102,7 +102,7 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float jumpCutMultiplier = 0.45f;
         [SerializeField] private float maxFallSpeed = 22f;
         [SerializeField] private float jumpBufferSeconds = 0.12f;
-        [Tooltip("A jump waits this long after W, so W + J can be an uppercut instead.")]
+        [Tooltip("A jump waits this long after W, so W + K can be an uppercut instead.")]
         [SerializeField] private float jumpDelay = 0.08f;
 
         [Header("Health")]
@@ -113,7 +113,7 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float parryWindow = 0.18f;
         [SerializeField] private float hurtSeconds = 0.3f;
 
-        [Header("Attacks (J)")]
+        [Header("Attacks (K)")]
         [SerializeField] private float attackDamage = 6f;
         [Tooltip("How far in front of him the punch reaches.")]
         [SerializeField] private float attackReach = 1.9f;
@@ -169,7 +169,7 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private Vector2 laserBody = new Vector2(0.45f, 4.8f);
 
         [Header("Combo (punch, punch, kick)")]
-        [Tooltip("Press J after a punch lands (from this many frames after the hit) to chain the next hit.")]
+        [Tooltip("Press K after a punch lands (from this many frames after the hit) to chain the next hit.")]
         [SerializeField] private int comboWindowAfterHit = 1;
         [Tooltip("The chained hit comes out this many frames after the punch's hit (the punch's recovery is cut).")]
         [SerializeField] private int comboCancelAfterHit = 5;
@@ -302,9 +302,9 @@ namespace RogueProtocol.Gameplay
                 jumpPressed = kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame;
                 _jumpHeld = kb.wKey.isPressed || kb.upArrowKey.isPressed || kb.spaceKey.isPressed;
                 crouchHeld = kb.sKey.isPressed || kb.downArrowKey.isPressed;
-                blockHeld = kb.kKey.isPressed;
-                blockPressed = kb.kKey.wasPressedThisFrame;
-                attackPressed = kb.jKey.wasPressedThisFrame;
+                blockHeld = kb.jKey.isPressed;
+                blockPressed = kb.jKey.wasPressedThisFrame;
+                attackPressed = kb.kKey.wasPressedThisFrame;
                 specialPressed = kb.lKey.wasPressedThisFrame;
             }
             if (InputLocked)
@@ -331,7 +331,7 @@ namespace RogueProtocol.Gameplay
             int lastBlock = Mathf.Max(0, (block?.Length ?? 1) - 1);
             _blockFrame = Mathf.MoveTowards(_blockFrame, _blocking ? lastBlock : 0f, blockFps * dt);
 
-            // --- combo: J pressed (alone) after a hit has landed queues the next hit of the chain
+            // --- combo: K pressed (alone) after a hit has landed queues the next hit of the chain
             // (punch, punch, kick; or attack, chain2, chain3 for fighters with their own chain) ---
             if (attackPressed && _action == Action.Attack && _comboStep < 2 && !crouchHeld && !upHeld && input == 0f &&
                 _actionFrame >= AttackHitFrame + comboWindowAfterHit)
@@ -359,8 +359,8 @@ namespace RogueProtocol.Gameplay
                 }
                 else if (attackPressed && _grounded)
                 {
-                    // S + J backflip (or sweep), W + J uppercut (the jump waits jumpDelay, so this wins),
-                    // A / D + J kick, J punch.
+                    // S + K backflip (or sweep), W + K uppercut (the jump waits jumpDelay, so this wins),
+                    // A / D + K kick, K punch.
                     bool wJustPressed = Time.time - _jumpPressedAt < jumpDelay;
                     if (crouchHeld && Has(backflip)) StartAction(Action.Backflip);
                     else if (crouchHeld && Has(sweep)) StartAction(Action.Sweep);
@@ -653,10 +653,10 @@ namespace RogueProtocol.Gameplay
             }
         }
 
-        /// <summary>True while the chain's third hit is the fighter's own finisher (chain3), not the A / D + J kick.</summary>
+        /// <summary>True while the chain's third hit is the fighter's own finisher (chain3), not the A / D + K kick.</summary>
         private bool ChainFinisher => _action == Action.Attack && _comboStep >= 2 && Has(chain3);
 
-        /// <summary>The current hit of the J chain: attack, then chain2 and chain3 when the fighter has them.</summary>
+        /// <summary>The current hit of the K chain: attack, then chain2 and chain3 when the fighter has them.</summary>
         private Sprite[] AttackFrames =>
             _comboStep == 1 && Has(chain2) ? chain2 : _comboStep >= 2 && Has(chain3) ? chain3 : attack;
 
@@ -702,7 +702,7 @@ namespace RogueProtocol.Gameplay
             if (_action == Action.Attack && _comboQueued && _actionFrame >= AttackHitFrame + comboCancelAfterHit)
             {
                 int next = _comboStep + 1;
-                // Fighters with their own chain finish on chain3; the rest finish with the A / D + J kick.
+                // Fighters with their own chain finish on chain3; the rest finish with the A / D + K kick.
                 StartAction(next >= 2 && !Has(chain3) && Has(kick) ? Action.Kick : Action.Attack, true);
                 _comboStep = next;
                 return;

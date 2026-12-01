@@ -3,44 +3,28 @@ using UnityEngine;
 namespace RogueProtocol.Gameplay
 {
     /// <summary>
-    /// Holographic sparring partner for the training arena: a translucent neon copy of a fighter.
-    /// It takes hits (with damage numbers, a white flash and a shove) and resets when knocked out. With
-    /// <see cref="fightsBack"/> on (and attack frames), every few seconds when the player is close it flashes
-    /// red as a warning and throws a jab, so blocking and parrying can be practised.
-    /// A parry stuns it; hitting it during the warning interrupts the jab. It resets when knocked out.
+    /// Holographic sparring partner for the training arena: a translucent neon copy of a fighter that faces the
+    /// player and takes hits (with damage numbers, a white flash, a shove or lift, a flinch and a glitch). When
+    /// knocked out it dims, then resets to full health.
     /// </summary>
     public class TrainingDummy : MonoBehaviour, IHittable
     {
-        private enum State { Idle, Warning, Attacking, Stunned, Resetting }
+        private enum State { Idle, Resetting }
 
         [Header("Frames (facing right; mirrored to face the player)")]
         [SerializeField] private SpriteRenderer body;
         [SerializeField] private Sprite[] idle;
-        [SerializeField] private Sprite[] attack;
         [SerializeField] private float idleFps = 12f;
-        [SerializeField] private float attackFps = 30f;
-        [Tooltip("Frame of the jab where the fist is out.")]
-        [SerializeField] private int attackHitFrame = 8;
 
         [Header("Look")]
         [SerializeField] private Color holoColor = new Color(0.35f, 0.9f, 1f, 0.7f);
-        [SerializeField] private Color warningColor = new Color(1f, 0.25f, 0.3f, 0.9f);
         [SerializeField] private Color hitColor = new Color(1f, 1f, 1f, 0.95f);
 
         [Header("Behaviour")]
+        [Tooltip("The player: the dummy turns to face them.")]
         [SerializeField] private TrainingFighter target;
         [SerializeField] private TrainingHud hud;
-        [Tooltip("Off: a test dummy that only takes hits. On: it also attacks (needs attack frames).")]
-        [SerializeField] private bool fightsBack;
         [SerializeField] private float maxHealth = 100f;
-        [SerializeField] private float attackDamage = 10f;
-        [SerializeField] private float attackReach = 2.0f;
-        [Tooltip("It only attacks when the player is at least this close.")]
-        [SerializeField] private float attackRange = 3.2f;
-        [SerializeField] private Vector2 attackInterval = new Vector2(2.2f, 3.4f);
-        [Tooltip("How long it glows red before the jab: the time you have to react.")]
-        [SerializeField] private float warningSeconds = 0.55f;
-        [SerializeField] private float stunSeconds = 1.4f;
 
         [Header("Sounds")]
         [SerializeField] private AudioClip koSound;
@@ -57,14 +41,13 @@ namespace RogueProtocol.Gameplay
         private State _state = State.Idle;
         private float _health, _timer, _frame, _flash, _shove, _shoveVelocity;
         private float _lift, _liftVelocity, _tilt, _tiltVelocity, _glitch;
-        private bool _facingRight, _hitDone;
+        private bool _facingRight;
         private Vector3 _home, _bodyScale;
 
         private void Start()
         {
             _home = transform.position;
             _health = maxHealth;
-            _timer = Random.Range(attackInterval.x, attackInterval.y);
             if (body != null)
             {
                 _bodyScale = body.transform.localScale;
@@ -93,54 +76,21 @@ namespace RogueProtocol.Gameplay
             _tilt += _tiltVelocity * dt;
             _glitch = Mathf.Max(0f, _glitch - dt);
 
-            Sprite frame = null;
-            switch (_state)
+            Sprite frame;
+            if (_state == State.Resetting)
             {
-                case State.Idle:
-                    _timer -= fightsBack && attack != null && attack.Length > 0 ? dt : 0f;
-                    if (_timer <= 0f)
-                    {
-                        if (PlayerInRange(attackRange)) { _state = State.Warning; _timer = warningSeconds; }
-                        else _timer = 0.4f;
-                    }
-                    frame = IdleFrame(dt);
-                    break;
-                case State.Warning:
-                    _timer -= dt;
-                    if (_timer <= 0f) { _state = State.Attacking; _frame = 0f; _hitDone = false; }
-                    frame = IdleFrame(dt);
-                    break;
-                case State.Attacking:
-                    _frame += attackFps * dt;
-                    if (!_hitDone && _frame >= attackHitFrame)
-                    {
-                        _hitDone = true;
-                        if (PlayerInRange(attackReach) && target != null)
-                        {
-                            var result = target.ReceiveHit(attackDamage, _facingRight ? 1f : -1f);
-                            if (result == HitResult.Parried) Stun();
-                        }
-                    }
-                    if (attack == null || _frame >= attack.Length) Rest();
-                    else frame = attack[(int)_frame];
-                    break;
-                case State.Stunned:
-                    _timer -= dt;
-                    if (_timer <= 0f) Rest();
-                    frame = IdleFrame(0f);
-                    break;
-                case State.Resetting:
-                    _timer -= dt;
-                    if (_timer <= 0f)
-                    {
-                        _health = maxHealth;
-                        if (resetSound != null) RogueProtocol.Audio.UiAudio.Play(resetSound, 0.5f);
-                        if (hud != null) hud.Popup("DUMMY RESET", HeadPosition(), holoColor, 30);
-                        Rest();
-                    }
-                    frame = IdleFrame(0f);
-                    break;
+                _timer -= dt;
+                if (_timer <= 0f)
+                {
+                    _health = maxHealth;
+                    _state = State.Idle;
+                    _frame = 0f;
+                    if (resetSound != null) RogueProtocol.Audio.UiAudio.Play(resetSound, 0.5f);
+                    if (hud != null) hud.Popup("DUMMY RESET", HeadPosition(), holoColor, 30);
+                }
+                frame = IdleFrame(0f);
             }
+            else frame = IdleFrame(dt);
 
             if (body != null)
             {
@@ -162,22 +112,10 @@ namespace RogueProtocol.Gameplay
         private Color CurrentColor()
         {
             if (_flash > 0f) return hitColor;
-            float t = Time.time;
             var c = holoColor;
-            switch (_state)
-            {
-                case State.Warning:
-                    c = Color.Lerp(holoColor, warningColor, 0.5f + 0.5f * Mathf.Sin(t * 40f));
-                    break;
-                case State.Stunned:
-                    c.a *= Mathf.Sin(t * 50f) > 0f ? 1f : 0.35f;          // flickers while stunned
-                    break;
-                case State.Resetting:
-                    c.a *= 0.25f;
-                    break;
-            }
+            if (_state == State.Resetting) c.a *= 0.25f;
             // Hologram shimmer.
-            c.a *= 0.85f + 0.15f * Mathf.PerlinNoise(t * 6f, 0.3f);
+            c.a *= 0.85f + 0.15f * Mathf.PerlinNoise(Time.time * 6f, 0.3f);
             return c;
         }
 
@@ -186,24 +124,6 @@ namespace RogueProtocol.Gameplay
             if (idle == null || idle.Length == 0) return null;
             _frame = (_frame + idleFps * dt) % idle.Length;
             return idle[(int)_frame];
-        }
-
-        private bool PlayerInRange(float range) =>
-            target != null && Mathf.Abs(target.Position.x - transform.position.x) <= range &&
-            Mathf.Abs(target.Position.y - transform.position.y) < 1.5f;
-
-        private void Rest()
-        {
-            _state = State.Idle;
-            _frame = 0f;
-            _timer = Random.Range(attackInterval.x, attackInterval.y);
-        }
-
-        private void Stun()
-        {
-            _state = State.Stunned;
-            _timer = stunSeconds;
-            if (hud != null) hud.Popup("STUNNED", HeadPosition() + Vector3.up * 0.5f, new Color(1f, 0.85f, 0.2f), 32);
         }
 
         /// <summary>
@@ -226,11 +146,6 @@ namespace RogueProtocol.Gameplay
             _health -= damage;
             _flash = 0.08f;
             if (hud != null) hud.Popup(Mathf.RoundToInt(damage).ToString(), HeadPosition(), Color.white, 36);
-            if (_state == State.Warning)
-            {
-                if (hud != null) hud.Popup("INTERRUPTED", HeadPosition() + Vector3.up * 0.5f, new Color(1f, 0.85f, 0.2f), 28);
-                Rest();
-            }
             if (_health <= 0f)
             {
                 _health = 0f;

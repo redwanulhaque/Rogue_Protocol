@@ -26,21 +26,21 @@ namespace RogueProtocol.EditorTools
         /// </summary>
         private static void LankyLegs(SerializedObject f)
         {
-            // J, J, J: kick 1, kick 2, kick 3 (the third is the heavy finisher).
+            // K, K, K: kick 1, kick 2, kick 3 (the third is the heavy finisher).
             Float(f, "attackDamage", 5f);
             Vector(f, "punchKnock", new Vector2(3f, 0f));
             Vector(f, "finisherKnock", new Vector2(10f, 3.5f));
             Float(f, "comboFinisherBonus", 1.6f);
 
-            // W + J: up kick (launches).
+            // W + K: up kick (launches).
             Float(f, "uppercutDamage", 8f);
             Vector(f, "uppercutKnock", new Vector2(1.5f, 10f));
 
-            // A / D + J: forward kick.
+            // A / D + K: forward kick.
             Float(f, "kickDamage", 9f);
             Vector(f, "kickKnock", new Vector2(13f, 0f));
 
-            // S + J: down kick (a spinning kick that drops into a crouch).
+            // S + K: down kick (a spinning kick that drops into a crouch).
             Float(f, "sweepDamage", 8f);
             Vector(f, "sweepKnock", new Vector2(6f, 5f));
 
