@@ -1,10 +1,10 @@
-"""Turns the raw side-view renders from Tools/fighter3_arena_frames.py into AquaStar's training arena sprites.
+"""Turns the raw side-view renders from Tools/fighter4_arena_frames.py into AquaStar's training arena sprites.
 
 Same steps as Tools/make_fighter1_arena_frames.py (SENTRY): crops every frame to one shared box so they line up,
 scales them to the arena's pixels per unit, sharpens them, and records the ground point between her feet as the
 sprite pivot. Also writes the hologram copies of her stance for the sparring dummy.
-Writes Assets/Art/Characters/Fighter3/ArenaFrames/*.png and Arena.json. (Her character select art comes from
-Tools/make_fighter3_menu_frames.py.)
+Writes Assets/Art/Characters/Fighter4/ArenaFrames/*.png and Arena.json. (Her character select art comes from
+Tools/make_fighter4_menu_frames.py.)
 
 Arena.json, on top of SENTRY's fields (see MenuSceneGenerator.ArenaFramesLayout):
   punchHit / chain2Hit / chain3Hit   hit frames of Kick1 / Kick2 / Kick3 (the J chain)
@@ -18,7 +18,7 @@ Arena.json, on top of SENTRY's fields (see MenuSceneGenerator.ArenaFramesLayout)
   (No pistonFoot: the special is her bullet, so the scene generator adds a PistolShot, not a PistonStrike. Its
   pose is the frame group "Piston", the name the shared importer reads.)
 
-Run:  python Tools/make_fighter3_arena_frames.py <raw_dir>
+Run:  python Tools/make_fighter4_arena_frames.py <raw_dir>
 """
 import glob
 import json
@@ -29,7 +29,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIGHTER_DIR = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter3")
+FIGHTER_DIR = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter4")
 OUT_DIR = os.path.join(FIGHTER_DIR, "ArenaFrames")
 ARENA_PPU = 108.0
 PAD = 12

@@ -1,12 +1,12 @@
-"""Turns the raw renders from Tools/fighter3_menu_frames.py into AQUASTAR's character select frames.
+"""Turns the raw renders from Tools/fighter4_menu_frames.py into AQUASTAR's character select frames.
 
 As Tools/make_fighter2_menu_frames.py, but she only idles (she stands on the floor in front of the back-left bench
 and never sits) and the frames are not mirrored. Crops every Idle frame to one shared box so they line up, and works
 out where that box goes on the locker-room art so her feet are on the floor at FEET_AT. Writes
-Assets/Art/Characters/Fighter3/MenuFrames/*.png, Menu.json ({"rect": [x0, y0, x1, y1] in pixels of the 1024x572 art,
-loopFps}) and Fighter3/Portrait.png (the first idle frame).
+Assets/Art/Characters/Fighter4/MenuFrames/*.png, Menu.json ({"rect": [x0, y0, x1, y1] in pixels of the 1024x572 art,
+loopFps}) and Fighter4/Portrait.png (the first idle frame).
 
-Run:  python Tools/make_fighter3_menu_frames.py <raw_dir>
+Run:  python Tools/make_fighter4_menu_frames.py <raw_dir>
 """
 import glob
 import json
@@ -16,7 +16,7 @@ import sys
 from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter3", "MenuFrames")
+OUT_DIR = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter4", "MenuFrames")
 FEET_AT = (405.0, 426.0)  # on the floor in front of the back-left bench, at the blue arrow (pixels of the 1024x572 art)
 ART_PX_PER_M = 92.0       # the back benches are drawn at about 0.65 of the front ones (SENTRY: 141)
 LOOP_FPS = 15             # the idle clip is 30 fps and every second frame is rendered

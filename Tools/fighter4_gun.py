@@ -1,4 +1,4 @@
-# AQUASTAR's blaster for the Blender render scripts (fighter3_arena_frames.py, fighter3_menu_frames.py): a small
+# AQUASTAR's blaster for the Blender render scripts (fighter4_arena_frames.py, fighter4_menu_frames.py): a small
 # sci-fi pistol, built here from a few boxes and a tube, held in her right hand in every frame she is rendered in.
 # Her model has no gun of its own, and her hands are closed fists; the grip sits inside the right fist and the
 # barrel points out of its front, the way the Mixamo pistol clips hold a gun (thumb up, palm facing inward).

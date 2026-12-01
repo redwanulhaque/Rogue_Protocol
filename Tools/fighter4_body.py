@@ -1,11 +1,11 @@
-# AQUASTAR's body for the Blender render scripts (fighter3_arena_frames.py, fighter3_menu_frames.py).
-# Her Mixamo-rigged FBX (SourceArt/Fighter3/AquaStar.fbx) needs two things done after it is imported:
+# AQUASTAR's body for the Blender render scripts (fighter4_arena_frames.py, fighter4_menu_frames.py).
+# Her Mixamo-rigged FBX (SourceArt/Fighter4/AquaStar.fbx) needs two things done after it is imported:
 #   - her size: the file says "centimetres" but her coordinates are metres, so Blender brings her in at 1/100 size;
 #   - her material: the file has the mesh and the skeleton but no materials, so her own textures
-#     (SourceArt/Fighter3/Textures, taken from her original model) are applied.
+#     (SourceArt/Fighter4/Textures, taken from her original model) are applied.
 import bpy, os
 
-TEXTURES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "SourceArt", "Fighter3", "Textures")
+TEXTURES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "SourceArt", "Fighter4", "Textures")
 
 
 def image_node(tree, name, colour):

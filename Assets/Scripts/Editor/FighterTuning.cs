@@ -57,7 +57,7 @@ namespace RogueProtocol.EditorTools
         /// <summary>
         /// AQUASTAR: the gunslinger. Pistol whip, then SENTRY's punch and MMA kick as the J chain; the uppercut is
         /// SENTRY's; A / D + J is a point-blank pistol shot; S + J is LANKYLEGS' down kick; L fires a bullet (PistolShot).
-        /// Her reach and where each hit lands are measured from her animations (Tools/make_fighter3_arena_frames.py
+        /// Her reach and where each hit lands are measured from her animations (Tools/make_fighter4_arena_frames.py
         /// writes them to Arena.json); this sets damage and feel. These numbers are a first pass to playtest.
         /// </summary>
         private static void AquaStar(SerializedObject f)

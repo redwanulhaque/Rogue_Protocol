@@ -1,12 +1,12 @@
-# Renders AQUASTAR (Fighter3) from the side (facing right) for the training arena, from the Mixamo clips.
+# Renders AQUASTAR (Fighter4) from the side (facing right) for the training arena, from the Mixamo clips.
 # Based on Tools/fighter2_arena_frames.py (LANKYLEGS); the differences:
-#   - The body is AquaStar's own Mixamo-rigged FBX: SourceArt/Fighter3/AquaStar.fbx (download her from Mixamo "With
-#     Skin" in T-pose / any one clip, once). Tools/fighter3_body.py sizes and textures her.
-#   - Her own clips are the pistol set in SourceArt/Fighter3 (downloaded "Without Skin", 30 fps): Pistol Idle / Run /
+#   - The body is AquaStar's own Mixamo-rigged FBX: SourceArt/Fighter4/AquaStar.fbx (download her from Mixamo "With
+#     Skin" in T-pose / any one clip, once). Tools/fighter4_body.py sizes and textures her.
+#   - Her own clips are the pistol set in SourceArt/Fighter4 (downloaded "Without Skin", 30 fps): Pistol Idle / Run /
 #     Jump / Kneel To Stand, Pistol Whip, Shooting Pistol. Every clip is rescaled to her hip height (load_borrowed).
 #   - Melee she doesn't have is borrowed like LANKYLEGS borrows SENTRY's movement: Punching, Uppercut, Mma Kick,
 #     Crouched Walking and Body Block from SourceArt/Fighter1; down kick from SourceArt/Fighter2.
-#   - Attack slots keep Fighter2's names so the importer and make_fighter3_arena_frames.py work unchanged:
+#   - Attack slots keep Fighter2's names so the importer and make_fighter4_arena_frames.py work unchanged:
 #       Kick1 Pistol Whip (J) -> Kick2 Punching (J,J) -> Kick3 Mma Kick (J,J,J, finisher)
 #       UpKick Uppercut (W+J), ForwardKick Shooting Pistol (A/D+J), DownKick down kick (S+J)
 #       Piston = the Shooting Pistol pose held at full extension while her bullet flies (L, the special). The
@@ -14,11 +14,11 @@
 #     The hit frame is where the striking limb ("foot" or "hand", see ATTACKS) reaches furthest forward / highest.
 #     Shooting Pistol aims upward; AIM_LEVEL puts her arm straight out, so the pistol (and her bullet) points straight ahead.
 # Frames are written to <out_dir> with pivot.json and attacks.json; then:
-#   python Tools/make_fighter3_arena_frames.py <out_dir>
+#   python Tools/make_fighter4_arena_frames.py <out_dir>
 # Run with Blender:
-#   blender -b --factory-startup -P Tools/fighter3_arena_frames.py -- <out_dir> [test]
+#   blender -b --factory-startup -P Tools/fighter4_arena_frames.py -- <out_dir> [test]
 # (with ATTACKS_ONLY=ForwardKick set, only that attack is re-rendered into an existing <out_dir>)
-# She holds the blaster of Tools/fighter3_gun.py in her right hand in every frame; the special's bullet leaves its
+# She holds the blaster of Tools/fighter4_gun.py in her right hand in every frame; the special's bullet leaves its
 # barrel tip (attacks.json "muzzle"). Run with the "test" argument first to check test_*.png.
 import bpy, sys, math, os, json
 from mathutils import Matrix, Vector
@@ -27,8 +27,8 @@ from bpy_extras.object_utils import world_to_camera_view
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True               # (no __pycache__ in Tools)
-import fighter3_body, fighter3_gun
-OWN = os.path.join(ROOT, "SourceArt", "Fighter3")       # her pistol clips (and her rigged body)
+import fighter4_body, fighter4_gun
+OWN = os.path.join(ROOT, "SourceArt", "Fighter4")       # her pistol clips (and her rigged body)
 F1 = os.path.join(ROOT, "SourceArt", "Fighter1")        # SENTRY's melee and block clips
 F2 = os.path.join(ROOT, "SourceArt", "Fighter2")        # LANKYLEGS' down kick
 BODY_CLIP = "AquaStar.fbx"                              # her Mixamo-rigged mesh, downloaded With Skin
@@ -106,9 +106,9 @@ def hips_rest_height(armature):
 
 body_objs, _ = load_action(os.path.join(OWN, BODY_CLIP), keep=True)
 arm = [o for o in body_objs if o.type == 'ARMATURE'][0]
-fighter3_body.prepare(body_objs)
+fighter4_body.prepare(body_objs)
 OUR_HIPS = hips_rest_height(arm)
-GUN = fighter3_gun.Blaster(arm)
+GUN = fighter4_gun.Blaster(arm)
 
 
 def load_borrowed(path):

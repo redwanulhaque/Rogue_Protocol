@@ -1,18 +1,18 @@
 # Renders AQUASTAR's character select animation (based on Tools/fighter2_menu_frames.py, LANKYLEGS'):
 #   Idle_NNN   "Catwalk Idle", looped. She never sits: she stands on the floor in front of the back-left bench.
-# The body is her own Mixamo-rigged FBX (SourceArt/Fighter3/AquaStar.fbx, downloaded "With Skin"), sized and
-# textured by Tools/fighter3_body.py. The idle clip is SourceArt/Fighter3/Catwalk Idle.fbx (downloaded "Without
+# The body is her own Mixamo-rigged FBX (SourceArt/Fighter4/AquaStar.fbx, downloaded "With Skin"), sized and
+# textured by Tools/fighter4_body.py. The idle clip is SourceArt/Fighter4/Catwalk Idle.fbx (downloaded "Without
 # Skin", 30 fps).
 # She is turned toward the screen: FACE_SCREEN is how far she turns from the way she faces in the clip (toward the
 # room, as in the arena) to straight at the camera, e.g. 0.30 = 30% of the way. Her feet stay planted on one spot,
 # and the turn is about that spot. Rendered from SENTRY's camera angle (so she is lit and seen like the others);
-# make_fighter3_menu_frames.py crops the frames and places her feet on the floor in the locker-room art. The feet
+# make_fighter4_menu_frames.py crops the frames and places her feet on the floor in the locker-room art. The feet
 # position goes to anchors.json.
-# She holds the blaster of Tools/fighter3_gun.py in her right hand. Run with the "test" argument first and check
+# She holds the blaster of Tools/fighter4_gun.py in her right hand. Run with the "test" argument first and check
 # test_idle.png (and the "turn" it prints).
 # Run with Blender:
-#   blender -b --factory-startup -P Tools/fighter3_menu_frames.py -- <out_dir> [test]
-# then:  python Tools/make_fighter3_menu_frames.py <out_dir>
+#   blender -b --factory-startup -P Tools/fighter4_menu_frames.py -- <out_dir> [test]
+# then:  python Tools/make_fighter4_menu_frames.py <out_dir>
 import bpy, sys, math, os, json
 from mathutils import Matrix, Vector
 from bpy_extras.object_utils import world_to_camera_view
@@ -20,8 +20,8 @@ from bpy_extras.object_utils import world_to_camera_view
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True               # (no __pycache__ in Tools)
-import fighter3_body, fighter3_gun
-OWN = os.path.join(ROOT, "SourceArt", "Fighter3")
+import fighter4_body, fighter4_gun
+OWN = os.path.join(ROOT, "SourceArt", "Fighter4")
 BODY_CLIP = "AquaStar.fbx"
 IDLE = os.path.join(OWN, "Catwalk Idle.fbx")
 FACE_SCREEN = 0.30                  # 0 = as she faces in the arena, 1 = straight at the camera
@@ -65,9 +65,9 @@ def hips_rest_height(armature):
 
 body_objs = import_fbx(os.path.join(OWN, BODY_CLIP))
 arm = [o for o in body_objs if o.type == 'ARMATURE'][0]
-fighter3_body.prepare(body_objs)
+fighter4_body.prepare(body_objs)
 OUR_HIPS = hips_rest_height(arm)
-GUN = fighter3_gun.Blaster(arm)
+GUN = fighter4_gun.Blaster(arm)
 
 
 def load_borrowed(path):

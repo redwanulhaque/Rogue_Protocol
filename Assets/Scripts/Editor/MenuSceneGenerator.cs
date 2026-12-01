@@ -42,7 +42,7 @@ namespace RogueProtocol.EditorTools
             SeatedFront,
         }
 
-        // AQUASTAR (Fighter3) is the one fighter with a pistol: the scene setup that is only hers goes by this name.
+        // AQUASTAR (Fighter4) is the one fighter with a pistol: the scene setup that is only hers goes by this name.
         private const string AquaStarName = "AQUASTAR";
 
         // Roster: name, accent colour, character art (null = placeholder until the art exists), the
@@ -50,9 +50,9 @@ namespace RogueProtocol.EditorTools
         // 3 front-right). Roster order is the fighter index saved in GameSession.
         private static readonly (string name, Color accent, string art, ArtPose pose, int bench)[] PlaceholderFighters =
         {
-            // AQUASTAR (Fighter3, back-left bench), rendered by Tools/fighter3_arena_frames.py and fighter3_menu_frames.py
+            // AQUASTAR (Fighter4, back-left bench), rendered by Tools/fighter4_arena_frames.py and fighter4_menu_frames.py
             // (+ their make_ scripts). She never sits: her character select art is a standing idle loop.
-            (AquaStarName, new Color(0.20f, 0.90f, 0.85f), "Assets/Art/Characters/Fighter3/Portrait.png", ArtPose.SeatedFront, 1),
+            (AquaStarName, new Color(0.20f, 0.90f, 0.85f), "Assets/Art/Characters/Fighter4/Portrait.png", ArtPose.SeatedFront, 1),
             ("BRUTE-04", new Color(0.30f, 1.00f, 0.40f), null, ArtPose.Standing, 2),
             ("SENTRY", new Color(1.00f, 0.22f, 0.28f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 0),
             // Rendered by Tools/fighter2_arena_frames.py and Tools/fighter2_menu_frames.py (+ their make_ scripts).
@@ -1433,7 +1433,7 @@ namespace RogueProtocol.EditorTools
                 bool standing = sprite != null && f.pose == ArtPose.Standing;
                 var menuFrames = f.art != null ? LoadMenuFrames(f.art) : null;
                 // Menu frames with an idle loop but no seated frames (AQUASTAR): she idles standing whether or not she is
-                // picked, placed by her Menu.json rect (FEET_AT in Tools/make_fighter3_menu_frames.py).
+                // picked, placed by her Menu.json rect (FEET_AT in Tools/make_fighter4_menu_frames.py).
                 bool alwaysStanding = menuFrames != null && menuFrames.idle.Length > 0 && menuFrames.seated.Length == 0;
                 if (menuFrames != null) sprite = alwaysStanding ? menuFrames.idle[0] : menuFrames.standUp[0];
                 var area = PxToFraction(menuFrames != null ? V4(menuFrames.layout.rect)
