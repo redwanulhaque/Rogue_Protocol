@@ -56,7 +56,7 @@ namespace RogueProtocol.EditorTools
 
         /// <summary>
         /// AQUASTAR: the gunslinger. Pistol whip, then SENTRY's punch and MMA kick as the J chain; the uppercut is
-        /// SENTRY's; A / D + J is a pistol shot; S + J is LANKYLEGS' down kick; L holds the shooting pose.
+        /// SENTRY's; A / D + J is a point-blank pistol shot; S + J is LANKYLEGS' down kick; L fires a bullet (PistolShot).
         /// Her reach and where each hit lands are measured from her animations (Tools/make_fighter3_arena_frames.py
         /// writes them to Arena.json); this sets damage and feel. These numbers are a first pass to playtest.
         /// </summary>
@@ -65,22 +65,19 @@ namespace RogueProtocol.EditorTools
             // J, J, J: pistol whip, punch, MMA kick (the finisher).
             Float(f, "attackDamage", 4f);
             Vector(f, "punchKnock", new Vector2(2.5f, 0f));
-            Vector(f, "finisherKnock", new Vector2(9f, 3f));
             Float(f, "comboFinisherBonus", 1.5f);
 
             // W + J: uppercut (launches).
             Float(f, "uppercutDamage", 7f);
-            Vector(f, "uppercutKnock", new Vector2(1.5f, 9f));
 
-            // A / D + J: pistol shot (pushes back, light damage).
+            // A / D + J: point-blank pistol shot (pushes back, light damage).
             Float(f, "kickDamage", 7f);
             Vector(f, "kickKnock", new Vector2(11f, 0f));
 
             // S + J: down kick.
-            Float(f, "sweepDamage", 7f);
             Vector(f, "sweepKnock", new Vector2(5f, 4.5f));
 
-            // L: the shooting pose held (special).
+            // L: Pistol Shot, a bullet (see PistolShot): the damage when it lands and its knockback.
             Float(f, "specialDamage", 24f);
             Vector(f, "laserKnock", new Vector2(13f, 2.5f));
             // Pistol testing: a shot costs less than a full bar and recharges quicker than SENTRY's laser (tune later).

@@ -42,15 +42,17 @@ namespace RogueProtocol.EditorTools
             SeatedFront,
         }
 
+        // AQUASTAR (Fighter3) is the one fighter with a pistol: the scene setup that is only hers goes by this name.
+        private const string AquaStarName = "AQUASTAR";
+
         // Roster: name, accent colour, character art (null = placeholder until the art exists), the
         // art's pose, and which bench (index into LockerBenches: 0 front-left, 1 back-left, 2 back-right,
         // 3 front-right). Roster order is the fighter index saved in GameSession.
         private static readonly (string name, Color accent, string art, ArtPose pose, int bench)[] PlaceholderFighters =
         {
-            // AQUASTAR (Fighter3, back-left bench). TEMPORARY ART: borrows SENTRY's portrait and arena frames (the arena
-            // frames folder is found next to the art) so her pistol special can be tested. Once Tools/fighter3_arena_frames.py
-            // has rendered her, point this at "Assets/Art/Characters/Fighter3/Portrait.png".
-            ("AQUASTAR", new Color(0.20f, 0.90f, 0.85f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 1),
+            // AQUASTAR (Fighter3, back-left bench), rendered by Tools/fighter3_arena_frames.py and fighter3_menu_frames.py
+            // (+ their make_ scripts). She never sits: her character select art is a standing idle loop.
+            (AquaStarName, new Color(0.20f, 0.90f, 0.85f), "Assets/Art/Characters/Fighter3/Portrait.png", ArtPose.SeatedFront, 1),
             ("BRUTE-04", new Color(0.30f, 1.00f, 0.40f), null, ArtPose.Standing, 2),
             ("SENTRY", new Color(1.00f, 0.22f, 0.28f), "Assets/Art/Characters/Fighter1/Portrait.png", ArtPose.SeatedFront, 0),
             // Rendered by Tools/fighter2_arena_frames.py and Tools/fighter2_menu_frames.py (+ their make_ scripts).
@@ -111,7 +113,8 @@ namespace RogueProtocol.EditorTools
                 .Where(sprite => sprite != null)
                 .ToArray();
             var frames = new MenuFrames { seated = Group("Seated"), standUp = Group("StandUp"), sitDown = Group("SitDown"), idle = Group("Idle"), layout = layout };
-            if (frames.standUp.Length == 0) return null;
+            // Idle-only frames are a fighter who never sits (AQUASTAR); everyone else needs a stand-up animation.
+            if (frames.standUp.Length == 0 && (frames.idle.Length == 0 || frames.seated.Length > 0)) return null;
             // Drawn by UI Images, which show the whole sprite rectangle: no tight packing (neighbours would show).
             EnsureFrameAtlas(folder, tightPacking: false);
             return frames;
@@ -1429,7 +1432,10 @@ namespace RogueProtocol.EditorTools
                 var sprite = f.art != null ? ImportCharacterSprite(f.art, 100f, StandingFeetPivot) : null;
                 bool standing = sprite != null && f.pose == ArtPose.Standing;
                 var menuFrames = f.art != null ? LoadMenuFrames(f.art) : null;
-                if (menuFrames != null) sprite = menuFrames.standUp[0];
+                // Menu frames with an idle loop but no seated frames (AQUASTAR): she idles standing whether or not she is
+                // picked, placed by her Menu.json rect (FEET_AT in Tools/make_fighter3_menu_frames.py).
+                bool alwaysStanding = menuFrames != null && menuFrames.idle.Length > 0 && menuFrames.seated.Length == 0;
+                if (menuFrames != null) sprite = alwaysStanding ? menuFrames.idle[0] : menuFrames.standUp[0];
                 var area = PxToFraction(menuFrames != null ? V4(menuFrames.layout.rect)
                     : standing ? bench.stand
                     : sprite != null ? bench.seat + SeatedArtOffset
@@ -1465,10 +1471,11 @@ namespace RogueProtocol.EditorTools
                     player = portrait.gameObject.AddComponent<UiPoseFrames>();
                     var poseFrames = new SerializedObject(player);
                     poseFrames.FindProperty("target").objectReferenceValue = portrait;
-                    SetArray(poseFrames.FindProperty("seated"), menuFrames.seated);
-                    poseFrames.FindProperty("seatedFps").floatValue = menuFrames.layout.seatedFps;
-                    SetArray(poseFrames.FindProperty("standUp"), menuFrames.standUp);
-                    SetArray(poseFrames.FindProperty("sitDown"), menuFrames.sitDown);
+                    // alwaysStanding: the idle loop plays in every state, so there is no sitting or standing up.
+                    SetArray(poseFrames.FindProperty("seated"), alwaysStanding ? menuFrames.idle : menuFrames.seated);
+                    poseFrames.FindProperty("seatedFps").floatValue = alwaysStanding ? menuFrames.layout.loopFps : menuFrames.layout.seatedFps;
+                    SetArray(poseFrames.FindProperty("standUp"), alwaysStanding ? menuFrames.idle : menuFrames.standUp);
+                    SetArray(poseFrames.FindProperty("sitDown"), alwaysStanding ? new Sprite[0] : menuFrames.sitDown);
                     SetArray(poseFrames.FindProperty("idle"), menuFrames.idle);
                     poseFrames.FindProperty("standUpFps").floatValue = menuFrames.layout.standUpFps;
                     poseFrames.FindProperty("loopFps").floatValue = menuFrames.layout.loopFps;
@@ -1996,6 +2003,8 @@ namespace RogueProtocol.EditorTools
             // Piston Strike: the sole when the leg locks out (units from the feet) and its timing in seconds.
             public float[] pistonFoot;
             public float pistonCharge = 0.35f, pistonHold = 0.16f, pistonRetract = 0.12f;
+            // Pistol Shot: where the bullet leaves her hand in the special's pose (units from the feet).
+            public float[] muzzle;
             // Measured from the renders where the frames come from a render script that records them (0 / empty:
             // keep TrainingFighter's values): how far ahead each move connects, and how high the foot / fist is.
             public float attackReach, uppercutReach, kickReach, sweepReach;
@@ -2103,7 +2112,7 @@ namespace RogueProtocol.EditorTools
 
             // His look: blue lightning crackling off his eye, following the eye through every frame.
             string trackPath = framesFolder + "/EyeTrack.json";
-            if (File.Exists(trackPath) && shadowSprite != null && fighterName != "AQUASTAR")   // SENTRY's eye lightning
+            if (File.Exists(trackPath) && shadowSprite != null)
             {
                 var track = JsonUtility.FromJson<EyeTrackFile>(File.ReadAllText(trackPath));
                 if (track?.frames != null && track.frames.Length > 0)
@@ -2208,7 +2217,7 @@ namespace RogueProtocol.EditorTools
 
             // Special (L): the eye laser, from the eye position found by Tools/fighter1_arena_frames.py.
             var beam = ImportCharacterSprite(FxFolder + "LaserBeam.png", 100f, new Vector2(0.5f, 0.5f));
-            if (beam != null && shadowSprite != null && idle.Length > 0 && layout.eye?.Length == 2 && fighterName != "AQUASTAR")
+            if (beam != null && shadowSprite != null && idle.Length > 0 && layout.eye?.Length == 2)
             {
                 var frameSize = idle[0].rect.size;
                 var eye = new Vector2((layout.eye[0] - pivot.x) * frameSize.x / layout.pixelsPerUnit,
@@ -2251,9 +2260,9 @@ namespace RogueProtocol.EditorTools
                 so.FindProperty("pistonStrike").objectReferenceValue = piston;
             }
 
-            // Special (L): AQUASTAR's Pistol Shot, a bullet (see PistolShot). Its muzzle offset is the component's default
-            // until her own frames exist (then measure it from her hand, like the eye or the piston's foot).
-            if (fighterName == "AQUASTAR")
+            // Special (L): AQUASTAR's Pistol Shot, a bullet (see PistolShot). Its muzzle is measured from her hand in the
+            // special's pose (Arena.json); without it the component's default is used.
+            if (fighterName == AquaStarName)
             {
                 var shotGo = new GameObject("PistolShot");
                 shotGo.transform.SetParent(fighter.transform, false);
@@ -2264,6 +2273,7 @@ namespace RogueProtocol.EditorTools
                 sho.FindProperty("ring").objectReferenceValue =
                     ImportCharacterSprite(FxFolder + "LaserRing.png", 100f, new Vector2(0.5f, 0.5f));
                 sho.FindProperty("material").objectReferenceValue = unlit;
+                if (layout.muzzle?.Length == 2) sho.FindProperty("muzzleOffset").vector2Value = new Vector2(layout.muzzle[0], layout.muzzle[1]);
                 sho.FindProperty("fireSound").objectReferenceValue = CombatClip("HitHeavy");     // placeholder: no gunshot sound yet
                 sho.FindProperty("impactSound").objectReferenceValue = CombatClip("HoloHit");
                 sho.ApplyModifiedPropertiesWithoutUndo();

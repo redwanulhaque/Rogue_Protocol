@@ -1,7 +1,7 @@
 # Renders AQUASTAR (Fighter3) from the side (facing right) for the training arena, from the Mixamo clips.
 # Based on Tools/fighter2_arena_frames.py (LANKYLEGS); the differences:
 #   - The body is AquaStar's own Mixamo-rigged FBX: SourceArt/Fighter3/AquaStar.fbx (download her from Mixamo "With
-#     Skin" in T-pose / any one clip, once). Her own materials are kept (no recolour) and her legs are not stretched.
+#     Skin" in T-pose / any one clip, once). Tools/fighter3_body.py sizes and textures her.
 #   - Her own clips are the pistol set in SourceArt/Fighter3 (downloaded "Without Skin", 30 fps): Pistol Idle / Run /
 #     Jump / Kneel To Stand, Pistol Whip, Shooting Pistol. Every clip is rescaled to her hip height (load_borrowed).
 #   - Melee she doesn't have is borrowed like LANKYLEGS borrows SENTRY's movement: Punching, Uppercut, Mma Kick,
@@ -9,19 +9,25 @@
 #   - Attack slots keep Fighter2's names so the importer and make_fighter3_arena_frames.py work unchanged:
 #       Kick1 Pistol Whip (J) -> Kick2 Punching (J,J) -> Kick3 Mma Kick (J,J,J, finisher)
 #       UpKick Uppercut (W+J), ForwardKick Shooting Pistol (A/D+J), DownKick down kick (S+J)
-#       Piston = the Shooting Pistol pose held at full extension (L), the special.
+#       Piston = the Shooting Pistol pose held at full extension while her bullet flies (L, the special). The
+#                shared importer calls the special's pose group "Piston"; she has no piston, the bullet is PistolShot.
 #     The hit frame is where the striking limb ("foot" or "hand", see ATTACKS) reaches furthest forward / highest.
+#     Shooting Pistol aims upward; AIM_LEVEL puts her arm straight out, so the pistol (and her bullet) points straight ahead.
 # Frames are written to <out_dir> with pivot.json and attacks.json; then:
 #   python Tools/make_fighter3_arena_frames.py <out_dir>
 # Run with Blender:
 #   blender -b --factory-startup -P Tools/fighter3_arena_frames.py -- <out_dir> [test]
 # (with ATTACKS_ONLY=ForwardKick set, only that attack is re-rendered into an existing <out_dir>)
-# NOTE: written without a Blender build to test against: run with the "test" argument first and check test_*.png.
+# She holds the blaster of Tools/fighter3_gun.py in her right hand in every frame; the special's bullet leaves its
+# barrel tip (attacks.json "muzzle"). Run with the "test" argument first to check test_*.png.
 import bpy, sys, math, os, json
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True               # (no __pycache__ in Tools)
+import fighter3_body, fighter3_gun
 OWN = os.path.join(ROOT, "SourceArt", "Fighter3")       # her pistol clips (and her rigged body)
 F1 = os.path.join(ROOT, "SourceArt", "Fighter1")        # SENTRY's melee and block clips
 F2 = os.path.join(ROOT, "SourceArt", "Fighter2")        # LANKYLEGS' down kick
@@ -31,25 +37,28 @@ MOVES = {"stance": (OWN, "Pistol Idle.fbx", 30), "run": (OWN, "Pistol Run.fbx", 
          "crouchwalk": (F1, "Crouched Walking.fbx", 24), "crouch": (OWN, "Pistol Kneel To Stand.fbx", 30),
          "jump": (OWN, "Pistol Jump.fbx", 30), "block": (F1, "Body Block.fbx", 24)}
 # Attacks: (frame prefix, folder, file, how the hit frame is found, clip frames kept before / after the hit, speed x
-# the clip's own, whether its travel is removed, the clip's fps). "how" is "forward" (the striking limb is furthest
+# the clip's own, the clip's fps). "how" is "forward" (the striking limb is furthest
 # forward) or "up" (highest), then optionally ":Left" / ":Right" to look at one side only, then ":hand" for a hand
 # strike (default is the foot), e.g. "forward::hand" = either hand, "forward:Right:hand" = the right hand only.
-ATTACKS = [("Kick1", OWN, "Pistol Whip.fbx", "forward::hand", 12, 16, 2.0, False, 30),
-           ("Kick2", F1, "Punching.fbx", "forward::hand", 10, 14, 1.6, False, 24),
-           ("Kick3", F1, "Mma Kick.fbx", "forward", 12, 18, 1.6, False, 24),
-           ("UpKick", F1, "Uppercut.fbx", "up::hand", 10, 14, 1.6, False, 24),
-           ("ForwardKick", OWN, "Shooting Pistol.fbx", "forward::hand", 14, 18, 2.0, False, 30),
-           ("DownKick", F2, "down kick.fbx", "forward", 14, 22, 1.8, False, 30)]
-PISTON_FROM = "ForwardKick"     # the special's pose: the shooting pose, held at full extension
-PISTON_HOLD = 0.24              # seconds the leg stays locked out (the piston strokes out, holds, retracts)
-CLIP_FPS = 30                   # (each attack carries its own clip fps; this one is only a default)
+ATTACKS = [("Kick1", OWN, "Pistol Whip.fbx", "forward::hand", 12, 16, 2.0, 30),
+           ("Kick2", F1, "Punching.fbx", "forward::hand", 10, 14, 1.6, 24),
+           ("Kick3", F1, "Mma Kick.fbx", "forward", 12, 18, 1.6, 24),
+           ("UpKick", F1, "Uppercut.fbx", "up::hand", 10, 14, 1.6, 24),
+           ("ForwardKick", OWN, "Shooting Pistol.fbx", "forward::hand", 14, 18, 2.0, 30),
+           ("DownKick", F2, "down kick.fbx", "forward", 14, 22, 1.8, 30)]
+LOCK_YAW = ("ForwardKick",)    # clips in which she pivots toward her target (Shooting Pistol): the pivot is taken out
+AIM_LEVEL = ("ForwardKick",)   # clips in which the pistol points upward (Shooting Pistol raises it about 55 degrees): as the hit
+                               # nears, her right arm is put straight out ahead at shoulder height, the barrel level (the way the
+                               # bullet flies)
+SPECIAL_FROM = "ForwardKick"    # the special's pose: the shooting pose, held at full extension
+SPECIAL_HOLD = 0.24             # seconds the shooting pose is held at full extension (the bullet flies meanwhile)
+SPECIAL_GROUP = "Piston"        # the frame group the scene generator reads the special's pose from
 ATTACK_PLAY_FPS = 60
 RECOVERY_SPEED = 0.9
 ATTACK_EASE_IN = 2
 ATTACK_EASE_OUT = 5
 BLOCK_GUARD, BLOCK_COVER, BLOCK_ABSORB = 27, 33, 40      # Body Block (as for SENTRY)
 SUB = 2
-LEG_STRETCH = 1.0               # thighs and shins, along their length
 UNITS_PER_METRE = 2.2           # arena units per metre (SENTRY: 2.2); adjust if she looks too big / small next to him
 
 args = sys.argv[sys.argv.index('--') + 1:]
@@ -97,7 +106,9 @@ def hips_rest_height(armature):
 
 body_objs, _ = load_action(os.path.join(OWN, BODY_CLIP), keep=True)
 arm = [o for o in body_objs if o.type == 'ARMATURE'][0]
+fighter3_body.prepare(body_objs)
 OUR_HIPS = hips_rest_height(arm)
+GUN = fighter3_gun.Blaster(arm)
 
 
 def load_borrowed(path):
@@ -126,30 +137,22 @@ for prefix, folder, name, *_ in ATTACKS:
     ACT[prefix] = load_borrowed(os.path.join(folder, name))
 
 
-# (her own materials and textures are kept as imported)
-
-
 def B(n):
     return arm.pose.bones['mixamorig:' + n]
-
-
-# Long legs: thighs and shins scaled along their length. The shins and feet don't inherit the thigh's scale (they
-# would be squashed sideways), but still sit at the end of the longer bone above them.
-for side in ("Left", "Right"):
-    arm.data.bones[f"mixamorig:{side}Leg"].inherit_scale = 'NONE'
-    arm.data.bones[f"mixamorig:{side}Foot"].inherit_scale = 'NONE'
-
-
-def stretch():
-    for side in ("Left", "Right"):
-        B(side + "UpLeg").scale = (1.0, LEG_STRETCH, 1.0)
-        B(side + "Leg").scale = (1.0, LEG_STRETCH, 1.0)
-        B(side + "Foot").scale = (1.0, 1.0, 1.0)
 
 
 def world(n, tail=False):
     pb = B(n)
     return arm.matrix_world @ (pb.tail if tail else pb.head)
+
+
+LOCKED = [ACT[prefix] for prefix in LOCK_YAW]
+
+
+def hips_yaw():
+    """The way her hips face, as an angle about the vertical."""
+    v = world('LeftUpLeg') - world('RightUpLeg')
+    return math.atan2(v.y, v.x)
 
 
 def set_frame(action, frame):
@@ -161,8 +164,36 @@ def set_frame(action, frame):
     whole = int(math.floor(frame))
     sc.frame_set(whole, subframe=frame - whole)
     ad.action = None
-    stretch()
     bpy.context.view_layer.update()
+    if any(action is a for a in LOCKED):
+        # Turn her about the vertical through her hips until they face the way they do in the stance.
+        h = world('Hips')
+        turn = Matrix.Translation(h) @ Matrix.Rotation(STANCE_YAW - hips_yaw(), 4, 'Z') @ Matrix.Translation(-h)
+        B('Hips').matrix = arm.matrix_world.inverted() @ turn @ arm.matrix_world @ B('Hips').matrix
+        bpy.context.view_layer.update()
+
+
+def swing(bone, about, angle):
+    """Turns a bone, and the limb below it, about a point and square to the picture."""
+    axis = SCREEN_X.cross(Vector((0.0, 0.0, 1.0)))
+    turn = Matrix.Translation(about) @ Matrix.Rotation(angle, 4, axis) @ Matrix.Translation(-about)
+    B(bone).matrix = arm.matrix_world.inverted() @ turn @ arm.matrix_world @ B(bone).matrix
+    bpy.context.view_layer.update()
+
+
+def climb(v):
+    """How steeply a direction rises toward the screen's right, in the picture's plane."""
+    return math.atan2(v.z, v.dot(SCREEN_X))
+
+
+def level_pistol(weight):
+    """Puts her right arm straight out toward her target by this share of the way: the upper arm swung about the
+    shoulder until it is level, the forearm about the elbow, then the hand about the wrist until the barrel is."""
+    shoulder = world('RightArm')
+    swing('RightArm', shoulder, -climb(world('RightForeArm') - shoulder) * weight)
+    elbow = world('RightForeArm')
+    swing('RightForeArm', elbow, -climb(world('RightHand') - elbow) * weight)
+    swing('RightHand', world('RightHand'), -climb(GUN.muzzle() - GUN.world().translation) * weight)
 
 
 def capture():
@@ -175,7 +206,6 @@ def apply_blend(pa, pb_, t):
         (la, qa), (lb, qb) = pa[pb.name], pb_[pb.name]
         pb.location = la.lerp(lb, t)
         pb.rotation_quaternion = qa.slerp(qb, t)
-    stretch()
     bpy.context.view_layer.update()
 
 
@@ -199,11 +229,12 @@ def rng(action):
 
 set_frame(ACT["stance"], rng(ACT["stance"])[0])
 HOME = feet_mid(); HOME.z = 0.0
+STANCE_YAW = hips_yaw()
 FLOOR = 0.0
 
 
 def ground():
-    """Stands the pose on the floor: the stretched legs would otherwise push the feet through it."""
+    """Stands the pose on the floor (its lowest foot point on it), whatever the clip does to the hips."""
     arm.location.z += FLOOR - lowest_foot()
     bpy.context.view_layer.update()
 
@@ -226,7 +257,7 @@ def pin_hips(hips0, keep_height=True):
 ground()
 HIPS_STAND = world('Hips')
 
-# --- render setup: side view (as SENTRY's), a little wider and taller for the long legs ---
+# --- render setup: side view ---
 try:
     sc.render.engine = 'BLENDER_EEVEE'
 except TypeError:
@@ -268,6 +299,7 @@ def arena(p):
 
 
 def render(name):
+    GUN.sync()
     sc.render.filepath = os.path.join(out_dir, name + ".png")
     bpy.ops.render.render(write_still=True)
 
@@ -277,7 +309,7 @@ def foot_points(side):
 
 
 def hand_points(side):
-    return [world(side + 'Hand'), world(side + 'HandMiddle1'), world(side + 'HandMiddle4')]
+    return [world(side + 'Hand'), world(side + 'HandIndex1'), world(side + 'HandIndex4')]
 
 
 def limb_points(side, limb):
@@ -285,8 +317,8 @@ def limb_points(side, limb):
 
 
 def kicking_foot(prefix, how):
-    """The hit frame (clip frame) and the kicking foot of an attack: where a foot gets furthest forward of the hips
-    (or highest, for "up")."""
+    """The hit frame (clip frame), side and limb of an attack: where a foot or hand gets furthest forward of the
+    hips (or highest, for "up")."""
     act = ACT[prefix]
     parts = (how.split(":") + ["", ""])[:3]
     how, only, limb = parts[0], parts[1], (parts[2] or "foot")
@@ -309,7 +341,7 @@ def travel_speed(key):
     set_frame(act, a0); p0 = world('Hips')
     set_frame(act, a1); p1 = world('Hips')
     d = p1 - p0; d.z = 0.0
-    return abs(d.dot(SCREEN_X)) / ((a1 - a0) / fps) * LEG_STRETCH      # longer legs, longer stride
+    return abs(d.dot(SCREEN_X)) / ((a1 - a0) / fps)
 
 
 # Airborne span of the jump.
@@ -337,7 +369,12 @@ if test:
     set_frame(ACT["stance"], 1); pin_feet(); render("test_stance")
     for prefix, *_ in ATTACKS:
         f, side, _limb = HITS[prefix]
-        set_frame(ACT[prefix], f); pin_feet(); render(f"test_{prefix}_hit{f}")
+        set_frame(ACT[prefix], f)
+        if prefix in AIM_LEVEL:
+            level_pistol(1.0)
+        pin_feet(); render(f"test_{prefix}_hit{f}")
+        if prefix == SPECIAL_FROM:
+            print("muzzle (arena units from her feet):", [round(v, 2) for v in arena(GUN.muzzle())])
     for key, f in (("run", 6), ("crouch", 1), ("block", BLOCK_COVER)):
         set_frame(ACT[key], f); pin_feet(); render(f"test_{key}{f}")
     sys.exit(0)
@@ -396,28 +433,28 @@ def strike_point(side, limb="foot"):
 
 
 def attack_frames():
-    """Each kick eased in from the stance and back out, sampled for ATTACK_PLAY_FPS. One footing for the whole clip
-    (so the body doesn't slide when the leg reaches forward), except clips that travel: their hips are held over one
-    spot. Every frame is stood on the floor. Records each kick's frame count, hit frame, and the kicking foot's reach
-    and height at the hit; plus the piston pose from PISTON_FROM."""
+    """Each attack eased in from the stance and back out, sampled for ATTACK_PLAY_FPS. One footing for the whole clip
+    (so the body doesn't slide when an arm or leg reaches forward) and every frame stood on the floor. Records each
+    attack's frame count, hit frame, and the striking limb's reach and height at the hit; plus the special's pose
+    from SPECIAL_FROM, held at the hit for SPECIAL_HOLD, with the blaster's muzzle there."""
     i0 = rng(ACT["stance"])[0]
     set_frame(ACT["stance"], i0); pin_feet(); idle_pose, idle_loc = capture(), arm.location.copy()
     info = {}
-    for prefix, _folder, _name, how, pre, post, speed, travels, clip_fps in ATTACKS:
+    for prefix, _folder, _name, how, pre, post, speed, clip_fps in ATTACKS:
         if ONLY and prefix not in ONLY:
             continue
         act = ACT[prefix]
         hit, side, limb = HITS[prefix]
         f0, f1 = rng(act)
         a, b = max(f0, hit - pre), min(f1, hit + post)
-        set_frame(act, a); pin_feet(); start_pose, loc, hips0 = capture(), arm.location.copy(), world('Hips')
+        set_frame(act, a); pin_feet(); start_pose, loc = capture(), arm.location.copy()
 
         def place(f):
             set_frame(act, f)
+            if prefix in AIM_LEVEL:
+                level_pistol(ss((f - a) / (hit - a) if f <= hit else (b - f) / (b - hit)))
             arm.location = loc.copy()
             bpy.context.view_layer.update()
-            if travels:
-                pin_hips(hips0)
             ground()
 
         place(b); end_pose, end_loc = capture(), arm.location.copy()
@@ -429,18 +466,18 @@ def attack_frames():
         frames.append(float(b))
         hit_i = min(range(len(frames)), key=lambda i: abs(frames[i] - hit))
 
-        def sequence(piston=False):
+        def sequence(special=False):
             seq = [("blend_in", i) for i in range(ATTACK_EASE_IN)]
             for i, f in enumerate(frames):
                 seq.append(("clip", f))
-                if piston and i == hit_i:
-                    seq += [("clip", f)] * int(round(PISTON_HOLD * ATTACK_PLAY_FPS))
+                if special and i == hit_i:
+                    seq += [("clip", f)] * int(round(SPECIAL_HOLD * ATTACK_PLAY_FPS))
             seq += [("blend_out", i) for i in range(1, ATTACK_EASE_OUT + 1)]
             return seq
 
-        for out_prefix, piston in ((prefix, False),) + (((("Piston", True),) if prefix == PISTON_FROM else ())):
-            n, reach, piston_foot = 0, None, None
-            for kind, v in sequence(piston):
+        for out_prefix, special in ((prefix, False),) + (((SPECIAL_GROUP, True),) if prefix == SPECIAL_FROM else ()):
+            n, reach, muzzle = 0, None, None
+            for kind, v in sequence(special):
                 if kind == "blend_in":
                     t = ss(v / ATTACK_EASE_IN)
                     apply_blend(idle_pose, start_pose, t); arm.location = idle_loc.lerp(loc, t)
@@ -453,20 +490,12 @@ def attack_frames():
                     bpy.context.view_layer.update(); ground()
                 if n == ATTACK_EASE_IN + hit_i:
                     reach = strike_point(side, limb)
-                    if piston:
-                        tip_names = ('Hand', 'HandMiddle4') if limb == 'hand' else ('Foot', 'ToeBase')
-                        ankle, toe = arena(world(side + tip_names[0])), arena(world(side + tip_names[1]))
-                        piston_foot = [round(max(ankle[0], toe[0]) + 0.08, 3), round((ankle[1] + toe[1]) / 2, 3)]
+                    muzzle = arena(GUN.muzzle())
                 render(f"{out_prefix}_{n:02d}"); n += 1
-            hit_index = ATTACK_EASE_IN + hit_i
-            entry = {"frames": n, "hit": hit_index, "fps": ATTACK_PLAY_FPS, "foot": side, "limb": limb,
-                     "reach": round(reach[0], 3), "height": round(reach[1], 3)}
-            if piston:
-                hold = int(round(PISTON_HOLD * ATTACK_PLAY_FPS))
-                entry.update({"pistonFoot": piston_foot, "pistonCharge": round(hit_index / ATTACK_PLAY_FPS, 3),
-                              "pistonHold": round(hold / ATTACK_PLAY_FPS, 3),
-                              "pistonRetract": round(min(6, n - hit_index - hold - 1) / ATTACK_PLAY_FPS, 3)})
-            info[out_prefix] = entry
+            info[out_prefix] = {"frames": n, "hit": ATTACK_EASE_IN + hit_i, "fps": ATTACK_PLAY_FPS, "foot": side,
+                                "limb": limb, "reach": round(reach[0], 3), "height": round(reach[1], 3)}
+            if special:
+                info[out_prefix]["muzzle"] = [round(muzzle[0], 3), round(muzzle[1], 3)]
     path = os.path.join(out_dir, "attacks.json")
     if ONLY and os.path.exists(path):                       # keep the other attacks' entries
         with open(path) as fh:

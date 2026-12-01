@@ -56,7 +56,6 @@ namespace RogueProtocol.Gameplay
         private float _dist;                 // how far the bullet's head is from the muzzle
         private float _stopAt;               // where it ends: the target's body, or the end of its range
         private bool _willHit;
-        private bool _connected;
         private System.Func<bool> _onImpact;
         private System.Func<Vector3, float, float> _room;
 
@@ -97,12 +96,11 @@ namespace RogueProtocol.Gameplay
         /// <param name="onImpact">Called once when the bullet reaches the target's body; returns true if it connected.</param>
         /// <param name="room">Given the muzzle's position and the facing (+1 / -1), how far out the target's body is
         /// (the bullet stops there), or infinity if nothing is in the way.</param>
-        public void Fire(bool facingRight, System.Func<bool> onImpact, System.Func<Vector3, float, float> room = null)
+        public void Fire(bool facingRight, System.Func<bool> onImpact, System.Func<Vector3, float, float> room)
         {
             _facing = facingRight ? 1f : -1f;
             _onImpact = onImpact;
             _room = room;
-            _connected = false;
             _phase = Phase.Windup;
             _t = 0f;
         }
@@ -135,7 +133,7 @@ namespace RogueProtocol.Gameplay
                           new Color(energy.r, energy.g, energy.b, Mathf.Lerp(0.2f, 0.8f, k)), true);
                     if (_t >= windupSeconds)
                     {
-                        float room = _room != null ? _room(muzzle, _facing) : float.PositiveInfinity;
+                        float room = _room(muzzle, _facing);
                         _willHit = room <= range;
                         _stopAt = Mathf.Clamp(room, 0f, range);
                         _dist = 0f;
@@ -154,8 +152,8 @@ namespace RogueProtocol.Gameplay
                         _dist = _stopAt;
                         if (_willHit)
                         {
-                            _connected = _onImpact != null && _onImpact();
-                            StartRing(muzzle + new Vector3(_facing * _dist, 0f, 0f), _connected ? 2.2f : 1.2f);
+                            bool connected = _onImpact();
+                            StartRing(muzzle + new Vector3(_facing * _dist, 0f, 0f), connected ? 2.2f : 1.2f);
                             Sfx(impactSound, 0.6f, 1.1f);
                         }
                         _phase = Phase.Fade;
