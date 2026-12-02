@@ -686,6 +686,9 @@ namespace RogueProtocol.Gameplay
                       : _action == Action.Sweep ? sweepFps
                       : _action == Action.Special ? specialFps : attackFps;
             _actionFrame += fps * dt;
+            // The Piston Strike holds its wind-up pose while it charges.
+            if (_action == Action.Special && pistonStrike != null && pistonStrike.Charging)
+                _actionFrame = pistonStrike.ChargePoseFrame(fps);
 
             // Whoosh just before the strike lands (the backflip: as he leaves the floor; then he lands).
             if (!_whooshDone && _action != Action.Special)
