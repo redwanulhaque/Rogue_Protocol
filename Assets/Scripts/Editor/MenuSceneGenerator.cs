@@ -2291,7 +2291,10 @@ namespace RogueProtocol.EditorTools
                     ImportCharacterSprite(FxFolder + "LaserRing.png", 100f, new Vector2(0.5f, 0.5f));
                 pso.FindProperty("material").objectReferenceValue = unlit;
                 pso.FindProperty("footOffset").vector2Value = new Vector2(layout.pistonFoot[0], layout.pistonFoot[1]);
-                pso.FindProperty("chargeSeconds").floatValue = layout.pistonCharge;
+                // pistonCharge is when the leg locks out in the frames. The charge-up itself (PistonStrike.chargeSeconds)
+                // is longer: he holds the chambered pose until it is done.
+                pso.FindProperty("poseHitFrame").intValue = Mathf.RoundToInt(layout.pistonCharge * layout.specialFps);
+                pso.FindProperty("body").objectReferenceValue = body.transform;
                 pso.FindProperty("holdSeconds").floatValue = Mathf.Max(0.05f, layout.pistonHold - 0.06f);   // minus the stroke
                 pso.FindProperty("retractSeconds").floatValue = layout.pistonRetract;
                 pso.FindProperty("chargeSound").objectReferenceValue = CombatClip("BlockRaise");

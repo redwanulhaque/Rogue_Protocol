@@ -4,9 +4,10 @@ using UnityEngine;
 namespace RogueProtocol.Gameplay
 {
     /// <summary>
-    /// LANKYLEGS' special (key L): Piston Strike. While the fighter chambers his knee, the leg's hydraulics charge (a
-    /// pulsing glow at the foot, steam venting from the joints); when the leg locks out, a telescoping piston rams out
-    /// of the sole in a fraction of a second, stops where it meets the target, holds with a shudder, and retracts.
+    /// LANKYLEGS' special (key L): Piston Strike. The fighter chambers his knee and holds it while the leg's hydraulics
+    /// charge (the hip, knee and foot glow brighter, sparks are drawn into the knee, steam vents from the joints and
+    /// rolls along the floor, and he trembles); then the leg locks out and a telescoping piston rams out of the sole in
+    /// a fraction of a second, stops where it meets the target, holds with a shudder, and retracts.
     /// The hit lands the moment the piston is fully out. Runs on scaled time, so it freezes with hit-stop.
     /// The fighter's pose comes from his own Piston frames; this only draws the piston and its effects.
     /// </summary>
@@ -24,11 +25,22 @@ namespace RogueProtocol.Gameplay
         [Tooltip("Middle of the sole when the leg is locked out (units from the fighter's feet, facing right).")]
         [SerializeField] private Vector2 footOffset = new Vector2(3f, 3f);
         [Tooltip("How far the piston telescopes out past the foot at full stroke.")]
-        [SerializeField] private float extension = 3.8f;
+        [SerializeField] private float extension = 6.5f;
+        [Tooltip("The raised leg's joints and the standing foot in the held pose (units from the feet, facing right; " +
+                 "measured on Piston frame poseHoldFrame).")]
+        [SerializeField] private Vector2 chargeHip = new Vector2(0.85f, 3.1f);
+        [SerializeField] private Vector2 chargeKnee = new Vector2(1.77f, 2.43f);
+        [SerializeField] private Vector2 chargeFoot = new Vector2(1.78f, 1.21f);
+        [SerializeField] private Vector2 standingFoot = new Vector2(0.8f, 0.2f);
+        [Tooltip("The fighter's sprite: it trembles while charging. Optional.")]
+        [SerializeField] private Transform body;
 
         [Header("Timing (seconds)")]
-        [Tooltip("Matches the Piston frames: from the start of the move until the leg locks out.")]
-        [SerializeField] private float chargeSeconds = 0.35f;
+        [Tooltip("From pressing L until the piston launches.")]
+        [SerializeField] private float chargeSeconds = 1.5f;
+        [Tooltip("Piston frame held while charging (knee chambered), and the frame where the leg is locked out.")]
+        [SerializeField] private int poseHoldFrame = 12;
+        [SerializeField] private int poseHitFrame = 16;
         [SerializeField] private float extendSeconds = 0.06f;
         [SerializeField] private float holdSeconds = 0.16f;
         [SerializeField] private float retractSeconds = 0.12f;
@@ -39,6 +51,8 @@ namespace RogueProtocol.Gameplay
         [Tooltip("Nested sleeves, thickest at the foot.")]
         [SerializeField] private int segments = 3;
         [SerializeField] private float baseWidth = 0.36f;
+        [Tooltip("How far he shakes by the end of the charge.")]
+        [SerializeField] private float tremble = 0.035f;
 
         [Header("Sound")]
         [SerializeField] private AudioClip chargeSound;
@@ -47,6 +61,16 @@ namespace RogueProtocol.Gameplay
         private enum Phase { Idle, Charge, Extend, Hold, Retract }
 
         public bool Busy => _phase != Phase.Idle;
+        public bool Charging => _phase == Phase.Charge;
+
+        /// <summary>The Piston frame to show while charging: up to the chambered knee, held there, then out to the
+        /// locked leg just in time for the launch.</summary>
+        public float ChargePoseFrame(float fps)
+        {
+            _poseFps = Mathf.Max(1f, fps);
+            return Mathf.Max(Mathf.Min(_t * fps, poseHoldFrame), poseHitFrame - Mathf.Max(0f, chargeSeconds - _t) * fps);
+        }
+
         /// <summary>Furthest the piston reaches in front of the fighter's feet.</summary>
         public float Reach => footOffset.x + extension;
 
@@ -55,6 +79,7 @@ namespace RogueProtocol.Gameplay
             public SpriteRenderer sr;
             public Vector2 velocity;
             public float life, maxLife, size;
+            public bool spark;      // a charge spark (straight line, energy colour) rather than steam
         }
 
         private Phase _phase;
@@ -68,9 +93,11 @@ namespace RogueProtocol.Gameplay
         private readonly List<SpriteRenderer> _sleeves = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _cores = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _collars = new List<SpriteRenderer>();
-        private SpriteRenderer _plate, _plateGlow, _footGlow, _ring;
+        private SpriteRenderer _plate, _plateGlow, _footGlow, _hipGlow, _kneeGlow, _ring;
+        private Vector3 _bodyHome;
+        private float _poseFps = 60f;
         private readonly List<Puff> _puffs = new List<Puff>();
-        private float _puffTimer, _ringLife;
+        private float _puffTimer, _sparkTimer, _ringLife;
 
         private void Awake()
         {
@@ -83,7 +110,10 @@ namespace RogueProtocol.Gameplay
             _plateGlow = MakeRenderer("PlateGlow", glow, sortingOrder + 3);
             _plate = MakeRenderer("Plate", square, sortingOrder + 4);
             _footGlow = MakeRenderer("FootGlow", glow, sortingOrder + 3);
+            _hipGlow = MakeRenderer("HipGlow", glow, sortingOrder + 3);
+            _kneeGlow = MakeRenderer("KneeGlow", glow, sortingOrder + 3);
             _ring = MakeRenderer("Shockwave", ring, sortingOrder + 3);
+            if (body != null) _bodyHome = body.localPosition;
             HideAll();
         }
 
@@ -105,6 +135,14 @@ namespace RogueProtocol.Gameplay
             if (_plate != null) _plate.enabled = false;
             if (_plateGlow != null) _plateGlow.enabled = false;
             if (_footGlow != null) _footGlow.enabled = false;
+            EndCharge();
+        }
+
+        private void EndCharge()
+        {
+            if (_hipGlow != null) _hipGlow.enabled = false;
+            if (_kneeGlow != null) _kneeGlow.enabled = false;
+            if (body != null) body.localPosition = _bodyHome;
         }
 
         /// <param name="facingRight">The fighter's facing.</param>
@@ -119,6 +157,7 @@ namespace RogueProtocol.Gameplay
             _connected = false;
             _phase = Phase.Charge;
             _t = 0f;
+            _puffTimer = _sparkTimer = 0.2f;      // once the knee is up
             Sfx(chargeSound, 0.6f, 0.75f);
         }
 
@@ -129,7 +168,10 @@ namespace RogueProtocol.Gameplay
             HideAll();
         }
 
-        private Vector3 Sole() => transform.position + new Vector3(footOffset.x * _facing, footOffset.y, 0f);
+        private Vector3 Sole() => At(footOffset);
+
+        /// <summary>A point given in units from the feet (facing right), in the world, for the current facing.</summary>
+        private Vector3 At(Vector2 offset) => transform.position + new Vector3(offset.x * _facing, offset.y, 0f);
 
         private void Update()
         {
@@ -144,29 +186,19 @@ namespace RogueProtocol.Gameplay
             {
                 case Phase.Charge:
                 {
-                    // Pressure builds: the glow at the foot swells and pulses faster; steam leaks from the joints.
-                    float k = Mathf.Clamp01(_t / Mathf.Max(0.01f, chargeSeconds));
-                    float pulse = 0.75f + 0.25f * Mathf.Sin(_t * Mathf.Lerp(18f, 60f, k));
-                    ShowFootGlow(sole, Mathf.Lerp(0.35f, 1.1f, k) * pulse, Mathf.Lerp(0.25f, 0.9f, k));
-                    _puffTimer -= dt;
-                    if (_puffTimer <= 0f)
-                    {
-                        _puffTimer = Mathf.Lerp(0.08f, 0.03f, k);
-                        var knee = transform.position + new Vector3(footOffset.x * 0.5f * _facing, footOffset.y + 0.2f, 0f);
-                        SpawnPuff(Random.value < 0.5f ? knee : sole, new Vector2(Random.Range(-0.6f, 0.6f), Random.Range(0.6f, 1.4f)),
-                                  0.45f, 0.35f);
-                    }
+                    UpdateCharge(dt);
                     if (_t >= chargeSeconds)
                     {
                         float room = _stop != null ? _stop(sole, _facing) : float.PositiveInfinity;
                         _stroke = Mathf.Clamp(room, 0.15f, extension);
                         _phase = Phase.Extend;
                         _t = 0f;
+                        EndCharge();
                         Sfx(fireSound, 0.85f, 0.8f);
-                        // Exhaust: a burst of steam blasts backward out of the leg as it fires.
-                        for (int i = 0; i < 8; i++)
-                            SpawnPuff(sole - new Vector3(_facing * 0.3f, 0f, 0f),
-                                      new Vector2(-_facing * Random.Range(1.5f, 3.5f), Random.Range(-0.8f, 1.2f)), 0.5f, 0.5f);
+                        // Exhaust: all the built-up steam blasts backward out of the leg as it fires.
+                        for (int i = 0; i < 18; i++)
+                            SpawnPuff(Vector3.Lerp(At(chargeHip), sole, Random.value),
+                                      new Vector2(-_facing * Random.Range(1.5f, 4.5f), Random.Range(-0.8f, 1.6f)), 0.7f, 0.7f);
                     }
                     break;
                 }
@@ -212,6 +244,53 @@ namespace RogueProtocol.Gameplay
                     }
                     break;
                 }
+            }
+        }
+
+        /// <summary>Pressure builds in the raised leg: glowing joints, sparks drawn in, steam, and a growing tremble.</summary>
+        private void UpdateCharge(float dt)
+        {
+            float k = Mathf.Clamp01(_t / Mathf.Max(0.01f, chargeSeconds));
+            float pulse = 0.8f + 0.2f * Mathf.Sin(_t * Mathf.Lerp(12f, 40f, k));
+            // For the last few frames the leg snaps from the chamber out to the lock-out: the foot's glow goes with it.
+            float lockSeconds = Mathf.Max(0.01f, (poseHitFrame - poseHoldFrame) / _poseFps);
+            float snap = Mathf.Clamp01(1f - (chargeSeconds - _t) / lockSeconds);
+            Vector3 hip = At(chargeHip), knee = At(chargeKnee), foot = Vector3.Lerp(At(chargeFoot), Sole(), snap);
+            var c = new Color(energy.r, energy.g, energy.b, Mathf.Lerp(0f, 0.85f, k) * (1f - snap));
+            Place(_hipGlow, hip, Vector2.one * Mathf.Lerp(0.4f, 1.1f, k) * pulse, c, c.a > 0.01f);
+            Place(_kneeGlow, knee, Vector2.one * Mathf.Lerp(0.4f, 1.5f, k) * pulse, c, c.a > 0.01f);
+            ShowFootGlow(foot, Mathf.Lerp(0.35f, 1.3f, k) * pulse, Mathf.Lerp(0f, 0.9f, k));
+
+            if (body != null)
+                body.localPosition = _bodyHome + new Vector3(Random.Range(-1f, 1f), Random.Range(-0.4f, 0.4f), 0f) * (tremble * k * k);
+
+            _puffTimer -= dt;
+            while (_puffTimer <= 0f)
+            {
+                _puffTimer += Mathf.Lerp(0.07f, 0.02f, k);
+                float r = Random.value;
+                if (r < 0.65f)
+                {
+                    // Vents: jets out of the back of a joint, rising as they spread.
+                    var joint = r < 0.2f ? hip : r < 0.45f ? knee : foot;
+                    SpawnPuff(joint, new Vector2(-_facing * Random.Range(0.6f, 1.2f + 1.8f * k), Random.Range(0.2f, 1.6f)),
+                              Mathf.Lerp(0.5f, 0.8f, k), Mathf.Lerp(0.3f, 0.55f, k));
+                }
+                else
+                {
+                    // A cloud rolling out along the floor, both ways.
+                    SpawnPuff(At(standingFoot), new Vector2((Random.value < 0.5f ? -1f : 1f) * Random.Range(0.8f, 1.5f + 2f * k),
+                              Random.Range(0f, 0.3f)), Mathf.Lerp(0.6f, 1.0f, k), Mathf.Lerp(0.4f, 0.8f, k));
+                }
+            }
+
+            _sparkTimer -= dt;
+            while (_sparkTimer <= 0f)
+            {
+                _sparkTimer += Mathf.Lerp(0.09f, 0.025f, k);
+                float angle = Random.Range(0f, Mathf.PI * 2f), life = Random.Range(0.25f, 0.4f);
+                var from = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(1.0f, 1.8f);
+                SpawnPuff(knee + (Vector3)from, -from / life, life, 0.16f, true);
             }
         }
 
@@ -271,7 +350,7 @@ namespace RogueProtocol.Gameplay
                   new Color(energy.r, energy.g, energy.b, (1f - k) * 0.9f), _ringLife > 0f);
         }
 
-        private void SpawnPuff(Vector3 at, Vector2 velocity, float life, float size)
+        private void SpawnPuff(Vector3 at, Vector2 velocity, float life, float size, bool spark = false)
         {
             if (glow == null) return;
             Puff puff = null;
@@ -279,12 +358,13 @@ namespace RogueProtocol.Gameplay
                 if (p.life <= 0f) { puff = p; break; }
             if (puff == null)
             {
-                puff = new Puff { sr = MakeRenderer("Steam", glow, sortingOrder - 1) };
+                puff = new Puff { sr = MakeRenderer("Steam", glow, sortingOrder) };
                 _puffs.Add(puff);
             }
             puff.sr.transform.position = at;
             puff.velocity = velocity;
-            puff.life = puff.maxLife = life * Random.Range(0.8f, 1.2f);
+            puff.spark = spark;
+            puff.life = puff.maxLife = spark ? life : life * Random.Range(0.8f, 1.2f);   // a spark lives until it arrives
             puff.size = size * Random.Range(0.8f, 1.2f);
         }
 
@@ -294,6 +374,14 @@ namespace RogueProtocol.Gameplay
             {
                 if (p.life <= 0f) { p.sr.enabled = false; continue; }
                 p.life -= dt;
+                if (p.spark)
+                {
+                    float s = 1f - Mathf.Clamp01(p.life / p.maxLife);
+                    p.sr.transform.position += (Vector3)(p.velocity * dt);
+                    Place(p.sr, p.sr.transform.position, Vector2.one * p.size * Mathf.Lerp(1.4f, 0.6f, s),
+                          new Color(energy.r, energy.g, energy.b, s), true);
+                    continue;
+                }
                 p.velocity *= Mathf.Exp(-3f * dt);
                 p.velocity.y += 1.2f * dt;                      // steam rises
                 p.sr.transform.position += (Vector3)(p.velocity * dt);
