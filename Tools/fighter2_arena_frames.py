@@ -1,7 +1,7 @@
 # Renders LANKYLEGS from the side (facing right) for the training arena, from the Mixamo clips in SourceArt/Fighter2.
 # Based on Tools/fighter1_arena_frames.py (SENTRY); the differences:
-#   - The body is the mannequin the kick clips were downloaded with (Mixamo's "Beta" robot), with the thighs and shins
-#     stretched (LEG_STRETCH) and re-coloured as a cyborg: gunmetal shell, glowing cyan joints.
+#   - The body is his robot model, rigged with the kick clips' skeleton by Tools/rig_fighter2.py
+#     (SourceArt/Fighter2/lankylegs_rigged.blend), in its own materials. Its legs are long already (LEG_STRETCH = 1).
 #   - His own clips are the kicks (30 fps): kick 1 / 2 / 3 (the J chain), up kick (W + J), forward kick (A / D + J),
 #     down kick (S + J). Each one's hit frame is found automatically: where the kicking foot reaches furthest
 #     forward (highest, for the up kick). Their reach and contact height are measured there and written out.
@@ -22,7 +22,7 @@ from bpy_extras.object_utils import world_to_camera_view
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OWN = os.path.join(ROOT, "SourceArt", "Fighter2")       # his kicks (and the body they carry)
 BORROWED = os.path.join(ROOT, "SourceArt", "Fighter1")  # SENTRY's movement clips, until he has his own
-BODY_CLIP = "kick 1.fbx"
+BODY = os.path.join(OWN, "lankylegs_rigged.blend")
 # Movement clips: key -> (folder, file, clip fps).
 MOVES = {"stance": (BORROWED, "Ready Idle.fbx", 24), "run": (BORROWED, "Running 1.fbx", 24),
          "crouchwalk": (BORROWED, "Crouched Walking.fbx", 24), "crouch": (BORROWED, "Crouched To Standing.fbx", 24),
@@ -39,6 +39,7 @@ ATTACKS = [("Kick1", "kick 1.fbx", "forward", 12, 16, 2.0, False),
            ("DownKick", "down kick.fbx", "forward", 14, 22, 1.8, False)]
 PISTON_FROM = "Kick3"           # the special's pose: this kick's side kick, held at full extension
 PISTON_HOLD = 0.24              # seconds the leg stays locked out (the piston strokes out, holds, retracts)
+PISTON_POSE_HOLD = 12           # Piston frame held (knee chambered) while the special charges: PistonStrike.poseHoldFrame
 CLIP_FPS = 30
 ATTACK_PLAY_FPS = 60
 RECOVERY_SPEED = 0.9
@@ -46,7 +47,7 @@ ATTACK_EASE_IN = 2
 ATTACK_EASE_OUT = 5
 BLOCK_GUARD, BLOCK_COVER, BLOCK_ABSORB = 27, 33, 40      # Body Block (as for SENTRY)
 SUB = 2
-LEG_STRETCH = 1.22              # thighs and shins, along their length
+LEG_STRETCH = 1.0               # thighs and shins, along their length (1: the model's own legs are long enough)
 UNITS_PER_METRE = 2.4           # arena units per metre (SENTRY: 2.2); he is about 2 m tall with the stretch
 
 args = sys.argv[sys.argv.index('--') + 1:]
@@ -54,7 +55,7 @@ out_dir = args[0]
 test = len(args) > 1 and args[1] == 'test'
 os.makedirs(out_dir, exist_ok=True)
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.wm.open_mainfile(filepath=BODY)     # the rigged robot (Tools/rig_fighter2.py), its own materials
 sc = bpy.context.scene
 
 
@@ -92,14 +93,14 @@ def hips_rest_height(armature):
     return armature.data.bones['mixamorig:Hips'].head_local.length
 
 
-body_objs, _ = load_action(os.path.join(OWN, BODY_CLIP), keep=True)
-arm = [o for o in body_objs if o.type == 'ARMATURE'][0]
+arm = bpy.data.objects["LankyLegsRig"]
+arm.animation_data_create()
 OUR_HIPS = hips_rest_height(arm)
 
 
 def load_borrowed(path):
-    """Another fighter's clip, with its hip travel rescaled to this body (its file may use other units, and its
-    body other proportions); rotations carry over as they are."""
+    """A clip with its hip travel rescaled to this body (the clip's own body may use other units and have other
+    proportions); rotations carry over as they are."""
     objs = import_fbx(path)
     their = [o for o in objs if o.type == 'ARMATURE'][0]
     act = their.animation_data.action
@@ -120,31 +121,7 @@ ACT = {}
 for key, (folder, name, _fps) in MOVES.items():
     ACT[key] = load_borrowed(os.path.join(folder, name)) if folder != OWN else load_action(os.path.join(folder, name))[1]
 for prefix, name, *_ in ATTACKS:
-    ACT[prefix] = load_action(os.path.join(OWN, name))[1]
-
-
-# --- cyborg look: gunmetal shell, cyan glowing joints ---
-def material(name, base, metallic, roughness, emission=None, strength=0.0):
-    m = bpy.data.materials.new(name)
-    try:
-        m.use_nodes = True
-    except Exception:
-        pass
-    bsdf = m.node_tree.nodes.get('Principled BSDF')
-    bsdf.inputs['Base Color'].default_value = (*base, 1)
-    bsdf.inputs['Metallic'].default_value = metallic
-    bsdf.inputs['Roughness'].default_value = roughness
-    if emission:
-        bsdf.inputs['Emission Color'].default_value = (*emission, 1)
-        bsdf.inputs['Emission Strength'].default_value = strength
-    return m
-
-
-SHELL = material("Shell", (0.10, 0.11, 0.14), 0.8, 0.32)
-JOINTS = material("Joints", (0.02, 0.5, 0.65), 0.2, 0.3, emission=(0.1, 0.85, 1.0), strength=4.0)
-for m in (o for o in body_objs if o.type == 'MESH'):
-    m.data.materials.clear()
-    m.data.materials.append(JOINTS if "Joint" in m.name else SHELL)
+    ACT[prefix] = load_borrowed(os.path.join(OWN, name))
 
 
 def B(n):
@@ -259,7 +236,8 @@ try:
     w.use_nodes = True
 except Exception:
     pass
-bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.08, 0.10, 0.16, 1); bg.inputs[1].default_value = 0.8
+# He is polished metal: mostly he reflects his surroundings, so they are lit (a dark world made him near-black).
+bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.32, 0.35, 0.42, 1); bg.inputs[1].default_value = 1.0
 
 
 def light(e, c, r):
@@ -267,7 +245,7 @@ def light(e, c, r):
     l.rotation_euler = [math.radians(a) for a in r]; sc.collection.objects.link(l)
 
 
-light(2.8, (0.95, 0.95, 1.0), (55, 0, -75)); light(3.0, (0.2, 0.8, 1.0), (75, 0, 120)); light(3.4, (1.0, 0.25, 0.75), (70, 0, -160))
+light(3.2, (0.95, 0.95, 1.0), (55, 0, -75)); light(2.2, (0.2, 0.8, 1.0), (75, 0, 120)); light(1.2, (1.0, 0.25, 0.75), (70, 0, -160))
 cam = bpy.data.objects.new("C", bpy.data.cameras.new("C")); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = 3.4
 a = math.radians(-78)
@@ -448,7 +426,7 @@ def attack_frames():
             return seq
 
         for out_prefix, piston in ((prefix, False),) + (((("Piston", True),) if prefix == PISTON_FROM else ())):
-            n, reach, piston_foot = 0, None, None
+            n, reach, piston_foot, joints = 0, None, None, None
             for kind, v in sequence(piston):
                 if kind == "blend_in":
                     t = ss(v / ATTACK_EASE_IN)
@@ -465,13 +443,22 @@ def attack_frames():
                     if piston:
                         ankle, toe = arena(world(side + 'Foot')), arena(world(side + 'ToeBase'))
                         piston_foot = [round(max(ankle[0], toe[0]) + 0.08, 3), round((ankle[1] + toe[1]) / 2, 3)]
+                if piston and n == PISTON_POSE_HOLD:
+                    # Where the charge effects go: the raised leg's joints and the standing foot in the held pose.
+                    other = "Right" if side == "Left" else "Left"
+                    standing = arena(world(other + 'Foot'))
+                    joints = {"pistonHip": arena(world(side + 'UpLeg')), "pistonKnee": arena(world(side + 'Leg')),
+                              "pistonAnkle": arena(world(side + 'Foot')), "pistonStandingFoot": (standing[0], 0.2)}
+                    joints = {k: [round(v[0], 3), round(v[1], 3)] for k, v in joints.items()}
                 render(f"{out_prefix}_{n:02d}"); n += 1
             hit_index = ATTACK_EASE_IN + hit_i
             entry = {"frames": n, "hit": hit_index, "fps": ATTACK_PLAY_FPS, "foot": side,
                      "reach": round(reach[0], 3), "height": round(reach[1], 3)}
             if piston:
                 hold = int(round(PISTON_HOLD * ATTACK_PLAY_FPS))
-                entry.update({"pistonFoot": piston_foot, "pistonCharge": round(hit_index / ATTACK_PLAY_FPS, 3),
+                entry.update(joints or {})
+                entry.update({"pistonFoot": piston_foot, "pistonHoldFrame": PISTON_POSE_HOLD,
+                              "pistonCharge": round(hit_index / ATTACK_PLAY_FPS, 3),
                               "pistonHold": round(hold / ATTACK_PLAY_FPS, 3),
                               "pistonRetract": round(min(6, n - hit_index - hold - 1) / ATTACK_PLAY_FPS, 3)})
             info[out_prefix] = entry

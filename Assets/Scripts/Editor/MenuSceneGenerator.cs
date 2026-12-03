@@ -2037,6 +2037,10 @@ namespace RogueProtocol.EditorTools
             // Piston Strike: the sole when the leg locks out (units from the feet) and its timing in seconds.
             public float[] pistonFoot;
             public float pistonCharge = 0.35f, pistonHold = 0.16f, pistonRetract = 0.12f;
+            // While the special charges: the Piston frame held, and the raised leg's joints and the standing foot in it
+            // (units from the feet), where the charge's glow and steam go.
+            public int pistonHoldFrame = 12;
+            public float[] pistonHip, pistonKnee, pistonAnkle, pistonStandingFoot;
             // Pistol Shot: where the bullet leaves her hand in the special's pose (units from the feet).
             public float[] muzzle;
             // Measured from the renders where the frames come from a render script that records them (0 / empty:
@@ -2295,6 +2299,15 @@ namespace RogueProtocol.EditorTools
                 // is longer: he holds the chambered pose until it is done.
                 pso.FindProperty("poseHitFrame").intValue = Mathf.RoundToInt(layout.pistonCharge * layout.specialFps);
                 pso.FindProperty("body").objectReferenceValue = body.transform;
+                pso.FindProperty("poseHoldFrame").intValue = layout.pistonHoldFrame;
+                void Point(string field, float[] v)
+                {
+                    if (v?.Length == 2) pso.FindProperty(field).vector2Value = new Vector2(v[0], v[1]);
+                }
+                Point("chargeHip", layout.pistonHip);
+                Point("chargeKnee", layout.pistonKnee);
+                Point("chargeFoot", layout.pistonAnkle);
+                Point("standingFoot", layout.pistonStandingFoot);
                 pso.FindProperty("holdSeconds").floatValue = Mathf.Max(0.05f, layout.pistonHold - 0.06f);   // minus the stroke
                 pso.FindProperty("retractSeconds").floatValue = layout.pistonRetract;
                 pso.FindProperty("chargeSound").objectReferenceValue = CombatClip("BlockRaise");

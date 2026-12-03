@@ -3,8 +3,8 @@
 #   StandUp_NN   "Sit To Stand" (played when he is picked), eased in from the seated pose
 #   SitDown_NN   "Stand To Sit" (played when the pick is cleared), eased back into the seated pose
 #   Idle_NNN     "Idle 1", looped while he stays picked
-# The body is the same as in his arena frames (Tools/fighter2_arena_frames.py): the mannequin his kick clips came
-# with, legs stretched, cyborg colours. The sitting / standing clips are borrowed from SENTRY (SourceArt/Fighter1)
+# The body is the same as in his arena frames (Tools/fighter2_arena_frames.py): his robot model, rigged by
+# Tools/rig_fighter2.py, in its own materials. The sitting / standing clips are borrowed from SENTRY (SourceArt/Fighter1)
 # until LANKYLEGS has his own. Rendered from SENTRY's camera angle; make_fighter2_menu_frames.py mirrors the frames,
 # since he sits on the front-right bench facing into the room. Every frame is stood on one floor level (his longer
 # legs would otherwise push his feet through it), with his feet planted and, while seated, his hips over one spot.
@@ -19,12 +19,12 @@ from bpy_extras.object_utils import world_to_camera_view
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OWN = os.path.join(ROOT, "SourceArt", "Fighter2")
 BORROWED = os.path.join(ROOT, "SourceArt", "Fighter1")
-BODY_CLIP = "kick 1.fbx"
+BODY = os.path.join(OWN, "lankylegs_rigged.blend")
 SEATED_CLIP, SEATED_LAST = os.path.join(BORROWED, "Sitting Talking.fbx"), 240
 STAND_UP = os.path.join(BORROWED, "Sit To Stand.fbx")
 SIT_DOWN = os.path.join(BORROWED, "Stand To Sit.fbx")
 IDLE, IDLE_LAST = os.path.join(BORROWED, "Idle 1.fbx"), 121
-LEG_STRETCH = 1.22                  # as in fighter2_arena_frames.py
+LEG_STRETCH = 1.0                   # as in fighter2_arena_frames.py
 PX_PER_METRE = 440                  # render resolution (the frames end up about 1/1.7 of this)
 ORTHO = 2.8
 
@@ -33,7 +33,7 @@ out_dir = args[0]
 test = len(args) > 1 and args[1] == 'test'
 os.makedirs(out_dir, exist_ok=True)
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.wm.open_mainfile(filepath=BODY)     # the rigged robot (Tools/rig_fighter2.py), its own materials
 sc = bpy.context.scene
 
 
@@ -60,8 +60,8 @@ def hips_rest_height(armature):
     return armature.data.bones['mixamorig:Hips'].head_local.length
 
 
-body_objs = import_fbx(os.path.join(OWN, BODY_CLIP))
-arm = [o for o in body_objs if o.type == 'ARMATURE'][0]
+arm = bpy.data.objects["LankyLegsRig"]
+arm.animation_data_create()
 OUR_HIPS = hips_rest_height(arm)
 
 
@@ -87,29 +87,6 @@ SEATED_ACT = load_borrowed(SEATED_CLIP)
 STAND_ACT = load_borrowed(STAND_UP)
 SIT_ACT = load_borrowed(SIT_DOWN)
 IDLE_ACT = load_borrowed(IDLE)
-
-
-def material(name, base, metallic, roughness, emission=None, strength=0.0):
-    m = bpy.data.materials.new(name)
-    try:
-        m.use_nodes = True
-    except Exception:
-        pass
-    bsdf = m.node_tree.nodes.get('Principled BSDF')
-    bsdf.inputs['Base Color'].default_value = (*base, 1)
-    bsdf.inputs['Metallic'].default_value = metallic
-    bsdf.inputs['Roughness'].default_value = roughness
-    if emission:
-        bsdf.inputs['Emission Color'].default_value = (*emission, 1)
-        bsdf.inputs['Emission Strength'].default_value = strength
-    return m
-
-
-SHELL = material("Shell", (0.10, 0.11, 0.14), 0.8, 0.32)
-JOINTS = material("Joints", (0.02, 0.5, 0.65), 0.2, 0.3, emission=(0.1, 0.85, 1.0), strength=4.0)
-for m in (o for o in body_objs if o.type == 'MESH'):
-    m.data.materials.clear()
-    m.data.materials.append(JOINTS if "Joint" in m.name else SHELL)
 
 
 def B(n):
@@ -230,7 +207,8 @@ try:
     w.use_nodes = True
 except Exception:
     pass
-bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.10, 0.10, 0.16, 1); bg.inputs[1].default_value = 0.8
+# He is polished metal: mostly he reflects his surroundings, so they are lit (a dark world made him near-black).
+bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.32, 0.35, 0.42, 1); bg.inputs[1].default_value = 1.0
 
 
 def light(e, c, r):
@@ -238,7 +216,7 @@ def light(e, c, r):
     l.rotation_euler = [math.radians(a) for a in r]; sc.collection.objects.link(l)
 
 
-light(2.8, (1, 0.95, 0.9), (55, 0, -60)); light(3.0, (0.2, 0.8, 1.0), (75, 0, 150)); light(3.2, (1.0, 0.25, 0.75), (75, 0, -150))
+light(3.2, (0.95, 0.95, 1.0), (55, 0, -60)); light(2.2, (0.2, 0.8, 1.0), (75, 0, 150)); light(1.2, (1.0, 0.25, 0.75), (75, 0, -150))
 cam = bpy.data.objects.new("C", bpy.data.cameras.new("C")); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = ORTHO
 a = math.radians(-60)
