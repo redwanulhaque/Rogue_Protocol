@@ -18,6 +18,9 @@ namespace RogueProtocol.Core
         public static string ModeName { get; set; } = string.Empty;
 
         public static Difficulty Difficulty => ModeIndex < 0 ? Difficulty.Medium : (Difficulty)ModeIndex;
+        /// <summary>Campaign: the enemy picked to fight (index into CampaignRoster.Ranks), or -1.</summary>
+        public static int EnemyIndex { get; set; } = -1;
+        public static string EnemyName { get; set; } = string.Empty;
 
         // Domain reload is off in this project (Enter Play Mode options), so statics keep their values between
         // Play sessions. Start every session clean, or a pick from the last session leaks into the next one.
@@ -31,6 +34,8 @@ namespace RogueProtocol.Core
             FighterName = string.Empty;
             ModeIndex = -1;
             ModeName = string.Empty;
+            EnemyIndex = -1;
+            EnemyName = string.Empty;
         }
     }
 }

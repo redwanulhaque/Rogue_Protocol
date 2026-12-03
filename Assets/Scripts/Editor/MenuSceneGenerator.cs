@@ -194,6 +194,7 @@ namespace RogueProtocol.EditorTools
             (SceneNames.ModeSelect, nameof(BuildModeSelect), BuildModeSelect),
             (SceneNames.Gameplay, nameof(BuildGameplay), BuildGameplay),
             (SceneNames.Campaign, nameof(BuildCampaign), BuildCampaign),
+            (SceneNames.Versus, nameof(BuildVersus), BuildVersus),
         };
 
         /// <summary>
@@ -274,6 +275,17 @@ namespace RogueProtocol.EditorTools
 
         [MenuItem("Rogue Protocol/Regenerate Single Scene/06 Campaign")]
         public static void GenerateCampaignOnly() => RegenerateOne(SceneNames.Campaign);
+
+        [MenuItem("Rogue Protocol/Regenerate Single Scene/07 Versus")]
+        public static void GenerateVersusOnly() => RegenerateOne(SceneNames.Versus);
+
+        /// <summary>Back to the start of the campaign on this computer: only the first enemy open.</summary>
+        [MenuItem("Rogue Protocol/Reset Campaign Progress")]
+        public static void ResetCampaignProgress()
+        {
+            CampaignRoster.ResetProgress();
+            Debug.Log("Rogue Protocol: campaign progress reset (only " + CampaignRoster.Ranks[0].Name + " is open).");
+        }
 
         /// <summary>Build Settings = every scene in SceneNames.BuildOrder that exists, in that order, then the
         /// fighters' training kit scenes (loaded by name next to the arena).</summary>
@@ -1926,12 +1938,384 @@ namespace RogueProtocol.EditorTools
             Save(scene, SceneNames.ModeSelect);
         }
 
-        /// <summary>Campaign: blank for now (camera and an empty canvas). Escape goes back to the difficulty screen.</summary>
+        // ---------- Campaign: the chain of command, and the VS screen ----------
+
+        private const string CampaignArtFolder = "Assets/Art/Campaign/";      // Tools/make_campaign_art.py
+        private const string EnemyArtFolder = "Assets/Art/Enemies/";          // each enemy's own art, when it exists
+        private const string CityBlurPath = "Assets/Art/UI/IntroReveal/IntroBackgroundBlur.png";
+        private static readonly Color CampaignRed = new Color(1f, 0.22f, 0.3f);
+
+        /// <summary>An enemy's portrait (facing left, feet at the bottom): their own art in
+        /// Assets/Art/Enemies/RANK/Portrait.png if it exists, else the placeholder black silhouette.</summary>
+        private static Sprite EnemyPortrait(int index, out bool silhouette)
+        {
+            string rank = CampaignRoster.Ranks[index].Name;
+            string own = $"{EnemyArtFolder}{rank}/Portrait.png";
+            if (SceneFingerprint.Exists(own))
+            {
+                var sprite = ImportCharacterSprite(own, 100f, new Vector2(0.5f, 0f));
+                if (sprite != null)
+                {
+                    silhouette = false;
+                    return sprite;
+                }
+            }
+            silhouette = true;
+            string placeholder = $"{CampaignArtFolder}Silhouette_{rank}.png";
+            return SceneFingerprint.Exists(placeholder) ? LoadSprite(placeholder) : null;
+        }
+
+        private static Sprite Insignia(int index)
+        {
+            string path = $"{CampaignArtFolder}Insignia_{CampaignRoster.Ranks[index].Name}.png";
+            return SceneFingerprint.Exists(path) ? LoadSprite(path) : null;
+        }
+
+        /// <summary>
+        /// Campaign: the chain of command. The blurred city (dimmed, red underglow) with fog, sparks and scanlines; a
+        /// glitching title over the operative and threat level; and eight dossier cards, GRUNT to GENERAL, joined by a
+        /// chain line: number, insignia, a black silhouette lit from behind, name and status. CampaignMenu colours them
+        /// by progress (TARGET / ELIMINATED / CLASSIFIED) and locks onto the one picked. BACK and Escape go back.
+        /// </summary>
         private static void BuildCampaign()
         {
-            var (scene, _) = NewMenuScene();
-            new GameObject("CampaignMenu").AddComponent<CampaignMenu>();
+            var (scene, canvas) = NewMenuScene();
+            var art = CreateFullscreenBackground(canvas, CityBlurPath);
+            var mono = AssetDatabase.LoadAssetAtPath<Font>(MonoFontPath) ?? _font;
+            var glow = LoadSprite(FxFolder + "Glow.png");
+            var hover = LoadClip("UiHover");
+            var click = LoadClip("UiClick");
+
+            var dim = CreateFractionImage(art != null ? art : canvas, "Dim", (Vector2.zero, Vector2.one));
+            dim.color = new Color(0.01f, 0f, 0.03f, 0.8f);
+            var underglow = CreateFractionImage(canvas, "RedUnderglow", (new Vector2(-0.2f, -0.35f), new Vector2(1.2f, 0.45f)));
+            underglow.sprite = glow;
+            underglow.color = new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.16f);
+            var fog = AddMenuAtmosphere(canvas, glow, null);
+
+            // --- header ---
+            var header = new GameObject("Header", typeof(RectTransform));
+            header.transform.SetParent(canvas, false);
+            Place(header.GetComponent<RectTransform>(), new Vector2(0, 380), new Vector2(1600, 260));
+            header.AddComponent<UiEntrance>().Configure(0.1f, new Vector2(0f, 30f));
+            var kicker = MonoText(header.transform, "Kicker", "CAMPAIGN  //  HIT LIST", 30,
+                new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.9f), mono, new Vector2(0, 92), new Vector2(1200, 40));
+            kicker.gameObject.AddComponent<NeonFlicker>().Configure(0.9f, 0.04f);
+            var titleGlow = CreateFractionImage(header.transform, "TitleGlow", (Vector2.zero, Vector2.one));
+            titleGlow.sprite = glow;
+            titleGlow.color = new Color(0.2f, 0.85f, 1f, 0.16f);
+            titleGlow.rectTransform.offsetMin = new Vector2(120f, 60f);
+            titleGlow.rectTransform.offsetMax = new Vector2(-120f, -50f);
+            var title = MonoText(header.transform, "Title", "CHAIN OF COMMAND", 96, Cyan, mono, new Vector2(0, 20), new Vector2(1600, 120));
+            var shadow = title.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            shadow.effectDistance = new Vector2(4, -4);
+            title.gameObject.AddComponent<GlitchText>();
+            var divider = CreateFractionImage(header.transform, "Divider", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+            divider.sprite = glow;
+            divider.color = new Color(Cyan.r, Cyan.g, Cyan.b, 0.9f);
+            Place(divider.rectTransform, new Vector2(0, -50), new Vector2(1100, 8));
+            var subtitle = MonoText(header.transform, "Subtitle", "OPERATIVE  //  THREAT LEVEL", 26,
+                new Color(TextLight.r, TextLight.g, TextLight.b, 0.8f), mono, new Vector2(0, -88), new Vector2(1600, 40));
+
+            // --- the chain: a line through the cards, and arrows between them ---
+            const float cardW = 196f, cardH = 480f, gap = 22f, cardY = -50f;
+            int count = CampaignRoster.Count;
+            float x0 = -(count * cardW + (count - 1) * gap) / 2f + cardW / 2f;
+            var chain = CreateFractionImage(canvas, "ChainLine", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+            chain.sprite = glow;
+            chain.color = new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.5f);
+            Place(chain.rectTransform, new Vector2(0, cardY), new Vector2(count * (cardW + gap) + 60f, 10f));
+            for (int i = 0; i < count - 1; i++)
+            {
+                var arrow = MonoText(canvas, $"Link_{i}", ">", 30, new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.85f),
+                    mono, new Vector2(x0 + i * (cardW + gap) + (cardW + gap) / 2f, cardY), new Vector2(gap + 10f, 40f));
+                arrow.gameObject.AddComponent<UiEntrance>().Configure(0.35f + i * 0.06f, new Vector2(0f, -20f));
+            }
+
+            // --- the cards ---
+            var menu = new GameObject("CampaignMenu").AddComponent<CampaignMenu>();
+            var so = new SerializedObject(menu);
+            var cardsProp = so.FindProperty("cards");
+            cardsProp.arraySize = count;
+            for (int i = 0; i < count; i++)
+            {
+                var rank = CampaignRoster.Ranks[i];
+                var go = new GameObject($"Card_{i + 1:00}_{rank.Name}", typeof(RectTransform));
+                go.transform.SetParent(canvas, false);
+                Place(go.GetComponent<RectTransform>(), new Vector2(x0 + i * (cardW + gap), cardY), new Vector2(cardW, cardH));
+                var fill = go.AddComponent<Image>();
+                fill.color = PanelFill;
+                var button = go.AddComponent<Button>();
+                button.targetGraphic = fill;
+                button.transition = Selectable.Transition.None;
+                var frame = AddNeonFrame(go.transform, CampaignRed, false);
+
+                var number = MonoText(go.transform, "Number", $"{i + 1:00}", 26, new Color(TextLight.r, TextLight.g, TextLight.b, 0.7f),
+                    mono, new Vector2(-cardW / 2f + 34f, cardH / 2f - 28f), new Vector2(60, 34));
+                number.alignment = TextAnchor.MiddleLeft;
+                var insignia = CreateFractionImage(go.transform, "Insignia", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+                insignia.sprite = Insignia(i);
+                insignia.preserveAspect = true;
+                Place(insignia.rectTransform, new Vector2(cardW / 2f - 46f, cardH / 2f - 30f), new Vector2(64, 48));
+                var status = MonoText(go.transform, "Status", "TARGET", 20, CampaignRed, mono,
+                    new Vector2(0, cardH / 2f - 74f), new Vector2(cardW - 16f, 30));
+
+                var backlight = CreateFractionImage(go.transform, "Backlight", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+                backlight.sprite = glow;
+                backlight.color = new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.55f);
+                Place(backlight.rectTransform, new Vector2(0, 10), new Vector2(cardW + 90f, 330));
+                var silhouette = CreateFractionImage(go.transform, "Silhouette", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+                silhouette.sprite = EnemyPortrait(i, out bool isSilhouette);
+                silhouette.preserveAspect = true;
+                silhouette.color = isSilhouette ? Color.black : Color.white;
+                Place(silhouette.rectTransform, new Vector2(0, -12), new Vector2(cardW - 20f, 330));
+
+                var plate = CreateFractionImage(go.transform, "NamePlate", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+                plate.color = new Color(0f, 0f, 0f, 0.55f);
+                Place(plate.rectTransform, new Vector2(0, -cardH / 2f + 34f), new Vector2(cardW - 12f, 52));
+                var nameLabel = MonoText(go.transform, "Name", rank.Name, rank.Name.Length > 8 ? 24 : 28, Color.white, mono,
+                    new Vector2(0, -cardH / 2f + 34f), new Vector2(cardW - 12f, 52));
+
+                AddNeonHighlight(go, CampaignRed, frame, true);
+                go.AddComponent<UiEntrance>().Configure(0.25f + i * 0.06f, new Vector2(0f, -50f));
+                go.AddComponent<RogueProtocol.Audio.UiSound>().Configure(hover, click);
+
+                var e = cardsProp.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("button").objectReferenceValue = button;
+                e.FindPropertyRelative("silhouette").objectReferenceValue = silhouette;
+                e.FindPropertyRelative("backlight").objectReferenceValue = backlight;
+                e.FindPropertyRelative("status").objectReferenceValue = status;
+                e.FindPropertyRelative("nameLabel").objectReferenceValue = nameLabel;
+                e.FindPropertyRelative("insignia").objectReferenceValue = insignia;
+                SetArray(e.FindPropertyRelative("frame"), frame.ToArray());
+            }
+
+            var hint = MonoText(canvas, "Hint", "SELECT YOUR TARGET", 28, new Color(TextLight.r, TextLight.g, TextLight.b, 0.75f),
+                mono, new Vector2(0, -360), new Vector2(900, 40));
+            hint.gameObject.AddComponent<NeonFlicker>().Configure(0.85f, 0.05f);
+            var back = CreateNeonButton(canvas, "BackButton", "BACK", new Vector2(-760, -450), false, mono, 0.7f,
+                hover, click, new Vector2(240, 84));
+
+            AddScanlinesAndDrift(canvas, art, fog);
+
+            so.FindProperty("backButton").objectReferenceValue = back;
+            so.FindProperty("subtitle").objectReferenceValue = subtitle;
+            so.FindProperty("transitionFont").objectReferenceValue = mono;
+            var lockSounds = so.FindProperty("transitionSounds");
+            lockSounds.FindPropertyRelative("glitch").objectReferenceValue = LoadClip("BootBeep");
+            lockSounds.FindPropertyRelative("powerOff").objectReferenceValue = LoadClip("GlitchHit");
+            lockSounds.FindPropertyRelative("powerOn").objectReferenceValue = LoadClip("RevealBoom");
+            so.ApplyModifiedPropertiesWithoutUndo();
             Save(scene, SceneNames.Campaign);
+        }
+
+        /// <summary>
+        /// The VS screen (campaign): the blurred city split down a slanted bright seam, cyan behind the player on the
+        /// left and red behind the enemy on the right, with speed streaks racing in; the fighter's portrait (their
+        /// character select idle frame) and the enemy's (a silhouette lit from behind until they have art); name
+        /// plates; a big chromatic VS; and a white flash on top. VersusScreen plays it and cuts to the fight.
+        /// </summary>
+        private static void BuildVersus()
+        {
+            var (scene, canvas) = NewMenuScene();
+            var mono = AssetDatabase.LoadAssetAtPath<Font>(MonoFontPath) ?? _font;
+            var glow = LoadSprite(FxFolder + "Glow.png");
+            var white = LoadSprite(FxFolder + "WhiteSquare.png");
+
+            var root = new GameObject("ShakeRoot", typeof(RectTransform));
+            root.transform.SetParent(canvas, false);
+            FitFraction(root.GetComponent<RectTransform>(), Vector2.zero, Vector2.one);
+            var art = CreateFullscreenBackground(root.transform, CityBlurPath);
+            var dim = CreateFractionImage(art != null ? art : root.transform, "Dim", (Vector2.zero, Vector2.one));
+            dim.color = new Color(0.01f, 0.01f, 0.03f, 0.72f);
+            Image Wash(string n, (Vector2, Vector2) rect, Color c)
+            {
+                var w = CreateFractionImage(root.transform, n, rect);
+                w.sprite = glow;
+                w.color = c;
+                return w;
+            }
+            Wash("LeftWash", (new Vector2(-0.35f, -0.25f), new Vector2(0.75f, 1.25f)), new Color(0.05f, 0.7f, 1f, 0.38f));
+            Wash("RightWash", (new Vector2(0.25f, -0.25f), new Vector2(1.35f, 1.25f)), new Color(1f, 0.12f, 0.22f, 0.42f));
+
+            // Speed streaks (moved by VersusScreen).
+            var rng = new System.Random(7);
+            RectTransform[] Streaks(string side, Color c)
+            {
+                var list = new List<RectTransform>();
+                for (int i = 0; i < 14; i++)
+                {
+                    var s = CreateFractionImage(root.transform, $"Streak{side}_{i}", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+                    s.sprite = glow;
+                    s.color = new Color(c.r, c.g, c.b, 0.25f + 0.35f * (float)rng.NextDouble());
+                    Place(s.rectTransform, new Vector2((side == "L" ? -1 : 1) * (200f + 1100f * (float)rng.NextDouble()),
+                        -480f + 960f * (float)rng.NextDouble()), new Vector2(260f + 520f * (float)rng.NextDouble(), 6f + 10f * (float)rng.NextDouble()));
+                    list.Add(s.rectTransform);
+                }
+                return list.ToArray();
+            }
+            var streaksL = Streaks("L", new Color(0.4f, 0.95f, 1f));
+            var streaksR = Streaks("R", new Color(1f, 0.35f, 0.4f));
+
+            // The slanted seam between the two sides.
+            var seamGlow = CreateFractionImage(root.transform, "SeamGlow", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+            seamGlow.sprite = glow;
+            seamGlow.color = new Color(1f, 1f, 1f, 0.35f);
+            Place(seamGlow.rectTransform, Vector2.zero, new Vector2(120, 1600));
+            seamGlow.rectTransform.localEulerAngles = new Vector3(0, 0, -10);
+            var seam = CreateFractionImage(root.transform, "Seam", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+            seam.sprite = white;
+            seam.color = new Color(1f, 1f, 1f, 0.9f);
+            Place(seam.rectTransform, Vector2.zero, new Vector2(6, 1600));
+            seam.rectTransform.localEulerAngles = new Vector3(0, 0, -10);
+
+            // --- the two fighters ---
+            RectTransform Side(string n, float x)
+            {
+                var g = new GameObject(n, typeof(RectTransform));
+                g.transform.SetParent(root.transform, false);
+                Place(g.GetComponent<RectTransform>(), new Vector2(x, 0), new Vector2(900, 1080));
+                return g.GetComponent<RectTransform>();
+            }
+            var left = Side("PlayerSide", -480);
+            var right = Side("EnemySide", 480);
+            var leftGlow = CreateFractionImage(left, "Glow", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+            leftGlow.sprite = glow;
+            leftGlow.color = new Color(Cyan.r, Cyan.g, Cyan.b, 0.35f);
+            Place(leftGlow.rectTransform, new Vector2(0, 40), new Vector2(760, 980));
+            var leftPortrait = CreateFractionImage(left, "Portrait", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+            leftPortrait.preserveAspect = true;
+            Place(leftPortrait.rectTransform, new Vector2(0, 20), new Vector2(700, 900));
+            var backlight = CreateFractionImage(right, "Backlight", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+            backlight.sprite = glow;
+            backlight.color = new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.6f);
+            Place(backlight.rectTransform, new Vector2(0, 40), new Vector2(820, 1000));
+            var rightPortrait = CreateFractionImage(right, "Portrait", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+            rightPortrait.preserveAspect = true;
+            Place(rightPortrait.rectTransform, new Vector2(0, 20), new Vector2(700, 900));
+
+            // --- name plates ---
+            (RectTransform plate, Text name, Text tag, List<Graphic> frame) Plate(string n, float x, Color accent, TextAnchor align)
+            {
+                var g = new GameObject(n, typeof(RectTransform));
+                g.transform.SetParent(root.transform, false);
+                Place(g.GetComponent<RectTransform>(), new Vector2(x, -405), new Vector2(760, 150));
+                var f = g.AddComponent<Image>();
+                f.color = new Color(0.01f, 0.02f, 0.05f, 0.85f);
+                f.raycastTarget = false;
+                var fr = AddNeonFrame(g.transform, accent, true);
+                var tag = MonoText(g.transform, "Tag", "", 24, new Color(TextLight.r, TextLight.g, TextLight.b, 0.8f), mono,
+                    new Vector2(0, 38), new Vector2(680, 34));
+                tag.alignment = align;
+                var name = MonoText(g.transform, "Name", "", 76, accent, mono, new Vector2(0, -16), new Vector2(680, 90));
+                name.alignment = align;
+                var sh = name.gameObject.AddComponent<Shadow>();
+                sh.effectColor = new Color(0f, 0f, 0f, 0.9f);
+                sh.effectDistance = new Vector2(4, -4);
+                return (g.GetComponent<RectTransform>(), name, tag, fr);
+            }
+            var lp = Plate("PlayerPlate", -480, Cyan, TextAnchor.MiddleLeft);
+            var rp = Plate("EnemyPlate", 480, CampaignRed, TextAnchor.MiddleRight);
+            var insignia = CreateFractionImage(rp.plate, "Insignia", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
+            insignia.preserveAspect = true;
+            insignia.color = CampaignRed;
+            Place(insignia.rectTransform, new Vector2(-300, -16), new Vector2(90, 68));
+
+            // --- VS ---
+            var vs = new GameObject("VS", typeof(RectTransform));
+            vs.transform.SetParent(root.transform, false);
+            Place(vs.GetComponent<RectTransform>(), new Vector2(0, 60), new Vector2(560, 400));
+            var vsGlow = CreateFractionImage(vs.transform, "Glow", (Vector2.zero, Vector2.one));
+            vsGlow.sprite = glow;
+            vsGlow.color = new Color(1f, 1f, 1f, 0.6f);
+            vsGlow.rectTransform.offsetMin = new Vector2(-80f, -40f);
+            vsGlow.rectTransform.offsetMax = new Vector2(80f, 40f);
+            var vsText = MonoText(vs.transform, "Text", "VS", 300, Color.white, mono, Vector2.zero, Vector2.zero);
+            FitFraction(vsText.rectTransform, Vector2.zero, Vector2.one);
+            var cyanEdge = vsText.gameObject.AddComponent<Shadow>();          // chromatic split: cyan one way, red the other
+            cyanEdge.effectColor = new Color(Cyan.r, Cyan.g, Cyan.b, 0.9f);
+            cyanEdge.effectDistance = new Vector2(-9, 4);
+            var redEdge = vsText.gameObject.AddComponent<Shadow>();
+            redEdge.effectColor = new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.9f);
+            redEdge.effectDistance = new Vector2(9, -4);
+            vsText.gameObject.AddComponent<GlitchText>();
+
+            var top = MonoText(root.transform, "Banner", "CAMPAIGN  //  CHAIN OF COMMAND", 30,
+                new Color(TextLight.r, TextLight.g, TextLight.b, 0.85f), mono, new Vector2(0, 470), new Vector2(1200, 44));
+            top.gameObject.AddComponent<NeonFlicker>().Configure(0.9f, 0.04f);
+            var hint = MonoText(canvas, "Hint", "PRESS ANY KEY", 24, new Color(TextLight.r, TextLight.g, TextLight.b, 0.7f),
+                mono, new Vector2(0, -505), new Vector2(600, 34));
+
+            var scan = CreateFullscreenRaw(canvas, "Scanlines", LoadRepeatingTexture(FxFolder + "Scanlines.png", FilterMode.Point),
+                new Rect(0, 0, 1f, 270f), new Color(1f, 1f, 1f, 0.10f));
+            var vignette = CreateFractionImage(canvas, "Vignette", (Vector2.zero, Vector2.one));
+            vignette.sprite = LoadSprite(FxFolder + "Vignette.png");
+            var flash = CreateFractionImage(canvas, "Flash", (Vector2.zero, Vector2.one));
+            flash.color = new Color(1f, 1f, 1f, 0f);
+
+            // --- who can appear: every fighter (their character select idle frame) and every enemy ---
+            var screen = new GameObject("VersusScreen").AddComponent<VersusScreen>();
+            var so = new SerializedObject(screen);
+            int fighters = PlaceholderFighters.Length;
+            var portraits = new Sprite[fighters];
+            var mirrored = so.FindProperty("fighterMirrored");
+            var names = so.FindProperty("fighterNames");
+            var accents = so.FindProperty("fighterAccents");
+            mirrored.arraySize = names.arraySize = accents.arraySize = fighters;
+            for (int i = 0; i < fighters; i++)
+            {
+                var f = PlaceholderFighters[i];
+                var frames = LoadMenuFrames(f.folder);
+                portraits[i] = frames?.idle.FirstOrDefault() ?? frames?.standUp.LastOrDefault();
+                // Fighters drawn on the right of the locker room face left, into the room: mirror them to face the enemy.
+                bool faceLeft = frames != null && (frames.layout.rect[0] + frames.layout.rect[2]) / 2f > 512f;
+                mirrored.GetArrayElementAtIndex(i).boolValue = faceLeft;
+                names.GetArrayElementAtIndex(i).stringValue = f.name;
+                accents.GetArrayElementAtIndex(i).colorValue = f.accent;
+            }
+            SetArray(so.FindProperty("fighterPortraits"), portraits);
+            int enemies = CampaignRoster.Count;
+            var enemyPortraits = new Sprite[enemies];
+            var insignias = new Sprite[enemies];
+            var isSilhouette = so.FindProperty("enemyIsSilhouette");
+            isSilhouette.arraySize = enemies;
+            for (int i = 0; i < enemies; i++)
+            {
+                enemyPortraits[i] = EnemyPortrait(i, out bool sil);
+                isSilhouette.GetArrayElementAtIndex(i).boolValue = sil;
+                insignias[i] = Insignia(i);
+            }
+            SetArray(so.FindProperty("enemyPortraits"), enemyPortraits);
+            SetArray(so.FindProperty("enemyInsignia"), insignias);
+
+            so.FindProperty("shakeRoot").objectReferenceValue = root.GetComponent<RectTransform>();
+            so.FindProperty("leftSide").objectReferenceValue = left;
+            so.FindProperty("rightSide").objectReferenceValue = right;
+            so.FindProperty("leftPortrait").objectReferenceValue = leftPortrait;
+            so.FindProperty("rightPortrait").objectReferenceValue = rightPortrait;
+            so.FindProperty("rightBacklight").objectReferenceValue = backlight;
+            var leftAccents = new List<Graphic> { leftGlow };
+            leftAccents.AddRange(lp.frame);
+            SetArray(so.FindProperty("leftAccents"), leftAccents.ToArray());
+            so.FindProperty("leftPlate").objectReferenceValue = lp.plate;
+            so.FindProperty("rightPlate").objectReferenceValue = rp.plate;
+            so.FindProperty("leftName").objectReferenceValue = lp.name;
+            so.FindProperty("leftTag").objectReferenceValue = lp.tag;
+            so.FindProperty("rightName").objectReferenceValue = rp.name;
+            so.FindProperty("rightTag").objectReferenceValue = rp.tag;
+            so.FindProperty("rightInsignia").objectReferenceValue = insignia;
+            so.FindProperty("vs").objectReferenceValue = vs.GetComponent<RectTransform>();
+            SetArray(so.FindProperty("vsGraphics"), new Graphic[] { vsText, vsGlow });
+            so.FindProperty("flash").objectReferenceValue = flash;
+            SetArray(so.FindProperty("streaksLeft"), streaksL);
+            SetArray(so.FindProperty("streaksRight"), streaksR);
+            so.FindProperty("hint").objectReferenceValue = hint;
+            so.FindProperty("slideSound").objectReferenceValue = LoadClip("GlitchHit");
+            so.FindProperty("slamSound").objectReferenceValue = LoadClip("RevealBoom");
+            so.FindProperty("outSound").objectReferenceValue = LoadClip("NeonPowerOn");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Save(scene, SceneNames.Versus);
         }
 
         /// <summary>Imports a character image as a crisp sprite whose pivot sits at the feet.</summary>

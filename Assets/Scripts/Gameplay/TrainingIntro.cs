@@ -1,5 +1,6 @@
 using System.Collections;
 using RogueProtocol.Audio;
+using RogueProtocol.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -95,7 +96,9 @@ namespace RogueProtocol.Gameplay
             {
                 "COMBAT SIMULATION // INITIALIZING",
                 $"FIGHTER    {fighterName.ToUpperInvariant()}",
-                "OPPONENT   HOLO DUMMY",
+                // Campaign fights use this arena until the enemies themselves exist: name the enemy picked.
+                GameSession.GameType == GameType.Campaign && !string.IsNullOrEmpty(GameSession.EnemyName)
+                    ? $"OPPONENT   {GameSession.EnemyName} (SIM)" : "OPPONENT   HOLO DUMMY",
                 "ARENA      TRAINING ROOM",
             };
             string shown = "";

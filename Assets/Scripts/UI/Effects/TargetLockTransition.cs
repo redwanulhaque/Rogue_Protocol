@@ -25,7 +25,7 @@ namespace RogueProtocol.UI.Effects
 
         private Font _font;
         private CameraFeedTransition.Sounds _sounds;
-        private string _name;
+        private string _name, _stamp = "FIGHTER LOCKED";
         private RectTransform _target;
 
         private RectTransform _root;
@@ -38,8 +38,9 @@ namespace RogueProtocol.UI.Effects
 
         /// <param name="target">The picked fighter's portrait: the brackets lock onto its on-screen rect.</param>
         /// <param name="sounds">glitch: brackets lock on; powerOff: the stamp; powerOn: the new screen opening.</param>
+        /// <param name="stamp">The words stamped above the brackets (the campaign locks onto an enemy: TARGET LOCKED).</param>
         public static void LoadScene(string sceneName, RectTransform target, string fighterName, Font font,
-            CameraFeedTransition.Sounds sounds)
+            CameraFeedTransition.Sounds sounds, string stamp = "FIGHTER LOCKED")
         {
             if (_active != null || CameraFeedTransition.Busy || HologramTransition.Busy) return;
             var go = new GameObject("TargetLockTransition");
@@ -48,6 +49,7 @@ namespace RogueProtocol.UI.Effects
             _active._font = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             _active._sounds = sounds ?? new CameraFeedTransition.Sounds();
             _active._name = string.IsNullOrEmpty(fighterName) ? "FIGHTER" : fighterName.ToUpperInvariant();
+            _active._stamp = stamp;
             _active._target = target;
             _active.Build();
             _active.StartCoroutine(_active.Run(sceneName));
@@ -286,7 +288,7 @@ namespace RogueProtocol.UI.Effects
             _readout = Label("Readout", 22, new Color(Cyan.r, Cyan.g, Cyan.b, 0.95f), TextAnchor.UpperLeft, new Vector2(0f, 1f));
             _readout.rectTransform.sizeDelta = new Vector2(420f, 100f);
             _locked = Label("Locked", 60, Red, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
-            _locked.text = "FIGHTER LOCKED";
+            _locked.text = _stamp;
             _fighter = Label("Fighter", 34, new Color(1f, 0.9f, 0.92f, 1f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
             _fighter.text = $"//  {_name}";
             _readout.enabled = _locked.enabled = _fighter.enabled = false;
