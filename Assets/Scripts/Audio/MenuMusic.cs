@@ -80,6 +80,7 @@ namespace RogueProtocol.Audio
         }
         private AudioSource _source;
         private Coroutine _fade;
+        private float _level; // 0..1 fade, times the clip volume and the Music setting
 
         public void Configure(AudioClip music, float level)
         {
@@ -126,7 +127,7 @@ namespace RogueProtocol.Audio
             if (_source == null || _source.isPlaying) return;
             _source.Play();
             if (_fade != null) StopCoroutine(_fade);
-            _fade = StartCoroutine(FadeTo(volume, fadeSeconds, false));
+            _fade = StartCoroutine(FadeTo(1f, fadeSeconds, false));
         }
 
         private void OnDestroy()
@@ -143,15 +144,20 @@ namespace RogueProtocol.Audio
             _fade = StartCoroutine(FadeTo(0f, fadeOutSeconds, true));
         }
 
+        private void Update()
+        {
+            if (_source != null) _source.volume = volume * GameSettings.MusicVolume * _level;
+        }
+
         private IEnumerator FadeTo(float target, float seconds, bool destroyAfter)
         {
-            float start = _source.volume;
+            float start = _level;
             for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
             {
-                _source.volume = Mathf.Lerp(start, target, t / seconds);
+                _level = Mathf.Lerp(start, target, t / seconds);
                 yield return null;
             }
-            _source.volume = target;
+            _level = target;
             if (destroyAfter) Destroy(gameObject);
         }
     }

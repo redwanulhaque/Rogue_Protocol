@@ -24,6 +24,10 @@ namespace RogueProtocol.UI
         [SerializeField] private Graphic[] meterFrames = new Graphic[0];
         [SerializeField] private AudioClip changeSound;
 
+        [Header("Into the campaign (satellite uplink transition)")]
+        [SerializeField] private Font transitionFont;
+        [SerializeField] private Effects.SatelliteUplinkTransition.Sounds uplinkSounds = new Effects.SatelliteUplinkTransition.Sounds();
+
         private float[] _accentAlpha;
         private float[] _frameAlpha;
         private Vector2 _labelHome;
@@ -83,12 +87,22 @@ namespace RogueProtocol.UI
 
         protected override void OnConfirm()
         {
+            if (Effects.SatelliteUplinkTransition.Busy) return;
             GameSession.ModeIndex = Index;
             GameSession.ModeName = Current;
-            // Campaign has its own scene; Multiplayer (not built yet) still goes to the arena.
-            SceneLoader.Load(GameSession.GameType == GameType.Campaign ? SceneNames.Campaign : SceneNames.Gameplay);
+            // Campaign opens through the satellite uplink; Multiplayer (not built yet) still goes to the arena.
+            // No game type at all means Play was pressed with this scene open: treat it as the campaign.
+            if (GameSession.GameType == GameType.None) GameSession.GameType = GameType.Campaign;
+            if (GameSession.GameType == GameType.Campaign)
+                Effects.SatelliteUplinkTransition.LoadScene(SceneNames.Campaign, transitionFont, uplinkSounds, Current);
+            else
+                SceneLoader.Load(SceneNames.Gameplay);
         }
 
-        protected override void OnBack() => SceneLoader.Load(SceneNames.CharacterSelect);
+        protected override void OnBack()
+        {
+            if (Effects.SatelliteUplinkTransition.Busy) return;
+            SceneLoader.Load(SceneNames.CharacterSelect);
+        }
     }
 }

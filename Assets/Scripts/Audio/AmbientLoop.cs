@@ -1,11 +1,12 @@
 using System.Collections;
+using RogueProtocol.Core;
 using RogueProtocol.UI.Effects;
 using UnityEngine;
 
 namespace RogueProtocol.Audio
 {
     /// <summary>
-    /// Looping background ambience for one scene (e.g. rain on the title screen).
+    /// Looping background ambience for one scene (e.g. rain on the title screen). Follows the Effects volume.
     /// Fades in on start and fades out when a scene transition begins, instead of cutting off.
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
@@ -18,6 +19,7 @@ namespace RogueProtocol.Audio
 
         private AudioSource _source;
         private Coroutine _fade;
+        private float _level; // 0..1 fade, times the clip volume and the Effects setting
 
         public void Configure(AudioClip loop, float level)
         {
@@ -43,7 +45,7 @@ namespace RogueProtocol.Audio
             // Start somewhere random in the loop so it never sounds like it "begins".
             if (clip != null) _source.time = Random.Range(0f, clip.length * 0.9f);
             _source.Play();
-            _fade = StartCoroutine(FadeTo(volume, fadeInSeconds));
+            _fade = StartCoroutine(FadeTo(1f, fadeInSeconds));
         }
 
         private void OnTransition(float seconds)
@@ -52,15 +54,17 @@ namespace RogueProtocol.Audio
             _fade = StartCoroutine(FadeTo(0f, Mathf.Min(fadeOutSeconds, seconds)));
         }
 
+        private void Update() => _source.volume = volume * GameSettings.EffectsVolume * _level;
+
         private IEnumerator FadeTo(float target, float seconds)
         {
-            float start = _source.volume;
+            float start = _level;
             for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
             {
-                _source.volume = Mathf.Lerp(start, target, t / seconds);
+                _level = Mathf.Lerp(start, target, t / seconds);
                 yield return null;
             }
-            _source.volume = target;
+            _level = target;
         }
     }
 }

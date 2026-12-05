@@ -12,6 +12,7 @@ namespace RogueProtocol.Gameplay
     /// picked fighter's art is loaded: this loads that kit next to the arena (in the background, while the arena's
     /// intro readout plays over black), connects it to the HUD, switches it on, and puts the fighter's name, unit and
     /// special on the HUD. Play started on the arena scene directly (no pick) uses the first kit.
+    /// In the campaign it then loads the picked enemy's stage scene too (see <see cref="CampaignStage"/>).
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public class TrainingSetup : MonoBehaviour
@@ -68,7 +69,17 @@ namespace RogueProtocol.Gameplay
 
         private IEnumerator LoadKit(Kit kit)
         {
+            // A frame first, so this scene's own Start()s run before the load begins: a script that sets up a sprite
+            // or sound while the load is going waits for all of it, in one frozen frame.
+            yield return null;
             var op = SceneManager.LoadSceneAsync(kit.sceneName, LoadSceneMode.Additive);
+            // Unity can refuse a load while the scene switch that brought us here is still finishing (a transition's
+            // async load): try again for a few frames before calling it missing.
+            for (int tries = 0; op == null && tries < 30; tries++)
+            {
+                yield return null;
+                op = SceneManager.LoadSceneAsync(kit.sceneName, LoadSceneMode.Additive);
+            }
             if (op == null)
             {
                 Debug.LogError($"Training kit scene '{kit.sceneName}' is missing from Build Settings: run " +
@@ -76,7 +87,10 @@ namespace RogueProtocol.Gameplay
                 Ready = true;
                 yield break;
             }
-            Application.backgroundLoadingPriority = ThreadPriority.High;   // the intro readout covers the screen
+            // Behind the intro's black: as fast as it goes. Behind the VS screen's shatter, whose glass is still moving:
+            // a little each frame, so it doesn't stall.
+            Application.backgroundLoadingPriority = RogueProtocol.UI.Effects.ShatterTransition.Covering
+                ? ThreadPriority.BelowNormal : ThreadPriority.High;
             while (!op.isDone) yield return null;
             Application.backgroundLoadingPriority = ThreadPriority.Normal;
 
@@ -90,7 +104,34 @@ namespace RogueProtocol.Gameplay
                 Root.SetActive(true);
             }
             else Debug.LogError($"Training kit scene '{kit.sceneName}' has no Kit_ root object.");
+
+            if (GameSession.GameType == GameType.Campaign) yield return LoadStage(GameSession.EnemyIndex);
             Ready = true;
+        }
+
+        /// <summary>Campaign: the picked enemy's stage scene (Assets/Scenes/Campaign/Stage_N_RANK), next to the arena.</summary>
+        private IEnumerator LoadStage(int enemyIndex)
+        {
+            if (enemyIndex < 0 || enemyIndex >= CampaignRoster.Count) yield break;
+            string stageName = CampaignRoster.StageScene(enemyIndex);
+            var op = SceneManager.LoadSceneAsync(stageName, LoadSceneMode.Additive);
+            if (op == null)
+            {
+                Debug.LogWarning($"Campaign stage '{stageName}' is missing from Build Settings: run " +
+                                 "Rogue Protocol > Create Missing Campaign Stages. Fighting in the plain arena.");
+                yield break;
+            }
+            while (!op.isDone) yield return null;
+
+            var stage = SceneManager.GetSceneByName(stageName).GetRootGameObjects()
+                .Select(g => g.GetComponentInChildren<CampaignStage>(true)).FirstOrDefault(s => s != null);
+            if (stage == null)
+            {
+                Debug.LogError($"Campaign stage scene '{stageName}' has no CampaignStage.");
+                yield break;
+            }
+            stage.Begin(Root, hud);
+            stage.gameObject.SetActive(true);   // saved switched off, like the kits
         }
     }
 }

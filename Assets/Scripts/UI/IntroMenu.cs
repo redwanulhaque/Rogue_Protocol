@@ -1,4 +1,5 @@
 using System.Collections;
+using RogueProtocol.Audio;
 using RogueProtocol.Core;
 using RogueProtocol.UI.Effects;
 using UnityEngine;
@@ -7,7 +8,7 @@ using UnityEngine.UI;
 namespace RogueProtocol.UI
 {
     /// <summary>
-    /// Scene 1: title screen with Start Game, Settings and Exit.
+    /// Scene 1: title screen with Start Game, Settings (opens <see cref="SettingsPanel"/>) and Exit.
     /// Start Game dives the camera into the red-lit citadel, flashes, then loads the main menu.
     /// </summary>
     public class IntroMenu : MonoBehaviour
@@ -15,6 +16,9 @@ namespace RogueProtocol.UI
         [SerializeField] private Button startButton;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button exitButton;
+
+        [Tooltip("Font for the settings screen. Empty: the font the intro's own text uses.")]
+        [SerializeField] private Font settingsFont;
 
         [Header("Start Game transition: dive into the citadel")]
         [Tooltip("Point in the artwork to dive into (0..1, 0,0 = bottom-left). Default: the red-lit citadel above the title.")]
@@ -37,7 +41,7 @@ namespace RogueProtocol.UI
 
         private void OnStart()
         {
-            if (_diving) return;
+            if (_diving || SettingsPanel.IsOpen) return;
             StartCoroutine(DiveAndLoad());
         }
 
@@ -97,8 +101,19 @@ namespace RogueProtocol.UI
 
         private void OnSettings()
         {
-            // No settings screen yet.
-            Debug.Log("Settings not implemented yet.");
+            if (_diving || SettingsPanel.IsOpen) return;
+            UiSound sound = null;
+            if (settingsButton != null) settingsButton.TryGetComponent(out sound); // reuse the menu's hover/click
+            SettingsPanel.Open(settingsFont != null ? settingsFont : FindSceneFont(),
+                sound != null ? sound.HoverClip : null, sound != null ? sound.ClickClip : null);
+        }
+
+        /// <summary>The first custom font used by text in the scene (the intro's mono font), if any.</summary>
+        private static Font FindSceneFont()
+        {
+            foreach (var text in FindObjectsByType<Text>(FindObjectsInactive.Include))
+                if (text.font != null && text.font.name != "LegacyRuntime") return text.font;
+            return null;
         }
 
         private void OnExit()

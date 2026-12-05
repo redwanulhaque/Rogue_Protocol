@@ -25,12 +25,12 @@ namespace RogueProtocol.Gameplay
         {
             if (_left <= 0f) return;
             _left -= Time.unscaledDeltaTime;
-            if (_left <= 0f) Time.timeScale = 1f;
+            if (_left <= 0f && !Core.GamePause.IsPaused) Time.timeScale = 1f;
         }
 
         private void OnDestroy()
         {
-            if (_left > 0f) Time.timeScale = 1f;
+            if (_left > 0f && !Core.GamePause.IsPaused) Time.timeScale = 1f;
             if (_instance == this) _instance = null;
         }
     }

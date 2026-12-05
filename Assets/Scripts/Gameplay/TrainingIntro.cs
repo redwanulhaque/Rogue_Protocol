@@ -14,6 +14,8 @@ namespace RogueProtocol.Gameplay
     /// grid, then the real art; the room's neon and screens flicker on one by one; the hologram dummy builds up from
     /// its pad while the fighter drops in from above and lands with a heavy impact (dust ring, shake); READY... then
     /// FIGHT! flashes; then the HUD and controls slide in and the fighter can move.
+    /// Campaign fights get their own entrance instead (see RunCampaign): black while the fighter and the stage load,
+    /// a close-up on the enemy, then the camera pulls back to the stage as the fighter walks in, then ENGAGE!
     /// Builds its own overlay canvas at runtime.
     /// </summary>
     public class TrainingIntro : MonoBehaviour
@@ -33,15 +35,24 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float dropHeight = 11f;
 
         private static readonly Color Cyan = new Color(0f, 0.95f, 1f);
-        private Image _black, _scan, _flash;
+        private Image _black, _blackBottom, _scan, _flash;
+        private Camera _cam;
+        private Vector3 _camHome;
+        private float _camHomeSize;
+        private bool _camMoved;
         private RawImage _grid;
         private Text _terminal, _banner;
         private RectTransform _barFill;
         private GameObject _barRoot, _canvasGo;
         private Texture2D _gridTex;
         private bool _skipped, _done;
+
+        /// <summary>The intro is over (or off): the fight is on.</summary>
+        public bool Finished => !playIntro || _done;
         private TrainingFighter _fighter;
         private TrainingDummy _dummy;
+
+        private static bool Campaign => GameSession.GameType == GameType.Campaign;
 
         private void Awake()
         {
@@ -57,7 +68,8 @@ namespace RogueProtocol.Gameplay
         private void Start()
         {
             if (!playIntro) return;
-            StartCoroutine(Run(setup != null && setup.Active != null ? setup.Active.fighterName : "FIGHTER"));
+            if (Campaign) StartCoroutine(RunCampaign());
+            else StartCoroutine(Run(setup != null && setup.Active != null ? setup.Active.fighterName : "FIGHTER"));
         }
 
         /// <summary>
@@ -73,9 +85,9 @@ namespace RogueProtocol.Gameplay
             if (_fighter != null)
             {
                 _fighter.InputLocked = true;
-                _fighter.HoldAbove(dropHeight);
+                if (!Campaign) _fighter.HoldAbove(dropHeight);           // the campaign's fighter walks in instead
             }
-            if (_dummy != null) _dummy.SetMaterialized(0f);
+            if (_dummy != null && !Campaign) _dummy.SetMaterialized(0f);   // the campaign's enemy is just there
         }
 
         private void Update()
@@ -83,7 +95,8 @@ namespace RogueProtocol.Gameplay
             if (_done || _skipped) return;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
-            if ((kb != null && kb.anyKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame))
+            if ((kb != null && kb.anyKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame) ||
+                ControlBindings.AnyPadButtonPressed())
                 _skipped = true;
         }
 
@@ -173,6 +186,134 @@ namespace RogueProtocol.Gameplay
             Finish();
         }
 
+        /// <summary>
+        /// The campaign's entrance: a close-up on the enemy, then the camera pulls back to the whole stage as the
+        /// fighter walks in, then ENGAGE!
+        /// </summary>
+        private IEnumerator RunCampaign()
+        {
+            // Black until the fighter and the stage are in (they load behind it). Coming out of the VS screen's
+            // shatter, its cracked picture covers the screen instead, and breaks away onto the close-up once it's set.
+            bool covered = RogueProtocol.UI.Effects.ShatterTransition.Covering;
+            bool ready = false;
+            if (covered) RogueProtocol.UI.Effects.ShatterTransition.HoldUntil(() => ready || _done);
+            yield return WaitForKit();
+            if (_skipped) { Finish(); yield break; }
+
+            // The close-up: the enemy on the right third of the screen, framed from the knees up.
+            _cam = Camera.main;
+            bool zoom = _cam != null && _cam.orthographic && _dummy != null;
+            Vector3 wide = Vector3.zero, close = Vector3.zero;
+            float wideSize = 5f, closeSize = 5f;
+            if (zoom)
+            {
+                _camHome = _cam.transform.position;
+                _camHomeSize = _cam.orthographicSize;
+                _camMoved = true;
+                wide = _camHome;
+                wideSize = _camHomeSize;
+                closeSize = wideSize * CloseUpZoom;
+                var target = _dummy.Position + Vector3.up * 1.75f;
+                close = new Vector3(target.x - closeSize * _cam.aspect * 0.45f, target.y, wide.z);
+                SetCamera(close, closeSize * 1.12f);
+            }
+            const float push = 1.9f;
+            float pushed = 0f;
+            if (covered)
+            {
+                // 1. The shatter's pieces fall away straight onto the close-up, which keeps pushing in slowly.
+                _black.enabled = false;
+                ready = true;
+                for (float t = 0f; t < 0.55f; t += Time.unscaledDeltaTime, pushed += Time.unscaledDeltaTime)
+                {
+                    if (_skipped) { Finish(); yield break; }
+                    if (zoom) SetCamera(close, closeSize * Mathf.Lerp(1.12f, 1f, Smooth(pushed / push)));
+                    yield return null;
+                }
+            }
+            else
+            {
+                yield return Wait(0.1f);
+
+                // 1. The black splits open on the close-up, which keeps pushing in slowly.
+                Play(scanSound, 0.4f);
+                _blackBottom.enabled = true;
+                const float open = 0.45f;
+                for (float t = 0f; t < open; t += Time.unscaledDeltaTime, pushed += Time.unscaledDeltaTime)
+                {
+                    if (_skipped) { Finish(); yield break; }
+                    float k = Smooth(t / open);
+                    SetBand(_black.rectTransform, 0.5f + 0.5f * k, 1f);
+                    SetBand(_blackBottom.rectTransform, 0f, 0.5f - 0.5f * k);
+                    if (zoom) SetCamera(close, closeSize * Mathf.Lerp(1.12f, 1f, Smooth(pushed / push)));
+                    yield return null;
+                }
+                _black.enabled = _blackBottom.enabled = false;
+            }
+
+            // 2. A beat on the close-up, still pushing in.
+            for (float t = 0f; t < 0.8f; t += Time.unscaledDeltaTime, pushed += Time.unscaledDeltaTime)
+            {
+                if (_skipped) { Finish(); yield break; }
+                if (zoom) SetCamera(close, closeSize * Mathf.Lerp(1.12f, 1f, Smooth(pushed / push)));
+                yield return null;
+            }
+
+            // 3. The camera pulls back to the stage, the fighter walks in from the
+            //    left edge (from just past the edge of the full view).
+            if (_fighter != null)
+            {
+                float edge = zoom ? wide.x - wideSize * _cam.aspect - 1.2f : _fighter.Position.x - 6f;
+                _fighter.WalkIn(Mathf.Max(2f, _fighter.Position.x - edge));
+            }
+            Vector3 pulledFrom = zoom ? _cam.transform.position : Vector3.zero;
+            float pulledFromSize = zoom ? _cam.orthographicSize : 5f;
+            const float back = 0.6f;
+            for (float t = 0f; t < back; t += Time.unscaledDeltaTime)
+            {
+                if (_skipped) { Finish(); yield break; }
+                if (zoom)
+                {
+                    float k = Smooth(t / back);
+                    SetCamera(Vector3.Lerp(pulledFrom, wide, k), Mathf.Lerp(pulledFromSize, wideSize, k));
+                }
+                yield return null;
+            }
+            RestoreCamera();
+            for (float t = 0f; _fighter != null && (!_fighter.Grounded || _fighter.WalkingIn) && t < 3f; t += Time.unscaledDeltaTime)
+            {
+                if (_skipped) { Finish(); yield break; }
+                yield return null;
+            }
+
+            // 4. ENGAGE!
+            _flash.enabled = true;
+            yield return Banner("ENGAGE!", new Color(1f, 0.25f, 0.32f), 0.6f, fightSound);
+            Finish();
+        }
+
+        /// <summary>How much of the stage's height the close-up shows.</summary>
+        private const float CloseUpZoom = 0.42f;
+
+        private static float Smooth(float k)
+        {
+            k = Mathf.Clamp01(k);
+            return k * k * (3f - 2f * k);
+        }
+
+        private void SetCamera(Vector3 position, float size)
+        {
+            _cam.transform.position = position;
+            _cam.orthographicSize = size;
+        }
+
+        private void RestoreCamera()
+        {
+            if (!_camMoved || _cam == null) return;
+            SetCamera(_camHome, _camHomeSize);
+            _camMoved = false;
+        }
+
         private IEnumerator Banner(string text, Color color, float seconds, AudioClip sound)
         {
             Play(sound, 0.6f);
@@ -238,6 +379,7 @@ namespace RogueProtocol.Gameplay
             if (_done) return;
             _done = true;
             StopAllCoroutines();
+            RestoreCamera();
             // Skipped before the fighter's kit finished loading: settle it the moment it arrives.
             if (setup != null && !setup.Ready) StartCoroutine(SettleKitWhenLoaded());
             if (ambienceRoot != null)
@@ -247,7 +389,7 @@ namespace RogueProtocol.Gameplay
                 if (go != null) go.SetActive(true);
             if (_fighter != null)
             {
-                if (!_fighter.Grounded) _fighter.LandNow();
+                if (!_fighter.Grounded || _fighter.WalkingIn) _fighter.LandNow();
                 _fighter.InputLocked = false;
             }
             if (_canvasGo != null) Destroy(_canvasGo);
@@ -295,6 +437,9 @@ namespace RogueProtocol.Gameplay
 
             _black = Rect("Black", root).gameObject.AddComponent<Image>();
             _black.color = Color.black;
+            _blackBottom = Rect("BlackBottom", root).gameObject.AddComponent<Image>();   // campaign: the letterbox's lower half
+            _blackBottom.color = Color.black;
+            _blackBottom.enabled = false;
 
             _scan = Rect("ScanLine", root).gameObject.AddComponent<Image>();
             _scan.color = new Color(0.7f, 1f, 1f, 0.95f);

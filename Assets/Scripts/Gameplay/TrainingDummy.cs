@@ -6,6 +6,11 @@ namespace RogueProtocol.Gameplay
     /// Holographic sparring partner for the training arena: a translucent neon copy of a fighter that faces the
     /// player and takes hits (with damage numbers, a white flash, a shove or lift, a flinch and a glitch). When
     /// knocked out it dims, then resets to full health.
+    /// In the campaign it becomes the enemy (<see cref="BecomeEnemy"/>); given <see cref="EnemyMoves"/> it gets the
+    /// player's moveset (run, jump, crouch, crouch-walk: the same physics and frame logic as TrainingFighter), driven
+    /// by an AI pressing its own "W A S D" (see <see cref="Think"/>); with attacks it also fights: normal attacks
+    /// when the player is in reach, and now and then its special (telegraphed by a crouch and a glow). How well it
+    /// fights follows the difficulty picked for the campaign (see Brain).
     /// </summary>
     public class TrainingDummy : MonoBehaviour, IHittable
     {
@@ -30,7 +35,52 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private AudioClip koSound;
         [SerializeField] private AudioClip resetSound;
 
+        [Header("Moving (campaign enemy with EnemyMoves)")]
+        [SerializeField] private Vector2 arenaBounds = new Vector2(-8f, 8f);
+        [Tooltip("Closest it stands to the player (TrainingFighter.bodySpacing).")]
+        [SerializeField] private float bodySpacing = 1.0f;
+        [SerializeField] private float groundAcceleration = 80f;
+        [SerializeField] private float groundDeceleration = 100f;
+        [SerializeField] private float airAcceleration = 32f;
+        [SerializeField] private float jumpVelocity = 12.5f;
+        [SerializeField] private float riseGravity = 32f;
+        [SerializeField] private float fallGravity = 58f;
+        [SerializeField] private float apexGravityScale = 0.55f;
+        [SerializeField] private float apexSpeed = 2.2f;
+        [SerializeField] private float maxFallSpeed = 22f;
+        [Tooltip("Crouch frame at the crouch-walk's height (TrainingFighter.crouchWalkMatch).")]
+        [SerializeField] private int crouchWalkMatch = 20;
+        [SerializeField] private float landingRecoverFps = 45f;
+        [Tooltip("Where it likes to stand from the player (min, max). How smart it is comes from the difficulty (Brain).")]
+        [SerializeField] private Vector2 preferredRange = new Vector2(2.2f, 4.5f);
+
         public Vector3 Position => transform.position;
+
+        // Campaign: a real enemy in place of the hologram (see BecomeEnemy).
+        private bool _solid;
+        private static readonly Color SolidColor = Color.white;
+        private static readonly Color SolidHitColor = new Color(1f, 0.45f, 0.45f, 1f);
+        private static readonly Color SolidDownColor = new Color(0.45f, 0.45f, 0.5f, 1f);
+
+        /// <summary>
+        /// Campaign: play <paramref name="frames"/> (facing right) as a solid enemy instead of the hologram: no shimmer
+        /// or glitch, a red hit flash, and a knockout is final (no reset).
+        /// </summary>
+        public void BecomeEnemy(Sprite[] frames, float fps, EnemyMoves moves = null)
+        {
+            _moves = moves != null && moves.Usable ? moves : null;
+            _brain = Brain.For(RogueProtocol.Core.GameSession.Difficulty);
+            if (_moves != null) _specialRest = _brain.specialRest.x;
+            if (frames != null && frames.Length > 0)
+            {
+                idle = frames;
+                idleFps = fps;
+            }
+            _solid = true;
+            _frame = 0f;
+            var pad = transform.Find("Projector");            // the hologram's glowing floor pad
+            if (pad != null) pad.gameObject.SetActive(false);
+        }
 
         /// <summary>Connects the arena's HUD (the kit is its own scene, loaded next to the arena).</summary>
         public void SetHud(TrainingHud arenaHud) => hud = arenaHud;
@@ -47,6 +97,25 @@ namespace RogueProtocol.Gameplay
         private bool _facingRight;
         private Vector3 _home, _bodyScale;
 
+        // Moving enemy: its own "keys" (set by Think), physics and animation, as TrainingFighter's.
+        private EnemyMoves _moves;
+        private float _input;                       // A / D: -1, 0, 1
+        private bool _crouchHeld, _jumpPressed;     // S, W
+        private float _vx, _vy, _jumpY, _crouchFrame, _crouchWalkFrame, _runFrame, _landingFrame = -1f;
+        private bool _grounded = true;
+        private float _thinkTimer;
+        private EnemyAttack _attack;                // the attack playing, or null
+        private float _attackFrame, _attackRest, _specialRest;
+        private int _nextHit;
+        private bool _attackFacingRight;
+        private enum Plan { Wait, Approach, Hover, BackOff, Crouch, CrouchWalk, Jump }
+        private Plan _plan;
+        private float _planDir;
+
+        /// <summary>Moving and fighting: the fight is on (the intro is over and the player can move).</summary>
+        private bool Active => _moves != null && _state == State.Idle && target != null && !target.InputLocked;
+        public bool Attacking => _attack != null;
+
         private void Start()
         {
             _home = transform.position;
@@ -62,7 +131,17 @@ namespace RogueProtocol.Gameplay
         {
             float dt = Time.deltaTime;
             _flash = Mathf.Max(0f, _flash - dt);
-            if (target != null) _facingRight = target.Position.x > transform.position.x;
+            if (_moves != null)
+            {
+                if (Active) Think(dt);
+                else { _input = 0f; _crouchHeld = false; _jumpPressed = false; }
+                if (_state != State.Idle) _attack = null;
+                Move(dt);
+                if (_attack != null) UpdateAttack(dt);
+            }
+            if (_attack != null) _facingRight = _attackFacingRight;
+            else if (target != null && (_moves == null || (_input == 0f && _grounded)))
+                _facingRight = target.Position.x > transform.position.x;
 
             // Knock-back shove springs back to its spot; a lift (uppercut) falls back to the floor.
             _shoveVelocity += (-_shove * 60f - _shoveVelocity * 9f) * dt;
@@ -73,7 +152,7 @@ namespace RogueProtocol.Gameplay
                 _lift += _liftVelocity * dt;
                 if (_lift <= 0f) { _lift = 0f; _liftVelocity = 0f; }
             }
-            transform.position = _home + Vector3.right * _shove + Vector3.up * _lift;
+            transform.position = _home + Vector3.right * _shove + Vector3.up * (_lift + _jumpY);
             // Flinch: leans back on its feet and springs upright.
             _tiltVelocity += (-_tilt * 160f - _tiltVelocity * 12f) * dt;
             _tilt += _tiltVelocity * dt;
@@ -83,7 +162,7 @@ namespace RogueProtocol.Gameplay
             if (_state == State.Resetting)
             {
                 _timer -= dt;
-                if (_timer <= 0f)
+                if (_timer <= 0f && !_solid)       // an enemy's knockout is final
                 {
                     _health = maxHealth;
                     _state = State.Idle;
@@ -93,7 +172,7 @@ namespace RogueProtocol.Gameplay
                 }
                 frame = IdleFrame(0f);
             }
-            else frame = IdleFrame(dt);
+            else frame = (_moves != null ? MoveFrame(dt) : null) ?? IdleFrame(dt);
 
             if (body != null)
             {
@@ -103,10 +182,10 @@ namespace RogueProtocol.Gameplay
                                                         _bodyScale.y * Mathf.Lerp(0.02f, 1f, build), _bodyScale.z);
                 body.transform.localRotation = Quaternion.Euler(0f, 0f, _tilt);
                 // Hologram glitch after a hit: it jitters sideways and flickers.
-                body.transform.localPosition = new Vector3(_glitch > 0f ? Random.Range(-0.09f, 0.09f) : 0f, 0f, 0f);
+                body.transform.localPosition = new Vector3(_glitch > 0f && !_solid ? Random.Range(-0.09f, 0.09f) : 0f, 0f, 0f);
                 var c = CurrentColor();
                 if (_materialized < 1f) c.a *= _materialized * (Random.value < 0.3f ? 0.35f : 1f);
-                if (_glitch > 0f && Random.value < 0.35f) c.a *= 0.4f;
+                if (_glitch > 0f && !_solid && Random.value < 0.35f) c.a *= 0.4f;
                 body.color = c;
             }
             if (hud != null) hud.SetDummy(Health01);
@@ -114,12 +193,434 @@ namespace RogueProtocol.Gameplay
 
         private Color CurrentColor()
         {
+            if (_solid)
+            {
+                if (_flash > 0f) return SolidHitColor;
+                if (_state == State.Resetting) return SolidDownColor;
+                // The special's wind-up: an orange glow pulses while he crouches to spring.
+                if (_attack != null && _moves != null && _attack == _moves.special && _attackFrame < _attack.travelFrames.x)
+                {
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 40f);
+                    return Color.Lerp(SolidColor, new Color(1f, 0.6f, 0.25f, 1f), 0.35f + 0.35f * pulse);
+                }
+                return SolidColor;
+            }
             if (_flash > 0f) return hitColor;
             var c = holoColor;
             if (_state == State.Resetting) c.a *= 0.25f;
             // Hologram shimmer.
             c.a *= 0.85f + 0.15f * Mathf.PerlinNoise(Time.time * 6f, 0.3f);
             return c;
+        }
+
+        // ---------- moving enemy ----------
+
+        /// <summary>
+        /// How GRUNT fights at each difficulty (GameSession.Difficulty, picked before the campaign). Easy plays
+        /// like a brawler who walks in and swings; Hard reads the player: it reacts to their attacks, makes them
+        /// miss and punishes the whiff, knocks them out of the air, waits out their guard, and chains hits.
+        /// </summary>
+        private struct Brain
+        {
+            public float reaction;          // seconds before it reacts to what the player does
+            public Vector2 think;           // how often it re-plans its movement
+            public Vector2 attackRest;      // pause after its own attack
+            public Vector2 specialRest;     // time between specials
+            public float aggression;        // chance to take an opening when the player is in reach
+            public float punish;            // chance to counter-attack a player stuck in an attack's recovery
+            public float dodge;             // chance to step out of reach of an incoming attack
+            public float antiAir;           // chance to kick a player jumping in
+            public float respectGuard;      // chance to hold off (not hit the block) while the player guards
+            public float spacing;           // chance to hover just outside the player's reach (footsies)
+            public float combo;             // chance to follow a landed attack straight into another
+            public bool readsRange;         // picks the attack that fits the distance (else at random)
+            public float damage;            // x the attacks' damage
+
+            public static Brain For(RogueProtocol.Core.Difficulty d)
+            {
+                switch (d)
+                {
+                    case RogueProtocol.Core.Difficulty.Easy:
+                        return new Brain { reaction = 0.5f, think = new Vector2(0.8f, 1.8f), attackRest = new Vector2(1.6f, 2.8f),
+                            specialRest = new Vector2(16f, 22f), aggression = 0.45f, punish = 0f, dodge = 0f, antiAir = 0f,
+                            respectGuard = 0f, spacing = 0f, combo = 0f, readsRange = false, damage = 0.7f };
+                    case RogueProtocol.Core.Difficulty.Hard:
+                        return new Brain { reaction = 0.12f, think = new Vector2(0.3f, 0.8f), attackRest = new Vector2(0.35f, 0.9f),
+                            specialRest = new Vector2(7f, 11f), aggression = 0.95f, punish = 0.9f, dodge = 0.6f, antiAir = 0.7f,
+                            respectGuard = 0.8f, spacing = 0.7f, combo = 0.6f, readsRange = true, damage = 1.25f };
+                    default:
+                        return new Brain { reaction = 0.25f, think = new Vector2(0.45f, 1.3f), attackRest = new Vector2(0.8f, 1.6f),
+                            specialRest = new Vector2(10f, 15f), aggression = 0.75f, punish = 0.4f, dodge = 0.25f, antiAir = 0.3f,
+                            respectGuard = 0.4f, spacing = 0.3f, combo = 0.25f, readsRange = true, damage = 1f };
+                }
+            }
+        }
+
+        private Brain _brain = Brain.For(RogueProtocol.Core.Difficulty.Medium);
+        // What it has noticed about the player (each read once per attack / jump / guard, after its reaction time).
+        private float _playerAttackAt = -1f, _playerRecoverAt = -1f, _playerJumpAt = -1f, _playerGuardAt = -1f;
+        private bool _readAttack, _readRecovery, _readJump, _readGuard, _holdingOff;
+        private bool _lastAttackLanded;
+        private EnemyAttack _followUp;
+
+        /// <summary>
+        /// The AI. First it reads the player (with its difficulty's reaction time): steps out of an incoming attack,
+        /// punishes one that missed, kicks a player jumping in, holds off while they guard. Otherwise it takes its
+        /// openings to attack, and between them re-plans its movement every so often from the distance: close in,
+        /// hover at the edge of the player's reach, back off, crouch or crouch-walk, jump.
+        /// </summary>
+        private void Think(float dt)
+        {
+            float toPlayer = target.Position.x - _home.x;
+            float dist = Mathf.Abs(toPlayer), towards = Mathf.Sign(toPlayer);
+            _attackRest -= dt;
+            _specialRest -= dt;
+            if (_attack != null) { _input = 0f; _crouchHeld = false; _jumpPressed = false; return; }
+            if (!_grounded) { _jumpPressed = false; return; }       // committed to the jump
+
+            float now = Time.time, react = _brain.reaction * Random.Range(0.8f, 1.25f);
+            bool facesMe = target.FacingRight == (toPlayer < 0f);
+
+            // --- notice what the player starts doing ---
+            if (target.Attacking) { if (_playerAttackAt < 0f) { _playerAttackAt = now; _readAttack = false; } }
+            else _playerAttackAt = -1f;
+            if (target.Recovering) { if (_playerRecoverAt < 0f) { _playerRecoverAt = now; _readRecovery = false; } }
+            else _playerRecoverAt = -1f;
+            if (!target.Grounded) { if (_playerJumpAt < 0f) { _playerJumpAt = now; _readJump = false; } }
+            else _playerJumpAt = -1f;
+            if (target.Blocking) { if (_playerGuardAt < 0f) { _playerGuardAt = now; _readGuard = false; } }
+            else { _playerGuardAt = -1f; _holdingOff = false; }
+
+            // A missed (or blocked) attack: counter while they recover.
+            if (_playerRecoverAt >= 0f && !_readRecovery && now - _playerRecoverAt >= react)
+            {
+                _readRecovery = true;
+                if (Random.value < _brain.punish)
+                {
+                    var counter = PickAttack(dist, true);
+                    if (counter != null) { StartAttack(counter, towards); return; }
+                    if (CanSpecial(dist)) { StartSpecial(towards); return; }
+                    SetPlan(Plan.Approach, towards, 0.4f);           // too far: rush in for the next opening
+                }
+            }
+            // An attack coming its way: step out of reach.
+            if (_playerAttackAt >= 0f && !_readAttack && now - _playerAttackAt >= react)
+            {
+                _readAttack = true;
+                if (facesMe && !target.Recovering && dist < target.Reach + 0.4f && Random.value < _brain.dodge && RoomBehind(towards))
+                    SetPlan(Plan.BackOff, -towards, 0.3f);
+            }
+            // Jumping in at it: the head-high kick catches them in the air.
+            if (_playerJumpAt >= 0f && !_readJump && now - _playerJumpAt >= react)
+            {
+                _readJump = true;
+                bool comingIn = target.VelocityX * towards < -0.5f || dist < 2.5f;
+                var kick = _moves.kick;
+                if (comingIn && kick != null && kick.Usable && dist < kick.reach + 1.2f && Random.value < _brain.antiAir)
+                {
+                    StartAttack(kick, towards);
+                    return;
+                }
+            }
+            // Guarding: don't hit the block (or get parried); wait for the guard to drop, a step outside its reach.
+            if (_playerGuardAt >= 0f && !_readGuard && now - _playerGuardAt >= react)
+            {
+                _readGuard = true;
+                _holdingOff = Random.value < _brain.respectGuard;
+                if (_holdingOff && dist < target.Reach + 0.3f && RoomBehind(towards)) SetPlan(Plan.BackOff, -towards, 0.25f);
+            }
+
+            // --- its own openings ---
+            if (_attackRest <= 0f && !target.Evading && !_holdingOff)
+            {
+                if (_followUp != null)                               // chaining off a hit that landed
+                {
+                    var next = _followUp; _followUp = null;
+                    if (dist <= next.reach * 0.95f) { StartAttack(next, towards); return; }
+                }
+                if (CanSpecial(dist) && Random.value < 0.02f + dt)
+                {
+                    StartSpecial(towards);
+                    return;
+                }
+                var pick = PickAttack(dist, false);
+                if (pick != null)
+                {
+                    if (Random.value < _brain.aggression) { StartAttack(pick, towards); return; }
+                    _attackRest = Random.Range(0.25f, 0.6f);         // let this opening go
+                }
+            }
+
+            // --- movement ---
+            _thinkTimer -= dt;
+            if (_thinkTimer <= 0f)
+            {
+                _thinkTimer = Random.Range(_brain.think.x, _brain.think.y);
+                float r = Random.value;
+                float edge = target.Reach + 0.5f;                    // just outside the player's reach
+                if (_holdingOff)
+                    _plan = dist < target.Reach + 0.3f ? Plan.BackOff : r < 0.7f ? Plan.Wait : Plan.Crouch;
+                else if (Random.value < _brain.spacing && dist > edge - 0.6f && dist < edge + 2f)
+                    _plan = Plan.Hover;
+                else if (dist > preferredRange.y) _plan = r < 0.8f ? Plan.Approach : r < 0.9f ? Plan.Jump : Plan.CrouchWalk;
+                else if (dist < preferredRange.x)
+                    _plan = r < 0.4f ? Plan.BackOff : r < 0.6f ? Plan.Jump : r < 0.8f ? Plan.Crouch : Plan.Wait;
+                else
+                    _plan = r < 0.3f ? Plan.Wait : r < 0.5f ? Plan.Approach : r < 0.65f ? Plan.CrouchWalk
+                          : r < 0.8f ? Plan.Crouch : r < 0.9f ? Plan.Jump : Plan.BackOff;
+                if (_plan == Plan.BackOff && !RoomBehind(towards)) _plan = Plan.Jump;   // hemmed in by a wall
+                _planDir = _plan == Plan.BackOff ? -towards : _plan == Plan.Jump ? (Random.value < 0.6f ? towards : 0f) : towards;
+                if (_plan == Plan.Crouch) _thinkTimer *= 0.7f;
+                if (_plan == Plan.BackOff) _thinkTimer = Random.Range(0.25f, 0.5f);
+            }
+
+            _jumpPressed = false;
+            switch (_plan)
+            {
+                case Plan.Approach:
+                    _crouchHeld = false;
+                    _input = dist > preferredRange.x ? towards : 0f;
+                    if (_input == 0f) _plan = Plan.Wait;
+                    break;
+                case Plan.Hover:
+                {
+                    // Footsies: dance at the edge of the player's reach, ready to step in when they whiff.
+                    _crouchHeld = false;
+                    float edge = target.Reach + 0.5f;
+                    _input = dist < edge - 0.25f && RoomBehind(towards) ? -towards : dist > edge + 0.35f ? towards : 0f;
+                    break;
+                }
+                case Plan.BackOff:
+                    _crouchHeld = false;
+                    _input = _planDir;
+                    break;
+                case Plan.Crouch:
+                    _crouchHeld = true; _input = 0f;
+                    break;
+                case Plan.CrouchWalk:
+                    _crouchHeld = true;
+                    _input = dist > bodySpacing + 0.4f ? _planDir : 0f;
+                    break;
+                case Plan.Jump:
+                    _crouchHeld = false;
+                    _jumpPressed = true; _input = _planDir; _plan = Plan.Wait;
+                    break;
+                default:
+                    _crouchHeld = false; _input = 0f;
+                    break;
+            }
+        }
+
+        private void SetPlan(Plan plan, float dir, float seconds)
+        {
+            _plan = plan;
+            _planDir = dir;
+            _thinkTimer = seconds;
+        }
+
+        private bool RoomBehind(float towards) =>
+            _home.x - towards * 1.5f >= arenaBounds.x && _home.x - towards * 1.5f <= arenaBounds.y;
+
+        /// <summary>Running, crouching and jumping from the AI's keys: TrainingFighter's movement.</summary>
+        private void Move(float dt)
+        {
+            var m = _moves;
+            bool crouching = _crouchHeld && _grounded;
+            int lastCrouch = Mathf.Max(0, (m.crouch?.Length ?? 1) - 1);
+            bool wantsCrouchWalk = crouching && Has(m.crouchWalk) && _input != 0f;
+            float crouchTarget = !crouching ? 0f : wantsCrouchWalk ? Mathf.Min(crouchWalkMatch, lastCrouch) : lastCrouch;
+            _crouchFrame = Mathf.MoveTowards(_crouchFrame, crouchTarget, m.crouchFps * dt);
+            bool inCrouch = _crouchFrame > 0.01f;
+            if (_input != 0f && _grounded) _facingRight = _input > 0f;
+
+            bool crouchWalking = wantsCrouchWalk && Mathf.Abs(_crouchFrame - crouchTarget) < 0.5f;
+            bool rooted = _grounded && ((inCrouch && !crouchWalking) || _state != State.Idle || _attack != null);
+            float targetSpeed = rooted ? 0f : _input * (crouchWalking ? m.crouchWalkSpeed : m.runSpeed);
+            float rate = !_grounded ? airAcceleration : (_input != 0f && !rooted ? groundAcceleration : groundDeceleration);
+            if (_grounded && _input != 0f && Mathf.Sign(_input) != Mathf.Sign(_vx)) rate = groundDeceleration;
+            _vx = Mathf.MoveTowards(_vx, targetSpeed, rate * dt);
+
+            if (_jumpPressed && _grounded && !_crouchHeld && Has(m.jump))
+            {
+                _vy = jumpVelocity;
+                _grounded = false;
+                _landingFrame = -1f;
+                _crouchFrame = 0f;
+            }
+            _jumpPressed = false;
+
+            float x = Mathf.Clamp(_home.x + _vx * dt, arenaBounds.x, arenaBounds.y);
+            if (x <= arenaBounds.x || x >= arenaBounds.y) _vx = 0f;
+            // Keeps its distance from the player, unless one of them is jumping over the other.
+            if (target != null && _jumpY < 1.2f && target.Grounded)
+            {
+                float ox = target.Position.x;
+                if (Mathf.Abs(x - ox) < bodySpacing)
+                {
+                    float side = _home.x <= ox ? -1f : 1f;
+                    // No room on that side (the player is against a wall): step out on the open side instead.
+                    if (ox + side * bodySpacing < arenaBounds.x || ox + side * bodySpacing > arenaBounds.y) side = -side;
+                    x = Mathf.Clamp(ox + side * bodySpacing, arenaBounds.x, arenaBounds.y);
+                    if (_vx * side < 0f) _vx = 0f;
+                }
+            }
+            // The special carries him forward through its spin.
+            if (_attack != null && _attack.travel > 0f && _attackFrame >= _attack.travelFrames.x && _attackFrame < _attack.travelFrames.y)
+            {
+                float seconds = Mathf.Max(1, _attack.travelFrames.y - _attack.travelFrames.x) / Mathf.Max(1f, _attack.fps);
+                x = Mathf.Clamp(x + (_attackFacingRight ? 1f : -1f) * _attack.travel / seconds * dt, arenaBounds.x, arenaBounds.y);
+            }
+            if (target != null && _jumpY < 1.2f && target.Grounded && Mathf.Abs(x - target.Position.x) < bodySpacing)
+            {
+                float ox = target.Position.x, side = _home.x <= ox ? -1f : 1f;
+                if (ox + side * bodySpacing < arenaBounds.x || ox + side * bodySpacing > arenaBounds.y) side = -side;
+                x = Mathf.Clamp(ox + side * bodySpacing, arenaBounds.x, arenaBounds.y);
+            }
+            _home.x = x;
+
+            if (!_grounded)
+            {
+                float g = _vy > 0f ? riseGravity : fallGravity;
+                if (Mathf.Abs(_vy) < apexSpeed) g *= apexGravityScale;
+                _vy = Mathf.Max(_vy - g * dt, -maxFallSpeed);
+                _jumpY += _vy * dt;
+                if (_jumpY <= 0f)
+                {
+                    float impact = Mathf.Clamp01(-_vy / jumpVelocity);
+                    _jumpY = 0f; _vy = 0f; _grounded = true;
+                    if (_input == 0f && Has(m.crouch)) _landingFrame = Mathf.Min(6, lastCrouch) * impact;
+                }
+            }
+        }
+
+        /// <summary>The moving enemy's frame (as TrainingFighter's), or null for the idle loop.</summary>
+        private Sprite MoveFrame(float dt)
+        {
+            var m = _moves;
+            int lastCrouch = Mathf.Max(0, (m.crouch?.Length ?? 1) - 1);
+            if (_attack != null)
+            {
+                _landingFrame = -1f;
+                return _attack.frames[Mathf.Clamp((int)_attackFrame, 0, _attack.frames.Length - 1)];
+            }
+            if (!_grounded && Has(m.jump))
+            {
+                float t = Mathf.InverseLerp(jumpVelocity, -jumpVelocity * 0.9f, _vy);
+                return m.jump[Mathf.Clamp(Mathf.RoundToInt(t * (m.jump.Length - 1)), 0, m.jump.Length - 1)];
+            }
+            if (_crouchHeld && Has(m.crouchWalk) && Mathf.Abs(_vx) > 0.3f)
+            {
+                _landingFrame = -1f;
+                _crouchWalkFrame = (_crouchWalkFrame + m.crouchWalkFps * dt *
+                                    Mathf.Clamp(Mathf.Abs(_vx) / m.crouchWalkSpeed, 0.1f, 1f)) % m.crouchWalk.Length;
+                return m.crouchWalk[(int)_crouchWalkFrame];
+            }
+            if (_crouchFrame > 0.01f && Has(m.crouch))
+            {
+                _landingFrame = -1f;
+                return m.crouch[Mathf.Clamp(Mathf.RoundToInt(_crouchFrame), 0, lastCrouch)];
+            }
+            if (_landingFrame > 0f && _input == 0f && Has(m.crouch))
+            {
+                _landingFrame = Mathf.MoveTowards(_landingFrame, 0f, landingRecoverFps * dt);
+                return m.crouch[Mathf.Clamp(Mathf.RoundToInt(_landingFrame), 0, lastCrouch)];
+            }
+            _landingFrame = -1f;
+            if (Mathf.Abs(_vx) > 0.3f && Has(m.run))
+            {
+                _runFrame = (_runFrame + m.runFps * dt * Mathf.Clamp(Mathf.Abs(_vx) / m.runSpeed, 0.1f, 1f)) % m.run.Length;
+                return m.run[(int)_runFrame];
+            }
+            _runFrame = 0f;
+            return null;
+        }
+
+        private static bool Has(Sprite[] frames) => frames != null && frames.Length > 0;
+
+        private bool CanSpecial(float dist) =>
+            _moves.special != null && _moves.special.Usable && _specialRest <= 0f && dist > 2.5f && dist < 7f;
+
+        private void StartSpecial(float towards)
+        {
+            StartAttack(_moves.special, towards);
+            _specialRest = Random.Range(_brain.specialRest.x, _brain.specialRest.y);
+            if (hud != null) hud.Popup("HURRICANE KICK!", HeadPosition() + Vector3.up * 0.5f, new Color(1f, 0.55f, 0.15f), 40);
+        }
+
+        /// <summary>
+        /// A normal attack that reaches the player from here, or null. Reading the range: the jab up close (fast),
+        /// the elbow's lunge in the middle, the kick at the edge (longest); a counter takes the fastest that reaches.
+        /// Otherwise: at random (the jab most often), falling back to the jab.
+        /// </summary>
+        private EnemyAttack PickAttack(float dist, bool fastest)
+        {
+            var m = _moves;
+            bool Fits(EnemyAttack a) => a != null && a.Usable && dist <= a.reach * 0.95f;
+            if (_brain.readsRange)
+            {
+                if (fastest) return Fits(m.jab) ? m.jab : Fits(m.elbow) ? m.elbow : Fits(m.kick) ? m.kick : null;
+                if (dist < 1.8f && Fits(m.jab)) return Random.value < 0.7f ? m.jab : Fits(m.elbow) ? m.elbow : m.jab;
+                if (dist < 2.4f && Fits(m.elbow)) return Random.value < 0.6f ? m.elbow : Fits(m.jab) ? m.jab : m.elbow;
+                return Fits(m.kick) ? m.kick : Fits(m.elbow) ? m.elbow : Fits(m.jab) ? m.jab : null;
+            }
+            float r = Random.value;
+            var pick = r < 0.45f ? m.jab : r < 0.7f ? m.elbow : m.kick;
+            return Fits(pick) ? pick : Fits(m.jab) ? m.jab : null;
+        }
+
+        private void StartAttack(EnemyAttack attack, float towards)
+        {
+            _attack = attack;
+            _attackFrame = 0f;
+            _nextHit = 0;
+            _attackFacingRight = towards > 0f;
+            _lastAttackLanded = false;
+            _crouchFrame = 0f;
+            _vx = 0f;
+        }
+
+        private void UpdateAttack(float dt)
+        {
+            var a = _attack;
+            _attackFrame += a.fps * dt;
+            while (_nextHit < (a.hits?.Length ?? 0) && _attackFrame >= a.hits[_nextHit])
+            {
+                LandHit(a);
+                _nextHit++;
+            }
+            if (_attackFrame >= a.frames.Length)
+            {
+                var done = _attack;
+                _attack = null;
+                _attackRest = Random.Range(_brain.attackRest.x, _brain.attackRest.y);
+                _thinkTimer = 0f;
+                // A hit that landed: follow straight up with another (jab into the kick or elbow) while they reel.
+                if (_lastAttackLanded && done != _moves.special && Random.value < _brain.combo)
+                {
+                    _followUp = done == _moves.jab ? (Random.value < 0.5f ? _moves.kick : _moves.elbow) : _moves.jab;
+                    if (_followUp != null && !_followUp.Usable) _followUp = null;
+                    if (_followUp != null) _attackRest = 0.05f;
+                }
+            }
+        }
+
+        /// <summary>One hit of the attack: lands if the player is in front, in reach and not above it.</summary>
+        private void LandHit(EnemyAttack a)
+        {
+            if (target == null) return;
+            float facing = _attackFacingRight ? 1f : -1f;
+            var me = transform.position;
+            var them = target.Position;
+            float ahead = (them.x - me.x) * facing;
+            if (ahead < -0.3f || ahead > a.reach || them.y - _home.y > a.maxHeight) return;
+            var result = target.ReceiveHit(a.damage * _brain.damage, facing);
+            if (result == HitResult.Hit)
+            {
+                _lastAttackLanded = true;
+                bool heavy = a.damage >= 8f;
+                HitStop.Trigger(heavy ? 0.09f : 0.055f);
+                ImpactFx.Spawn(them + new Vector3(-facing * 0.45f, a.impactHeight, 0f), facing, heavy);
+            }
         }
 
         private Sprite IdleFrame(float dt)
@@ -143,11 +644,24 @@ namespace RogueProtocol.Gameplay
             _glitch = 0.25f;
         }
 
+        /// <summary>Health ran out (the campaign counts this as the enemy beaten).</summary>
+        public event System.Action KnockedOut;
+
         public HitResult ReceiveHit(float damage, float direction)
         {
             if (_state == State.Resetting) return HitResult.Ignored;
             _health -= damage;
             _flash = 0.08f;
+            if (_moves != null)
+            {
+                // Rocked by the hit: stops what it was doing (a normal attack too; the special keeps spinning)
+                // and thinks again in a moment.
+                if (_attack != null && _attack != _moves.special) _attack = null;
+                _input = 0f; _crouchHeld = false;
+                _vx = 0f;
+                _plan = Plan.Wait;
+                _thinkTimer = Random.Range(0.2f, 0.45f);
+            }
             if (hud != null) hud.Popup(Mathf.RoundToInt(damage).ToString(), HeadPosition(), Color.white, 36);
             if (_health <= 0f)
             {
@@ -156,10 +670,54 @@ namespace RogueProtocol.Gameplay
                 _timer = 1.5f;
                 if (hud != null) hud.Popup("K.O.", HeadPosition() + Vector3.up * 0.6f, new Color(1f, 0.3f, 0.8f), 56);
                 if (koSound != null) RogueProtocol.Audio.UiAudio.Play(koSound, 0.8f);
+                KnockedOut?.Invoke();
             }
             return HitResult.Hit;
         }
 
         public Vector3 HeadPosition() => transform.position + Vector3.up * 4.4f;
+    }
+
+    /// <summary>
+    /// A campaign enemy's moveset (facing right), for <see cref="TrainingDummy.BecomeEnemy"/>: made by
+    /// Tools/grunt_enemy_frames.py + make_grunt_enemy_frames.py (rates and speeds from its Enemy.json).
+    /// </summary>
+    [System.Serializable]
+    public class EnemyMoves
+    {
+        public Sprite[] run, jump, crouch, crouchWalk;
+        public float runFps = 48f, crouchWalkFps = 48f, crouchFps = 120f;
+        [Tooltip("Arena units per second, matching the run frames' stride.")]
+        public float runSpeed = 8f;
+        public float crouchWalkSpeed = 2.4f;
+
+        [Header("Attacks (optional)")]
+        public EnemyAttack jab, elbow, kick;
+        [Tooltip("The special: telegraphed, carries him forward (travel), keeps going when hit.")]
+        public EnemyAttack special;
+
+        public bool Usable => run != null && run.Length > 0;
+    }
+
+    /// <summary>One of a campaign enemy's attacks (frames facing right; hit frames from its attacks.json).</summary>
+    [System.Serializable]
+    public class EnemyAttack
+    {
+        public Sprite[] frames;
+        public float fps = 60f;
+        [Tooltip("Frames where a hit lands (one per hit).")]
+        public int[] hits;
+        public float damage = 6f;
+        [Tooltip("How far in front of him a hit reaches (arena units).")]
+        public float reach = 2.5f;
+        [Tooltip("A player standing this high above the floor (jumping) is missed.")]
+        public float maxHeight = 2.6f;
+        [Tooltip("Height of the hit spark on the player.")]
+        public float impactHeight = 3.5f;
+        [Tooltip("Frames he is carried forward over, and how far (arena units). 0: stays put.")]
+        public Vector2Int travelFrames;
+        public float travel;
+
+        public bool Usable => frames != null && frames.Length > 0;
     }
 }

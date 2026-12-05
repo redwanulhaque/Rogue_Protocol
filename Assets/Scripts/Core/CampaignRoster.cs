@@ -14,13 +14,17 @@ namespace RogueProtocol.Core
 
         public readonly struct Rank
         {
+            /// <summary>The rank (GRUNT ... GENERAL): what the chain, stages and scenes are named by.</summary>
             public readonly string Name;
+            /// <summary>The enemy's own name (ARNOLD), shown on their campaign card; empty until they have one.</summary>
+            public readonly string Fighter;
             public readonly Insignia Insignia;
             public readonly int Count;
 
-            public Rank(string name, Insignia insignia, int count)
+            public Rank(string name, Insignia insignia, int count, string fighter = "")
             {
                 Name = name;
+                Fighter = fighter;
                 Insignia = insignia;
                 Count = count;
             }
@@ -29,7 +33,7 @@ namespace RogueProtocol.Core
         /// <summary>Weakest first. Their art is in Assets/Art/Campaign (named by rank) until each has its own.</summary>
         public static readonly Rank[] Ranks =
         {
-            new Rank("GRUNT", Insignia.Dot, 1),
+            new Rank("GRUNT", Insignia.Dot, 1, "ARNOLD"),
             new Rank("SOLDIER", Insignia.Chevrons, 1),
             new Rank("CORPORAL", Insignia.Chevrons, 2),
             new Rank("SERGEANT", Insignia.Chevrons, 3),
@@ -40,6 +44,9 @@ namespace RogueProtocol.Core
         };
 
         public static int Count => Ranks.Length;
+
+        /// <summary>The scene with enemy <paramref name="index"/>'s stage, e.g. Stage_1_GRUNT (Assets/Scenes/Campaign).</summary>
+        public static string StageScene(int index) => $"Stage_{index + 1}_{Ranks[index].Name}";
 
         private const string DefeatedKey = "RogueProtocol.Campaign.Defeated";
 

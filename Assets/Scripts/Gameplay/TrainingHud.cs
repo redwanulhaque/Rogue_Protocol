@@ -137,6 +137,19 @@ namespace RogueProtocol.Gameplay
                 playerHealthFrame.color = new Color(accent.r, accent.g, accent.b, playerHealthFrame.color.a);
         }
 
+        /// <summary>
+        /// Campaign: the opponent's name in place of HOLO DUMMY (the panel is built with that text), without the
+        /// training dummy's "// TARGET" tag beside it.
+        /// </summary>
+        public void SetDummyName(string opponent)
+        {
+            foreach (var text in GetComponentsInChildren<Text>(true))
+            {
+                if (text.text == "HOLO DUMMY") text.text = opponent;
+                else if (text.text == "// TARGET") text.gameObject.SetActive(false);
+            }
+        }
+
         public void SetDummy(float health01)
         {
             health01 = Mathf.Clamp01(health01);

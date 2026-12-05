@@ -1,3 +1,4 @@
+using System.Collections;
 using RogueProtocol.Audio;
 using RogueProtocol.Core;
 using UnityEngine;
@@ -10,8 +11,8 @@ namespace RogueProtocol.UI
     /// Scene 7: the VS screen between picking a campaign enemy and the fight, in the fighting-game style. The picked
     /// fighter slides in from the left over cyan, the enemy from the right over red, speed streaks race across, VS
     /// slams down in the middle with a flash and a shake, the name plates come up, and after a few seconds (or a key,
-    /// once it has landed) a white flash cuts to the fight. The enemy is drawn as a black silhouette lit from behind
-    /// until they have their own art (Assets/Art/Enemies/RANK/Portrait.png; the scene generator picks it up).
+    /// once it has landed) the screen shatters from the VS logo into the fight (<see cref="Effects.ShatterTransition"/>). The enemy is drawn as a black silhouette lit from behind
+    /// until they have their own art (Assets/Art/Campaign/Stages/Stage_N_RANK/Portrait.png; the scene generator picks it up).
     /// </summary>
     public class VersusScreen : MonoBehaviour
     {
@@ -24,7 +25,6 @@ namespace RogueProtocol.UI
         [SerializeField] private Sprite[] enemyPortraits;
         [Tooltip("Per enemy: true while their portrait is the placeholder silhouette (it is lit from behind).")]
         [SerializeField] private bool[] enemyIsSilhouette;
-        [SerializeField] private Sprite[] enemyInsignia;
 
         [Header("Scene references")]
         [SerializeField] private RectTransform shakeRoot;
@@ -40,7 +40,6 @@ namespace RogueProtocol.UI
         [SerializeField] private Text leftTag;
         [SerializeField] private Text rightName;
         [SerializeField] private Text rightTag;
-        [SerializeField] private Image rightInsignia;
         [SerializeField] private RectTransform vs;
         [SerializeField] private Graphic[] vsGraphics;
         [SerializeField] private Image flash;
@@ -59,16 +58,30 @@ namespace RogueProtocol.UI
         [Header("Sound")]
         [SerializeField] private AudioClip slideSound;
         [SerializeField] private AudioClip slamSound;
+        [Tooltip("The hit that cracks the screen on the way out.")]
         [SerializeField] private AudioClip outSound;
+        [Tooltip("The screen breaking (a made-up glass break when empty).")]
+        [SerializeField] private AudioClip shatterSound;
 
         private float _t;
-        private bool _slammed, _leaving, _loaded;
-        private float _leaveT;
+        private bool _slammed, _leaving;
+        private AsyncOperation _preload;                 // the fight, loading in the background while this screen plays
         private Vector2 _leftHome, _rightHome, _leftPlateHome, _rightPlateHome;
         private float[] _streakSpeed;
 
+        /// <summary>
+        /// Starts loading the fight in the background, so it's (nearly) ready by the time the screen shatters into it.
+        /// A frame after this screen is up: a load started while this scene is still coming in switches over at once.
+        /// </summary>
+        private IEnumerator Start()
+        {
+            yield return null;
+            if (!_leaving) _preload = AsyncSceneLoad.Begin(SceneNames.Gameplay);
+        }
+
         private void Awake()
         {
+            GameSession.GameType = GameType.Campaign;   // the VS screen only leads into campaign fights
             int f = Pick(GameSession.FighterIndex, fighterPortraits);
             if (f >= 0)
             {
@@ -90,6 +103,9 @@ namespace RogueProtocol.UI
 
             int e = Mathf.Clamp(GameSession.EnemyIndex < 0 ? 0 : GameSession.EnemyIndex, 0, CampaignRoster.Count - 1);
             var rank = CampaignRoster.Ranks[e];
+            // The fight is against whoever is shown (Play pressed on this screen has picked no one yet).
+            GameSession.EnemyIndex = e;
+            GameSession.EnemyName = rank.Name;
             if (enemyPortraits != null && e < enemyPortraits.Length && enemyPortraits[e] != null)
             {
                 rightPortrait.sprite = enemyPortraits[e];
@@ -98,11 +114,14 @@ namespace RogueProtocol.UI
             bool silhouette = enemyIsSilhouette == null || e >= enemyIsSilhouette.Length || enemyIsSilhouette[e];
             rightPortrait.color = silhouette ? Color.black : Color.white;
             if (rightBacklight != null) rightBacklight.enabled = silhouette;
-            if (rightName != null) rightName.text = rank.Name;
-            string threat = string.IsNullOrEmpty(GameSession.ModeName) ? GameSession.Difficulty.ToString().ToUpperInvariant()
-                                                                         : GameSession.ModeName;
-            if (rightTag != null) rightTag.text = $"RANK {e + 1:00} / {CampaignRoster.Count:00}    THREAT {threat}";
-            if (rightInsignia != null && enemyInsignia != null && e < enemyInsignia.Length) rightInsignia.sprite = enemyInsignia[e];
+            if (rightName != null)
+            {
+                // RANK - NAME (just the rank until the enemy has a name); long ones shrink to stay on the plate.
+                rightName.text = string.IsNullOrEmpty(rank.Fighter) ? rank.Name : $"{rank.Name} - {rank.Fighter}";
+                float width = rightName.rectTransform.rect.width;
+                rightName.fontSize = Mathf.Min(rightName.fontSize, Mathf.FloorToInt(width / (rightName.text.Length * 0.52f)));
+            }
+            if (rightTag != null) rightTag.text = $"RANK {e + 1:00} / {CampaignRoster.Count:00}";
 
             _leftHome = leftSide.anchoredPosition;
             _rightHome = rightSide.anchoredPosition;
@@ -137,23 +156,20 @@ namespace RogueProtocol.UI
             if (!_leaving && (_t >= holdUntil || skip)) Leave();
             if (hint != null) hint.enabled = !_leaving && _t >= skippableAfter + 0.3f && Mathf.Repeat(_t, 1.1f) < 0.75f;
 
-            if (_leaving)
-            {
-                _leaveT += dt;
-                flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(_leaveT / 0.12f));
-                if (!_loaded && _leaveT >= 0.12f)
-                {
-                    _loaded = true;
-                    SceneLoader.Load(SceneNames.Gameplay);
-                }
-            }
         }
 
         private void Leave()
         {
             _leaving = true;
-            _leaveT = 0f;
-            UiAudio.Play(outSound, 0.8f);
+            // The screen breaks from the VS logo.
+            var point = new Vector2(Screen.width / 2f, Screen.height / 2f);
+            if (vs != null)
+            {
+                var canvas = vs.GetComponentInParent<Canvas>();
+                var cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+                point = RectTransformUtility.WorldToScreenPoint(cam, vs.position);
+            }
+            Effects.ShatterTransition.LoadScene(SceneNames.Gameplay, point, outSound, shatterSound, _preload);
         }
 
         private static float EaseOut(float k) => 1f - Mathf.Pow(1f - Mathf.Clamp01(k), 3f);

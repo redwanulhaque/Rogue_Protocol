@@ -211,6 +211,7 @@ namespace RogueProtocol.EditorTools
         private static void GenerateScenes(bool force)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            CreateMissingStages();
 
             var todo = Builders.Where(b => force || !SceneFingerprint.IsUpToDate(b.scene, PathFor(b.scene), b.method))
                 .ToArray();
@@ -287,18 +288,80 @@ namespace RogueProtocol.EditorTools
             Debug.Log("Rogue Protocol: campaign progress reset (only " + CampaignRoster.Ranks[0].Name + " is open).");
         }
 
+        private const string StageFolder = "Assets/Scenes/Campaign";
+
+        // Placeholder colour of each stage, GRUNT to GENERAL: cool and dim at the bottom of the chain, hot at the top.
+        private static readonly Color[] StageTints =
+        {
+            new Color(0.35f, 0.85f, 0.45f), // GRUNT       green
+            new Color(0.20f, 0.85f, 0.80f), // SOLDIER     teal
+            new Color(0.25f, 0.55f, 1.00f), // CORPORAL    blue
+            new Color(0.55f, 0.35f, 1.00f), // SERGEANT    violet
+            new Color(0.95f, 0.30f, 0.90f), // LIEUTENANT  magenta
+            new Color(1.00f, 0.65f, 0.15f), // CAPTAIN     amber
+            new Color(1.00f, 0.35f, 0.15f), // COMMANDER   orange
+            new Color(1.00f, 0.12f, 0.18f), // GENERAL     red
+        };
+
+        /// <summary>
+        /// Creates the campaign stage scenes that don't exist yet (Assets/Scenes/Campaign/Stage_N_RANK), one per enemy,
+        /// and adds them to Build Settings. Existing stages are never touched, so art added to them by hand stays.
+        /// </summary>
+        [MenuItem("Rogue Protocol/Create Missing Campaign Stages", priority = 20)]
+        public static void CreateMissingStagesMenu()
+        {
+            int made = CreateMissingStages();
+            SyncBuildSettings();
+            AssetDatabase.SaveAssets();
+            Debug.Log(made > 0 ? $"Rogue Protocol: created {made} campaign stage scene(s) in {StageFolder}."
+                              : "Rogue Protocol: every campaign stage already exists.");
+        }
+
+        private static int CreateMissingStages()
+        {
+            Directory.CreateDirectory(StageFolder);
+            var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitSpriteMaterial);
+            int made = 0;
+            for (int i = 0; i < CampaignRoster.Count; i++)
+            {
+                string name = CampaignRoster.StageScene(i);
+                string path = $"{StageFolder}/{name}.unity";
+                if (File.Exists(path)) continue;
+
+                // Made next to whatever is open, then closed: the scenes the user has open stay as they are.
+                var stageScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+                var root = new GameObject(name);
+                SceneManager.MoveGameObjectToScene(root, stageScene);
+                var so = new SerializedObject(root.AddComponent<CampaignStage>());
+                so.FindProperty("rankIndex").intValue = i;
+                so.FindProperty("tint").colorValue = StageTints[i % StageTints.Length];
+                so.FindProperty("tintStrength").floatValue = 0.07f;
+                so.FindProperty("material").objectReferenceValue = unlit;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                root.SetActive(false);                // TrainingSetup switches it on once it's connected
+                EditorSceneManager.SaveScene(stageScene, path);
+                EditorSceneManager.CloseScene(stageScene, true);
+                made++;
+            }
+            return made;
+        }
+
         /// <summary>Build Settings = every scene in SceneNames.BuildOrder that exists, in that order, then the
-        /// fighters' training kit scenes (loaded by name next to the arena).</summary>
+        /// fighters' training kit scenes and the campaign stage scenes (both loaded by name next to the arena).</summary>
         private static void SyncBuildSettings()
         {
             var kits = Directory.Exists(KitFolder)
                 ? Directory.GetFiles(KitFolder, "Kit_*.unity").Select(p => p.Replace('\\', '/'))
                     .OrderBy(p => p, System.StringComparer.Ordinal)
                 : Enumerable.Empty<string>();
+            var stages = Enumerable.Range(0, CampaignRoster.Count)
+                .Select(i => $"{StageFolder}/{CampaignRoster.StageScene(i)}.unity")
+                .Where(File.Exists);
             EditorBuildSettings.scenes = SceneNames.BuildOrder
                 .Where(n => File.Exists(PathFor(n)))
                 .Select(PathFor)
                 .Concat(kits)
+                .Concat(stages)
                 .Select(p => new EditorBuildSettingsScene(p, true))
                 .ToArray();
         }
@@ -381,6 +444,7 @@ namespace RogueProtocol.EditorTools
                 Assign(menu, "startButton", start);
                 Assign(menu, "settingsButton", settings);
                 Assign(menu, "exitButton", exit);
+                Assign(menu, "settingsFont", AssetDatabase.LoadAssetAtPath<Font>(MonoFontPath));
 
                 AddIntroEffects(canvas, frame);
                 AddMenuMusic();
@@ -1934,6 +1998,12 @@ namespace RogueProtocol.EditorTools
             SetArray(so.FindProperty("meterGlows"), glows);
             SetArray(so.FindProperty("meterFrames"), frames.ToArray());
             so.FindProperty("changeSound").objectReferenceValue = click;
+            so.FindProperty("transitionFont").objectReferenceValue = mono;
+            var uplink = so.FindProperty("uplinkSounds");
+            uplink.FindPropertyRelative("uplink").objectReferenceValue = LoadClip("GlitchHit");
+            uplink.FindPropertyRelative("ping").objectReferenceValue = LoadClip("BootBeep");
+            uplink.FindPropertyRelative("dive").objectReferenceValue = LoadClip("NeonPowerOn");
+            uplink.FindPropertyRelative("arrive").objectReferenceValue = LoadClip("RevealBoom");
             so.ApplyModifiedPropertiesWithoutUndo();
             Save(scene, SceneNames.ModeSelect);
         }
@@ -1941,16 +2011,15 @@ namespace RogueProtocol.EditorTools
         // ---------- Campaign: the chain of command, and the VS screen ----------
 
         private const string CampaignArtFolder = "Assets/Art/Campaign/";      // Tools/make_campaign_art.py
-        private const string EnemyArtFolder = "Assets/Art/Enemies/";          // each enemy's own art, when it exists
         private const string CityBlurPath = "Assets/Art/UI/IntroReveal/IntroBackgroundBlur.png";
         private static readonly Color CampaignRed = new Color(1f, 0.22f, 0.3f);
 
-        /// <summary>An enemy's portrait (facing left, feet at the bottom): their own art in
-        /// Assets/Art/Enemies/RANK/Portrait.png if it exists, else the placeholder black silhouette.</summary>
+        /// <summary>An enemy's portrait (facing left, feet at the bottom): their own art in their stage's art folder,
+        /// Assets/Art/Campaign/Stages/Stage_N_RANK/Portrait.png, if it exists, else the placeholder black silhouette.</summary>
         private static Sprite EnemyPortrait(int index, out bool silhouette)
         {
             string rank = CampaignRoster.Ranks[index].Name;
-            string own = $"{EnemyArtFolder}{rank}/Portrait.png";
+            string own = $"{CampaignArtFolder}Stages/{CampaignRoster.StageScene(index)}/Portrait.png";
             if (SceneFingerprint.Exists(own))
             {
                 var sprite = ImportCharacterSprite(own, 100f, new Vector2(0.5f, 0f));
@@ -1965,17 +2034,34 @@ namespace RogueProtocol.EditorTools
             return SceneFingerprint.Exists(placeholder) ? LoadSprite(placeholder) : null;
         }
 
-        private static Sprite Insignia(int index)
+        /// <summary>An enemy's idle loop for their campaign card: their arena frames
+        /// (Assets/Art/Campaign/Stages/Stage_N_RANK/Frames/Idle_NNN.png, facing right) and frame rate, or none.</summary>
+        private static Sprite[] EnemyIdleFrames(int index, out float fps)
         {
-            string path = $"{CampaignArtFolder}Insignia_{CampaignRoster.Ranks[index].Name}.png";
-            return SceneFingerprint.Exists(path) ? LoadSprite(path) : null;
+            fps = 30f;
+            string folder = $"{CampaignArtFolder}Stages/{CampaignRoster.StageScene(index)}/Frames";
+            if (!AssetDatabase.IsValidFolder(folder)) return new Sprite[0];
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + "/Enemy.json");
+            if (json != null)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(json.text, @"""idleFps""\s*:\s*([0-9.]+)");
+                if (m.Success) float.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out fps);
+            }
+            return AssetDatabase.FindAssets("Idle_ t:Sprite", new[] { folder })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => System.IO.Path.GetFileName(p).StartsWith("Idle_"))
+                .OrderBy(p => p, System.StringComparer.Ordinal)
+                .Select(AssetDatabase.LoadAssetAtPath<Sprite>)
+                .Where(sp => sp != null)
+                .ToArray();
         }
 
         /// <summary>
         /// Campaign: the chain of command. The blurred city (dimmed, red underglow) with fog, sparks and scanlines; a
-        /// glitching title over the operative and threat level; and eight dossier cards, GRUNT to GENERAL, joined by a
-        /// chain line: number, insignia, a black silhouette lit from behind, name and status. CampaignMenu colours them
-        /// by progress (TARGET / ELIMINATED / CLASSIFIED) and locks onto the one picked. BACK and Escape go back.
+        /// glitching title; and eight dossier cards, GRUNT to GENERAL, joined by a
+        /// chain line: number and name, and a black silhouette lit from behind. CampaignMenu colours them
+        /// by progress (TARGET / ELIMINATED / CLASSIFIED) and opens the VS screen for the one picked. BACK and Escape go back.
         /// </summary>
         private static void BuildCampaign()
         {
@@ -1998,9 +2084,6 @@ namespace RogueProtocol.EditorTools
             header.transform.SetParent(canvas, false);
             Place(header.GetComponent<RectTransform>(), new Vector2(0, 380), new Vector2(1600, 260));
             header.AddComponent<UiEntrance>().Configure(0.1f, new Vector2(0f, 30f));
-            var kicker = MonoText(header.transform, "Kicker", "CAMPAIGN  //  HIT LIST", 30,
-                new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.9f), mono, new Vector2(0, 92), new Vector2(1200, 40));
-            kicker.gameObject.AddComponent<NeonFlicker>().Configure(0.9f, 0.04f);
             var titleGlow = CreateFractionImage(header.transform, "TitleGlow", (Vector2.zero, Vector2.one));
             titleGlow.sprite = glow;
             titleGlow.color = new Color(0.2f, 0.85f, 1f, 0.16f);
@@ -2015,8 +2098,6 @@ namespace RogueProtocol.EditorTools
             divider.sprite = glow;
             divider.color = new Color(Cyan.r, Cyan.g, Cyan.b, 0.9f);
             Place(divider.rectTransform, new Vector2(0, -50), new Vector2(1100, 8));
-            var subtitle = MonoText(header.transform, "Subtitle", "OPERATIVE  //  THREAT LEVEL", 26,
-                new Color(TextLight.r, TextLight.g, TextLight.b, 0.8f), mono, new Vector2(0, -88), new Vector2(1600, 40));
 
             // --- the chain: a line through the cards, and arrows between them ---
             const float cardW = 196f, cardH = 480f, gap = 22f, cardY = -50f;
@@ -2025,12 +2106,19 @@ namespace RogueProtocol.EditorTools
             var chain = CreateFractionImage(canvas, "ChainLine", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
             chain.sprite = glow;
             chain.color = new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.5f);
-            Place(chain.rectTransform, new Vector2(0, cardY), new Vector2(count * (cardW + gap) + 60f, 10f));
+            float chainWidth = count * (cardW + gap) + 60f;
+            Place(chain.rectTransform, new Vector2(0, cardY), new Vector2(chainWidth, 10f));
+            var links = new Text[count - 1];
             for (int i = 0; i < count - 1; i++)
             {
+                float x = x0 + i * (cardW + gap) + (cardW + gap) / 2f;
                 var arrow = MonoText(canvas, $"Link_{i}", ">", 30, new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.85f),
-                    mono, new Vector2(x0 + i * (cardW + gap) + (cardW + gap) / 2f, cardY), new Vector2(gap + 10f, 40f));
-                arrow.gameObject.AddComponent<UiEntrance>().Configure(0.35f + i * 0.06f, new Vector2(0f, -20f));
+                    mono, new Vector2(x, cardY), new Vector2(gap + 10f, 40f));
+                // Pops in as the chain line's drawing head reaches it (CampaignMenu draws the line).
+                float reach = 1f - Mathf.Sqrt(1f - Mathf.Clamp01((x + chainWidth / 2f) / chainWidth));   // inverse of its ease-out
+                arrow.gameObject.AddComponent<UiEntrance>().Configure(
+                    CampaignMenu.ChainDrawStart + CampaignMenu.ChainDrawSeconds * reach, new Vector2(0f, -20f), 0.25f);
+                links[i] = arrow;
             }
 
             // --- the cards ---
@@ -2051,61 +2139,59 @@ namespace RogueProtocol.EditorTools
                 button.transition = Selectable.Transition.None;
                 var frame = AddNeonFrame(go.transform, CampaignRed, false);
 
+                // The top row: the rank's number on the left, its name centred on the card.
                 var number = MonoText(go.transform, "Number", $"{i + 1:00}", 26, new Color(TextLight.r, TextLight.g, TextLight.b, 0.7f),
                     mono, new Vector2(-cardW / 2f + 34f, cardH / 2f - 28f), new Vector2(60, 34));
                 number.alignment = TextAnchor.MiddleLeft;
-                var insignia = CreateFractionImage(go.transform, "Insignia", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
-                insignia.sprite = Insignia(i);
-                insignia.preserveAspect = true;
-                Place(insignia.rectTransform, new Vector2(cardW / 2f - 46f, cardH / 2f - 30f), new Vector2(64, 48));
-                var status = MonoText(go.transform, "Status", "TARGET", 20, CampaignRed, mono,
-                    new Vector2(0, cardH / 2f - 74f), new Vector2(cardW - 16f, 30));
+                var nameLabel = MonoText(go.transform, "Name", rank.Name, rank.Name.Length > 8 ? 21 : 24, Color.white, mono,
+                    new Vector2(0f, cardH / 2f - 28f), new Vector2(cardW - 12f, 34));
+                nameLabel.alignment = TextAnchor.MiddleCenter;
 
                 var backlight = CreateFractionImage(go.transform, "Backlight", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
                 backlight.sprite = glow;
                 backlight.color = new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.55f);
-                Place(backlight.rectTransform, new Vector2(0, 10), new Vector2(cardW + 90f, 330));
+                Place(backlight.rectTransform, new Vector2(0, 5), new Vector2(cardW + 90f, 380));
                 var silhouette = CreateFractionImage(go.transform, "Silhouette", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
                 silhouette.sprite = EnemyPortrait(i, out bool isSilhouette);
                 silhouette.preserveAspect = true;
                 silhouette.color = isSilhouette ? Color.black : Color.white;
-                Place(silhouette.rectTransform, new Vector2(0, -12), new Vector2(cardW - 20f, 330));
+                Place(silhouette.rectTransform, new Vector2(0, 5), new Vector2(cardW - 12f, 366));   // between the name row and the plate
 
+                // The name plate along the bottom: the enemy's own name (the rank is in the top row); the feet stand on it.
                 var plate = CreateFractionImage(go.transform, "NamePlate", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
                 plate.color = new Color(0f, 0f, 0f, 0.55f);
                 Place(plate.rectTransform, new Vector2(0, -cardH / 2f + 34f), new Vector2(cardW - 12f, 52));
-                var nameLabel = MonoText(go.transform, "Name", rank.Name, rank.Name.Length > 8 ? 24 : 28, Color.white, mono,
-                    new Vector2(0, -cardH / 2f + 34f), new Vector2(cardW - 12f, 52));
+                if (!string.IsNullOrEmpty(rank.Fighter))
+                    MonoText(go.transform, "FighterName", rank.Fighter, rank.Fighter.Length > 8 ? 24 : 28, Color.white, mono,
+                        new Vector2(0, -cardH / 2f + 34f), new Vector2(cardW - 12f, 52));
 
                 AddNeonHighlight(go, CampaignRed, frame, true);
-                go.AddComponent<UiEntrance>().Configure(0.25f + i * 0.06f, new Vector2(0f, -50f));
+                // Dealt in left to right (CampaignMenu times the chain and the lock brackets to this).
+                go.AddComponent<UiEntrance>().Configure(CampaignMenu.CardEntranceStart + i * CampaignMenu.CardEntranceStep,
+                    new Vector2(0f, -90f), CampaignMenu.CardEntranceSeconds);
                 go.AddComponent<RogueProtocol.Audio.UiSound>().Configure(hover, click);
 
                 var e = cardsProp.GetArrayElementAtIndex(i);
                 e.FindPropertyRelative("button").objectReferenceValue = button;
                 e.FindPropertyRelative("silhouette").objectReferenceValue = silhouette;
+                e.FindPropertyRelative("portrait").boolValue = !isSilhouette;
+                var idle = EnemyIdleFrames(i, out float idleFps);
+                SetArray(e.FindPropertyRelative("idleFrames"), idle);
+                e.FindPropertyRelative("idleFps").floatValue = idleFps;
                 e.FindPropertyRelative("backlight").objectReferenceValue = backlight;
-                e.FindPropertyRelative("status").objectReferenceValue = status;
                 e.FindPropertyRelative("nameLabel").objectReferenceValue = nameLabel;
-                e.FindPropertyRelative("insignia").objectReferenceValue = insignia;
                 SetArray(e.FindPropertyRelative("frame"), frame.ToArray());
             }
 
-            var hint = MonoText(canvas, "Hint", "SELECT YOUR TARGET", 28, new Color(TextLight.r, TextLight.g, TextLight.b, 0.75f),
-                mono, new Vector2(0, -360), new Vector2(900, 40));
-            hint.gameObject.AddComponent<NeonFlicker>().Configure(0.85f, 0.05f);
             var back = CreateNeonButton(canvas, "BackButton", "BACK", new Vector2(-760, -450), false, mono, 0.7f,
                 hover, click, new Vector2(240, 84));
 
             AddScanlinesAndDrift(canvas, art, fog);
 
             so.FindProperty("backButton").objectReferenceValue = back;
-            so.FindProperty("subtitle").objectReferenceValue = subtitle;
-            so.FindProperty("transitionFont").objectReferenceValue = mono;
-            var lockSounds = so.FindProperty("transitionSounds");
-            lockSounds.FindPropertyRelative("glitch").objectReferenceValue = LoadClip("BootBeep");
-            lockSounds.FindPropertyRelative("powerOff").objectReferenceValue = LoadClip("GlitchHit");
-            lockSounds.FindPropertyRelative("powerOn").objectReferenceValue = LoadClip("RevealBoom");
+            so.FindProperty("chainLine").objectReferenceValue = chain;
+            SetArray(so.FindProperty("links"), links);
+            so.FindProperty("deniedSound").objectReferenceValue = LoadClip("GlitchHit");
             so.ApplyModifiedPropertiesWithoutUndo();
             Save(scene, SceneNames.Campaign);
         }
@@ -2217,10 +2303,6 @@ namespace RogueProtocol.EditorTools
             }
             var lp = Plate("PlayerPlate", -480, Cyan, TextAnchor.MiddleLeft);
             var rp = Plate("EnemyPlate", 480, CampaignRed, TextAnchor.MiddleRight);
-            var insignia = CreateFractionImage(rp.plate, "Insignia", (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)));
-            insignia.preserveAspect = true;
-            insignia.color = CampaignRed;
-            Place(insignia.rectTransform, new Vector2(-300, -16), new Vector2(90, 68));
 
             // --- VS ---
             var vs = new GameObject("VS", typeof(RectTransform));
@@ -2241,11 +2323,6 @@ namespace RogueProtocol.EditorTools
             redEdge.effectDistance = new Vector2(9, -4);
             vsText.gameObject.AddComponent<GlitchText>();
 
-            var top = MonoText(root.transform, "Banner", "CAMPAIGN  //  CHAIN OF COMMAND", 30,
-                new Color(TextLight.r, TextLight.g, TextLight.b, 0.85f), mono, new Vector2(0, 470), new Vector2(1200, 44));
-            top.gameObject.AddComponent<NeonFlicker>().Configure(0.9f, 0.04f);
-            var hint = MonoText(canvas, "Hint", "PRESS ANY KEY", 24, new Color(TextLight.r, TextLight.g, TextLight.b, 0.7f),
-                mono, new Vector2(0, -505), new Vector2(600, 34));
 
             var scan = CreateFullscreenRaw(canvas, "Scanlines", LoadRepeatingTexture(FxFolder + "Scanlines.png", FilterMode.Point),
                 new Rect(0, 0, 1f, 270f), new Color(1f, 1f, 1f, 0.10f));
@@ -2277,17 +2354,14 @@ namespace RogueProtocol.EditorTools
             SetArray(so.FindProperty("fighterPortraits"), portraits);
             int enemies = CampaignRoster.Count;
             var enemyPortraits = new Sprite[enemies];
-            var insignias = new Sprite[enemies];
             var isSilhouette = so.FindProperty("enemyIsSilhouette");
             isSilhouette.arraySize = enemies;
             for (int i = 0; i < enemies; i++)
             {
                 enemyPortraits[i] = EnemyPortrait(i, out bool sil);
                 isSilhouette.GetArrayElementAtIndex(i).boolValue = sil;
-                insignias[i] = Insignia(i);
             }
             SetArray(so.FindProperty("enemyPortraits"), enemyPortraits);
-            SetArray(so.FindProperty("enemyInsignia"), insignias);
 
             so.FindProperty("shakeRoot").objectReferenceValue = root.GetComponent<RectTransform>();
             so.FindProperty("leftSide").objectReferenceValue = left;
@@ -2304,16 +2378,14 @@ namespace RogueProtocol.EditorTools
             so.FindProperty("leftTag").objectReferenceValue = lp.tag;
             so.FindProperty("rightName").objectReferenceValue = rp.name;
             so.FindProperty("rightTag").objectReferenceValue = rp.tag;
-            so.FindProperty("rightInsignia").objectReferenceValue = insignia;
             so.FindProperty("vs").objectReferenceValue = vs.GetComponent<RectTransform>();
             SetArray(so.FindProperty("vsGraphics"), new Graphic[] { vsText, vsGlow });
             so.FindProperty("flash").objectReferenceValue = flash;
             SetArray(so.FindProperty("streaksLeft"), streaksL);
             SetArray(so.FindProperty("streaksRight"), streaksR);
-            so.FindProperty("hint").objectReferenceValue = hint;
             so.FindProperty("slideSound").objectReferenceValue = LoadClip("GlitchHit");
             so.FindProperty("slamSound").objectReferenceValue = LoadClip("RevealBoom");
-            so.FindProperty("outSound").objectReferenceValue = LoadClip("NeonPowerOn");
+            so.FindProperty("outSound").objectReferenceValue = LoadClip("Combat/HitHeavy");
             so.ApplyModifiedPropertiesWithoutUndo();
             Save(scene, SceneNames.Versus);
         }
@@ -3062,6 +3134,14 @@ namespace RogueProtocol.EditorTools
 
             var arenaMenu = new GameObject("ArenaMenu").AddComponent<ArenaMenu>();
             Assign(arenaMenu, "quitButton", quit);
+
+            // P (or Start) pauses the fight: RESUME / SETTINGS / quit.
+            var pause = new SerializedObject(new GameObject("PauseMenu").AddComponent<PauseMenu>());
+            pause.FindProperty("font").objectReferenceValue = mono;
+            pause.FindProperty("hoverSound").objectReferenceValue = LoadClip("UiHover");
+            pause.FindProperty("clickSound").objectReferenceValue = LoadClip("UiClick");
+            pause.FindProperty("pauseSound").objectReferenceValue = LoadClip("GlitchHit");
+            pause.ApplyModifiedPropertiesWithoutUndo();
 
             // Combat simulation boot as the arena loads: readout, scan-line render-in, neon on, dummy built, FIGHT!
             var introGo = new GameObject("TrainingIntro");

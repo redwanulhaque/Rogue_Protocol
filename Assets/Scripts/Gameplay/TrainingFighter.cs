@@ -1,3 +1,4 @@
+using RogueProtocol.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -217,6 +218,20 @@ namespace RogueProtocol.Gameplay
         public void SetHud(TrainingHud arenaHud) => hud = arenaHud;
         public bool Grounded => _grounded;
 
+        // What an AI opponent can read (TrainingDummy's campaign AI).
+        /// <summary>Swinging an attack (any but the backflip dodge).</summary>
+        public bool Attacking => _action != Action.None && _action != Action.Backflip;
+        /// <summary>The attack's hit has gone out: he is in its recovery, open to a counter.</summary>
+        public bool Recovering => Attacking && _hitsDone > 0 && !_comboQueued;
+        /// <summary>Mid-backflip: hits pass through him.</summary>
+        public bool Evading => _action == Action.Backflip;
+        public bool Blocking => _blocking;
+        public bool Hurt => _hurt > 0f;
+        public bool FacingRight => _facingRight;
+        public float VelocityX => _vx;
+        /// <summary>His longest normal attack's reach.</summary>
+        public float Reach => Mathf.Max(attackReach, Has(kick) ? kickReach : 0f, Has(sweep) ? sweepReach : 0f);
+
         private bool _held, _entrance;
 
         private void Awake() => _groundY = transform.position.y;   // the floor; set before anything can move him
@@ -240,11 +255,40 @@ namespace RogueProtocol.Gameplay
             _vy = -4f;
         }
 
-        /// <summary>Entrance skipped: straight onto the floor.</summary>
+        /// <summary>
+        /// Entrance: steps back <paramref name="distance"/> units behind himself (off the screen) and walks in to his
+        /// spot, on his run cycle at <paramref name="pace"/> of his running speed. <see cref="WalkingIn"/> until there.
+        /// </summary>
+        public void WalkIn(float distance, float pace = 0.8f)
+        {
+            var p = transform.position;
+            _walkTargetX = p.x;
+            _walkDir = _facingRight ? 1f : -1f;
+            _walkPace = Mathf.Clamp(pace, 0.1f, 1f);
+            transform.position = new Vector3(p.x - _walkDir * distance, _groundY, p.z);
+            _held = _entrance = false;
+            _grounded = true;
+            _vy = 0f;
+            _walkIn = true;
+        }
+
+        /// <summary>True while walking in to his spot (<see cref="WalkIn"/>).</summary>
+        public bool WalkingIn => _walkIn;
+
+        private bool _walkIn;
+        private float _walkTargetX, _walkDir = 1f, _walkPace = 0.8f;
+
+        /// <summary>Entrance skipped: straight onto the floor (and onto his spot, if he was walking in).</summary>
         public void LandNow()
         {
             _held = _entrance = false;
             var p = transform.position;
+            if (_walkIn)
+            {
+                _walkIn = false;
+                p.x = _walkTargetX;
+                _vx = 0f;
+            }
             transform.position = new Vector3(p.x, _groundY, p.z);
             _grounded = true;
             _vy = 0f;
@@ -295,32 +339,40 @@ namespace RogueProtocol.Gameplay
         private void Update()
         {
             float dt = Time.deltaTime;
-            var kb = Keyboard.current;
             float input = 0f;
-            bool jumpPressed = false, crouchHeld = false, blockHeld = false, blockPressed = false;
-            bool attackPressed = false, specialPressed = false;
             _jumpHeld = false;
-            if (kb != null)
-            {
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) input -= 1f;
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) input += 1f;
-                jumpPressed = kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame;
-                _jumpHeld = kb.wKey.isPressed || kb.upArrowKey.isPressed || kb.spaceKey.isPressed;
-                crouchHeld = kb.sKey.isPressed || kb.downArrowKey.isPressed;
-                blockHeld = kb.jKey.isPressed;
-                blockPressed = kb.jKey.wasPressedThisFrame;
-                attackPressed = kb.kKey.wasPressedThisFrame;
-                specialPressed = kb.lKey.wasPressedThisFrame;
-            }
+            // Keys come from the player's layout in Settings (ControlBindings); a gamepad works too.
+            if (ControlBindings.Held(ControlAction.Left)) input -= 1f;
+            if (ControlBindings.Held(ControlAction.Right)) input += 1f;
+            bool jumpPressed = ControlBindings.Pressed(ControlAction.Jump);
+            _jumpHeld = ControlBindings.Held(ControlAction.Jump);
+            bool crouchHeld = ControlBindings.Held(ControlAction.Crouch);
+            bool blockHeld = ControlBindings.Held(ControlAction.Block);
+            bool blockPressed = ControlBindings.Pressed(ControlAction.Block);
+            bool attackPressed = ControlBindings.Pressed(ControlAction.Attack);
+            bool specialPressed = ControlBindings.Pressed(ControlAction.Special);
             if (InputLocked)
             {
                 input = 0f;
                 jumpPressed = _jumpHeld = crouchHeld = blockHeld = blockPressed = attackPressed = specialPressed = false;
             }
+            if (_walkIn)
+            {
+                // The entrance walk: on toward his spot, and a clean stop on it.
+                float left = (_walkTargetX - transform.position.x) * _walkDir;
+                if (left <= Mathf.Abs(_vx) * dt)
+                {
+                    _walkIn = false;
+                    _vx = 0f;
+                    var p = transform.position;
+                    transform.position = new Vector3(_walkTargetX, p.y, p.z);
+                }
+                else input = _walkDir * _walkPace;
+            }
             if (!Has(attack)) attackPressed = false;      // no attack frames yet: blocking still works
             if (eyeLaser == null && pistonStrike == null && pistolShot == null) specialPressed = false;
             if (jumpPressed) _jumpPressedAt = Time.time;
-            bool upHeld = kb != null && (kb.wKey.isPressed || kb.upArrowKey.isPressed);
+            bool upHeld = !InputLocked && ControlBindings.UpHeld();
 
             _hurt = Mathf.Max(0f, _hurt - dt);
             _counter = Mathf.Max(0f, _counter - dt);
@@ -424,9 +476,16 @@ namespace RogueProtocol.Gameplay
             }
 
             var pos = transform.position;
-            pos.x = Mathf.Clamp(pos.x + _vx * dt, arenaBounds.x, arenaBounds.y);
-            if (pos.x <= arenaBounds.x || pos.x >= arenaBounds.y) _vx = 0f;
-            pos.x = KeepSpacing(pos.x, pos.y);
+            if (_walkIn)
+            {
+                pos.x += _vx * dt;                        // walking in from off the screen: outside the arena's walls
+            }
+            else
+            {
+                pos.x = Mathf.Clamp(pos.x + _vx * dt, arenaBounds.x, arenaBounds.y);
+                if (pos.x <= arenaBounds.x || pos.x >= arenaBounds.y) _vx = 0f;
+                pos.x = KeepSpacing(pos.x, pos.y);
+            }
             if (!_grounded && !_held)
             {
                 if (_vy > 0f && !_jumpHeld && !_jumpCut)
@@ -864,6 +923,8 @@ namespace RogueProtocol.Gameplay
             if (Mathf.Abs(x - ox) < bodySpacing)
             {
                 float side = transform.position.x <= ox ? -1f : 1f;
+                // No room on that side (the opponent is against a wall): step out on the open side instead.
+                if (ox + side * bodySpacing < arenaBounds.x || ox + side * bodySpacing > arenaBounds.y) side = -side;
                 x = ox + side * bodySpacing;
                 if (_vx * side < 0f) _vx = 0f;
             }
@@ -914,10 +975,19 @@ namespace RogueProtocol.Gameplay
             _health -= amount;
             if (_health <= 0f)
             {
+                if (KnockedOut != null)
+                {
+                    _health = 0f;               // campaign: a real knockout (the stage ends the fight)
+                    KnockedOut();
+                    return;
+                }
                 _health = maxHealth;            // training: no knockouts, just a refill
                 if (hud != null) hud.Popup("KO - HEALTH RESET", HeadPosition() + Vector3.up * 0.6f, Color.white, 34);
             }
         }
+
+        /// <summary>Health ran out. With a listener (a campaign stage) it's a knockout; without, health refills.</summary>
+        public event System.Action KnockedOut;
 
         public Vector3 HeadPosition() => transform.position + Vector3.up * 4.4f;
 

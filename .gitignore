@@ -112,3 +112,6 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Burst output from Web builds (lib_burst_generated.*), generated at the project root
+/[Dd]ata/

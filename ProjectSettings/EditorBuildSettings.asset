@@ -38,6 +38,30 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Kits/Kit_SOUL.unity
     guid: 070f32e7374e47e419f49f76c0e97797
+  - enabled: 1
+    path: Assets/Scenes/Campaign/Stage_1_GRUNT.unity
+    guid: 356fe68c79875134bb1e8eeecfdfb0ef
+  - enabled: 1
+    path: Assets/Scenes/Campaign/Stage_2_SOLDIER.unity
+    guid: 3f8818a8071a3c341abb02a5e5d7f6a4
+  - enabled: 1
+    path: Assets/Scenes/Campaign/Stage_3_CORPORAL.unity
+    guid: 430ebed925f386f43b7d37b0fc2d84d4
+  - enabled: 1
+    path: Assets/Scenes/Campaign/Stage_4_SERGEANT.unity
+    guid: 36c0bbf1618b74345ac3bcff965e6029
+  - enabled: 1
+    path: Assets/Scenes/Campaign/Stage_5_LIEUTENANT.unity
+    guid: 27de941312b60d549b198851e4e98b55
+  - enabled: 1
+    path: Assets/Scenes/Campaign/Stage_6_CAPTAIN.unity
+    guid: b9c62f3a9717e34419e1e79bbde40864
+  - enabled: 1
+    path: Assets/Scenes/Campaign/Stage_7_COMMANDER.unity
+    guid: 851907f71882de94fa63f9a06567e73d
+  - enabled: 1
+    path: Assets/Scenes/Campaign/Stage_8_GENERAL.unity
+    guid: 1e9c3f7a5b7c34349b5e12292711c3b3
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

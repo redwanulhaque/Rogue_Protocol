@@ -19,6 +19,9 @@ namespace RogueProtocol.Audio
         private Selectable _selectable;
         private float _lastHover = -1f;
 
+        public AudioClip HoverClip => hover;
+        public AudioClip ClickClip => click;
+
         public void Configure(AudioClip hoverClip, AudioClip clickClip)
         {
             hover = hoverClip;

@@ -1,0 +1,188 @@
+using System.Collections;
+using RogueProtocol.Core;
+using UnityEngine;
+
+namespace RogueProtocol.Gameplay
+{
+    /// <summary>
+    /// One campaign stage (Assets/Scenes/Campaign/Stage_N_RANK): what makes the fight against that rank its own.
+    /// The arena loads the picked enemy's stage next to itself (see TrainingSetup) and calls <see cref="Begin"/>.
+    /// Put the stage's own art, lights and ambience under this object in its scene; until then it tints the
+    /// arena in the stage's colour as a placeholder.
+    /// Winning (the enemy knocked out) marks the rank defeated, which unlocks the next one, and returns to the
+    /// campaign screen; being knocked out returns there too.
+    /// </summary>
+    public class CampaignStage : MonoBehaviour
+    {
+        [Tooltip("Which enemy this stage is for (index into CampaignRoster.Ranks: 0 = GRUNT ... 7 = GENERAL).")]
+        [SerializeField] private int rankIndex;
+
+        [Header("The stage's own place (replaces the training room)")]
+        [Tooltip("Full-screen background art. Set: the training room's art and its light effects are hidden.")]
+        [SerializeField] private Sprite background;
+        [Tooltip("Looping ambience. Set: plays instead of the training room's hum.")]
+        [SerializeField] private AudioClip ambience;
+        [Range(0f, 1f)] [SerializeField] private float ambienceVolume = 0.35f;
+
+        [Header("The enemy (empty: the hologram training dummy stands in)")]
+        [SerializeField] private string enemyName = "";
+        [Tooltip("The enemy's idle loop, facing right (made by Tools/grunt_enemy_frames.py + make_grunt_enemy_frames.py).")]
+        [SerializeField] private Sprite[] enemyIdle;
+        [SerializeField] private float enemyIdleFps = 30f;
+        [Tooltip("The enemy's moveset (run, jump, crouch, crouch-walk), from the same tools. Empty: it stands its ground.")]
+        [SerializeField] private EnemyMoves enemyMoves;
+
+        [Header("Placeholder look (until the stage has its own art)")]
+        [SerializeField] private Color tint = new Color(0.3f, 0.9f, 0.6f);
+        [Range(0f, 1f)] [SerializeField] private float tintStrength = 0.07f; // UI and sprites blend in linear space here: a little goes a long way
+        [Tooltip("Unlit sprite material: the arena has no 2D lights.")]
+        [SerializeField] private Material material;
+        [Tooltip("Draw order of the tint: above the arena background and its ambience, under the fighters.")]
+        [SerializeField] private int sortingOrder = -50;
+
+        [Header("End of the fight")]
+        [SerializeField] private float returnDelay = 2.5f;
+
+        public int RankIndex => rankIndex;
+        private string RankName =>
+            rankIndex >= 0 && rankIndex < CampaignRoster.Count ? CampaignRoster.Ranks[rankIndex].Name : "TARGET";
+
+        /// <summary>
+        /// The fight HUD's name for the enemy: "RANK - NAME" (GRUNT - ARNOLD) once the roster names them, as on the VS
+        /// screen; until then this stage's enemy name, or the rank.
+        /// </summary>
+        private string HudName
+        {
+            get
+            {
+                if (rankIndex >= 0 && rankIndex < CampaignRoster.Count && !string.IsNullOrEmpty(CampaignRoster.Ranks[rankIndex].Fighter))
+                    return $"{CampaignRoster.Ranks[rankIndex].Name} - {CampaignRoster.Ranks[rankIndex].Fighter}";
+                return string.IsNullOrEmpty(enemyName) ? RankName : enemyName;
+            }
+        }
+
+        private TrainingHud _hud;
+        private TrainingFighter _fighter;
+        private bool _over;
+
+        /// <summary>
+        /// Play pressed with a stage scene open: it has no camera or fighters of its own (the arena loads it), so
+        /// open the arena with this stage instead of showing "No cameras rendering".
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void PlayedOnItsOwn()
+        {
+            string opened = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            for (int i = 0; i < CampaignRoster.Count; i++)
+            {
+                if (opened != CampaignRoster.StageScene(i)) continue;
+                GameSession.GameType = GameType.Campaign;
+                GameSession.EnemyIndex = i;
+                GameSession.EnemyName = CampaignRoster.Ranks[i].Name;
+                UnityEngine.SceneManagement.SceneManager.LoadScene(SceneNames.Gameplay);
+                return;
+            }
+        }
+
+        /// <summary>Connect the stage to the fight: the loaded fighter kit (player and enemy) and the HUD.</summary>
+        public void Begin(GameObject kitRoot, TrainingHud hud)
+        {
+            _hud = hud;
+            if (background != null) ReplaceBackground();
+            if (ambience != null) ReplaceAmbience();
+            if (tintStrength > 0f) CreateTint();
+            if (kitRoot == null) return;
+
+            _fighter = kitRoot.GetComponentInChildren<TrainingFighter>(true);
+            var enemy = kitRoot.GetComponentInChildren<TrainingDummy>(true);
+            if (enemy != null && enemyIdle != null && enemyIdle.Length > 0)
+            {
+                enemy.BecomeEnemy(enemyIdle, enemyIdleFps, enemyMoves);
+                if (hud != null) hud.SetDummyName(HudName);
+            }
+            if (enemy != null) enemy.KnockedOut += () => End(true, enemy.HeadPosition());
+            if (_fighter != null) _fighter.KnockedOut += () => End(false, _fighter.HeadPosition());
+        }
+
+        private void End(bool won, Vector3 at)
+        {
+            if (_over) return;
+            _over = true;
+            if (_fighter != null) _fighter.InputLocked = true;
+            if (won) CampaignRoster.MarkDefeated(rankIndex);
+
+            string rank = RankName;
+            if (_hud != null)
+                _hud.Popup(won ? $"{rank} ELIMINATED" : "MISSION FAILED", at + Vector3.up * 1.6f,
+                    won ? new Color(0.25f, 0.95f, 0.7f) : new Color(1f, 0.25f, 0.3f), 60);
+            StartCoroutine(ReturnToCampaign());
+        }
+
+        private IEnumerator ReturnToCampaign()
+        {
+            yield return new WaitForSecondsRealtime(returnDelay);
+            SceneLoader.Load(SceneNames.Campaign);
+        }
+
+        /// <summary>The stage art in place of the training room, filling the camera (cropping, not stretching).</summary>
+        private void ReplaceBackground()
+        {
+            // The arena scene's own background and its glowing signs/lights belong to the training room.
+            foreach (var name in new[] { "ArenaBackground", "ArenaAmbience" })
+            {
+                var go = GameObject.Find(name);
+                if (go != null) go.SetActive(false);
+            }
+
+            var (centre, width, height) = CameraView();
+            var sr = new GameObject("StageBackground").AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(transform, false);
+            sr.transform.position = new Vector3(centre.x, centre.y, 0f);
+            var size = background.bounds.size;
+            float cover = Mathf.Max(width / size.x, height / size.y) * 1.06f; // a little extra for camera shake
+            sr.transform.localScale = new Vector3(cover, cover, 1f);
+            sr.sprite = background;
+            sr.sortingOrder = -100;                     // where the arena's background was
+            if (material != null) sr.sharedMaterial = material;
+        }
+
+        private void ReplaceAmbience()
+        {
+            var roomTone = GameObject.Find("TrainingRoomAmbience");
+            if (roomTone != null) roomTone.SetActive(false);
+
+            var go = new GameObject("StageAmbience");
+            go.SetActive(false);                        // configure before its Awake reads the clip
+            go.transform.SetParent(transform, false);
+            go.AddComponent<AudioSource>();
+            go.AddComponent<RogueProtocol.Audio.AmbientLoop>().Configure(ambience, ambienceVolume);
+            go.SetActive(true);
+        }
+
+        private static (Vector2 centre, float width, float height) CameraView()
+        {
+            var cam = Camera.main;
+            float height = cam != null && cam.orthographic ? cam.orthographicSize * 2f : 20f;
+            float width = height * (cam != null ? cam.aspect : 16f / 9f);
+            Vector2 centre = cam != null ? (Vector2)cam.transform.position : Vector2.zero;
+            return (centre, width, height);
+        }
+
+        /// <summary>A full-screen wash of the stage colour over the arena.</summary>
+        private void CreateTint()
+        {
+            var (centre, width, height) = CameraView();
+
+            var tex = Texture2D.whiteTexture;
+            var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
+            var sr = new GameObject("StageTint").AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(transform, false);
+            sr.transform.position = new Vector3(centre.x, centre.y, 0f);
+            sr.transform.localScale = new Vector3(width * 1.5f, height * 1.5f, 1f); // room for camera shake
+            sr.sprite = sprite;
+            sr.color = new Color(tint.r, tint.g, tint.b, tintStrength);
+            sr.sortingOrder = sortingOrder;
+            if (material != null) sr.sharedMaterial = material;
+        }
+    }
+}

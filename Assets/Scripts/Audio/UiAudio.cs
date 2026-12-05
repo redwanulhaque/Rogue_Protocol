@@ -1,3 +1,4 @@
+using RogueProtocol.Core;
 using UnityEngine;
 
 namespace RogueProtocol.Audio
@@ -21,7 +22,7 @@ namespace RogueProtocol.Audio
             _next = (_next + 1) % _sources.Length;
             source.Stop();
             source.clip = clip;
-            source.volume = volume;
+            source.volume = volume * GameSettings.EffectsVolume;
             source.pitch = pitch;
             source.Play();
         }
@@ -44,6 +45,7 @@ namespace RogueProtocol.Audio
                 var s = go.AddComponent<AudioSource>();
                 s.playOnAwake = false;
                 s.spatialBlend = 0f;
+                s.ignoreListenerPause = true;           // menu sounds still play while the game is paused
                 _sources[i] = s;
             }
             _next = 0;
