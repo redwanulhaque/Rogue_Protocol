@@ -34,7 +34,7 @@ namespace RogueProtocol.Core
         public static readonly Rank[] Ranks =
         {
             new Rank("GRUNT", Insignia.Dot, 1, "ARNOLD"),
-            new Rank("SOLDIER", Insignia.Chevrons, 1),
+            new Rank("SOLDIER", Insignia.Chevrons, 1, "ELECTRO"),
             new Rank("CORPORAL", Insignia.Chevrons, 2),
             new Rank("SERGEANT", Insignia.Chevrons, 3),
             new Rank("LIEUTENANT", Insignia.Bars, 1),

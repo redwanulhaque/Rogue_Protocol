@@ -306,6 +306,12 @@ if block_test:
         set_frame(ACT["block"], f); pin_feet(); render(f"bt_block{f:03d}")
     sys.exit(0)
 
+if len(args) > 1 and args[1] == 'death':      # the campaign KO fall (Tools/death_frames.py), into its own raw folder
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import death_frames
+    death_frames.run(globals(), test=len(args) > 2 and args[2] == 'test')
+    sys.exit(0)
+
 if test:
     set_frame(ACT["idle"], 1); pin_feet(); render("test_idle")
     for key, frames in (("run", (1, 6, 12)), ("crouch", (1, 20)),

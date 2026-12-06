@@ -217,8 +217,9 @@ namespace RogueProtocol.Gameplay
 
         /// <summary>
         /// How GRUNT fights at each difficulty (GameSession.Difficulty, picked before the campaign). Easy plays
-        /// like a brawler who walks in and swings; Hard reads the player: it reacts to their attacks, makes them
-        /// miss and punishes the whiff, knocks them out of the air, waits out their guard, and chains hits.
+        /// like a brawler who walks in and swings (into the guard too); Hard reads the player: it reacts to their
+        /// attacks, makes them miss and punishes the whiff, knocks them out of the air, chains hits, and works their
+        /// guard meter down with heavy hits to break it, then punishes the break.
         /// </summary>
         private struct Brain
         {
@@ -231,6 +232,7 @@ namespace RogueProtocol.Gameplay
             public float dodge;             // chance to step out of reach of an incoming attack
             public float antiAir;           // chance to kick a player jumping in
             public float respectGuard;      // chance to hold off (not hit the block) while the player guards
+            public float guardPressure;     // chance to attack the guard instead, with heavy hits, to break it
             public float spacing;           // chance to hover just outside the player's reach (footsies)
             public float combo;             // chance to follow a landed attack straight into another
             public bool readsRange;         // picks the attack that fits the distance (else at random)
@@ -243,15 +245,15 @@ namespace RogueProtocol.Gameplay
                     case RogueProtocol.Core.Difficulty.Easy:
                         return new Brain { reaction = 0.5f, think = new Vector2(0.8f, 1.8f), attackRest = new Vector2(1.6f, 2.8f),
                             specialRest = new Vector2(16f, 22f), aggression = 0.45f, punish = 0f, dodge = 0f, antiAir = 0f,
-                            respectGuard = 0f, spacing = 0f, combo = 0f, readsRange = false, damage = 0.7f };
+                            respectGuard = 0f, guardPressure = 0f, spacing = 0f, combo = 0f, readsRange = false, damage = 0.7f };
                     case RogueProtocol.Core.Difficulty.Hard:
                         return new Brain { reaction = 0.12f, think = new Vector2(0.3f, 0.8f), attackRest = new Vector2(0.35f, 0.9f),
                             specialRest = new Vector2(7f, 11f), aggression = 0.95f, punish = 0.9f, dodge = 0.6f, antiAir = 0.7f,
-                            respectGuard = 0.8f, spacing = 0.7f, combo = 0.6f, readsRange = true, damage = 1.25f };
+                            respectGuard = 0.3f, guardPressure = 0.85f, spacing = 0.7f, combo = 0.6f, readsRange = true, damage = 1.25f };
                     default:
                         return new Brain { reaction = 0.25f, think = new Vector2(0.45f, 1.3f), attackRest = new Vector2(0.8f, 1.6f),
                             specialRest = new Vector2(10f, 15f), aggression = 0.75f, punish = 0.4f, dodge = 0.25f, antiAir = 0.3f,
-                            respectGuard = 0.4f, spacing = 0.3f, combo = 0.25f, readsRange = true, damage = 1f };
+                            respectGuard = 0.4f, guardPressure = 0.5f, spacing = 0.3f, combo = 0.25f, readsRange = true, damage = 1f };
                 }
             }
         }
@@ -259,7 +261,7 @@ namespace RogueProtocol.Gameplay
         private Brain _brain = Brain.For(RogueProtocol.Core.Difficulty.Medium);
         // What it has noticed about the player (each read once per attack / jump / guard, after its reaction time).
         private float _playerAttackAt = -1f, _playerRecoverAt = -1f, _playerJumpAt = -1f, _playerGuardAt = -1f;
-        private bool _readAttack, _readRecovery, _readJump, _readGuard, _holdingOff;
+        private bool _readAttack, _readRecovery, _readJump, _readGuard, _holdingOff, _pressing, _readBreak;
         private bool _lastAttackLanded;
         private EnemyAttack _followUp;
 
@@ -289,7 +291,21 @@ namespace RogueProtocol.Gameplay
             if (!target.Grounded) { if (_playerJumpAt < 0f) { _playerJumpAt = now; _readJump = false; } }
             else _playerJumpAt = -1f;
             if (target.Blocking) { if (_playerGuardAt < 0f) { _playerGuardAt = now; _readGuard = false; } }
-            else { _playerGuardAt = -1f; _holdingOff = false; }
+            else { _playerGuardAt = -1f; _holdingOff = false; _pressing = false; }
+            if (!target.GuardBroken) _readBreak = false;
+
+            // Their guard broke: they're stunned and open. Go in with the heaviest hit that reaches.
+            if (target.GuardBroken && !_readBreak)
+            {
+                _readBreak = true;
+                if (Random.value < Mathf.Max(_brain.punish, _brain.guardPressure))
+                {
+                    var heavy = PickHeavy(dist);
+                    if (heavy != null) { StartAttack(heavy, towards); return; }
+                    SetPlan(Plan.Approach, towards, 0.5f);
+                    _attackRest = 0f;
+                }
+            }
 
             // A missed (or blocked) attack: counter while they recover.
             if (_playerRecoverAt >= 0f && !_readRecovery && now - _playerRecoverAt >= react)
@@ -322,13 +338,18 @@ namespace RogueProtocol.Gameplay
                     return;
                 }
             }
-            // Guarding: don't hit the block (or get parried); wait for the guard to drop, a step outside its reach.
+            // Guarding: either work the guard down with heavy hits until it breaks, or don't hit it at all (no chip
+            // for them to parry) and wait a step outside its reach for it to drop. A guard already worn low is
+            // always worth pressing.
             if (_playerGuardAt >= 0f && !_readGuard && now - _playerGuardAt >= react)
             {
                 _readGuard = true;
-                _holdingOff = Random.value < _brain.respectGuard;
+                float r = Random.value;
+                _pressing = r < _brain.guardPressure || (_brain.guardPressure > 0f && target.Guard01 < 0.45f);
+                _holdingOff = !_pressing && r < _brain.guardPressure + _brain.respectGuard;
                 if (_holdingOff && dist < target.Reach + 0.3f && RoomBehind(towards)) SetPlan(Plan.BackOff, -towards, 0.25f);
             }
+            bool pressing = _pressing && target.Blocking;
 
             // --- its own openings ---
             if (_attackRest <= 0f && !target.Evading && !_holdingOff)
@@ -343,10 +364,10 @@ namespace RogueProtocol.Gameplay
                     StartSpecial(towards);
                     return;
                 }
-                var pick = PickAttack(dist, false);
+                var pick = pressing ? PickHeavy(dist) : PickAttack(dist, false);
                 if (pick != null)
                 {
-                    if (Random.value < _brain.aggression) { StartAttack(pick, towards); return; }
+                    if (pressing || Random.value < _brain.aggression) { StartAttack(pick, towards); return; }
                     _attackRest = Random.Range(0.25f, 0.6f);         // let this opening go
                 }
             }
@@ -358,7 +379,9 @@ namespace RogueProtocol.Gameplay
                 _thinkTimer = Random.Range(_brain.think.x, _brain.think.y);
                 float r = Random.value;
                 float edge = target.Reach + 0.5f;                    // just outside the player's reach
-                if (_holdingOff)
+                if (pressing)
+                    _plan = Plan.Approach;                           // stay on them, in reach
+                else if (_holdingOff)
                     _plan = dist < target.Reach + 0.3f ? Plan.BackOff : r < 0.7f ? Plan.Wait : Plan.Crouch;
                 else if (Random.value < _brain.spacing && dist > edge - 0.6f && dist < edge + 2f)
                     _plan = Plan.Hover;
@@ -552,6 +575,16 @@ namespace RogueProtocol.Gameplay
         /// the elbow's lunge in the middle, the kick at the edge (longest); a counter takes the fastest that reaches.
         /// Otherwise: at random (the jab most often), falling back to the jab.
         /// </summary>
+        /// <summary>The hardest-hitting normal attack that reaches (most guard damage, most punishment), or null.</summary>
+        private EnemyAttack PickHeavy(float dist)
+        {
+            EnemyAttack best = null;
+            foreach (var a in new[] { _moves.kick, _moves.elbow, _moves.jab })
+                if (a != null && a.Usable && dist <= a.reach * 0.95f && (best == null || a.damage * (a.hits?.Length ?? 1) > best.damage * (best.hits?.Length ?? 1)))
+                    best = a;
+            return best;
+        }
+
         private EnemyAttack PickAttack(float dist, bool fastest)
         {
             var m = _moves;
@@ -593,6 +626,7 @@ namespace RogueProtocol.Gameplay
                 var done = _attack;
                 _attack = null;
                 _attackRest = Random.Range(_brain.attackRest.x, _brain.attackRest.y);
+                if (_pressing && target != null && target.Blocking) _attackRest *= 0.4f;   // keep the pressure on
                 _thinkTimer = 0f;
                 // A hit that landed: follow straight up with another (jab into the kick or elbow) while they reel.
                 if (_lastAttackLanded && done != _moves.special && Random.value < _brain.combo)

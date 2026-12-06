@@ -56,6 +56,9 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private Sprite[] block;
         [Tooltip("From the full guard, rocked back by a blocked hit and back. Optional.")]
         [SerializeField] private Sprite[] blockHit;
+        [Tooltip("Campaign knockout: falling over backward, the last frame lying still (held). Optional.")]
+        [SerializeField] private Sprite[] death;
+        [SerializeField] private float deathFps = 30f;
         [SerializeField] private float idleFps = 12f;
         [SerializeField] private float runFps = 24f;
         [SerializeField] private float crouchFps = 30f;
@@ -114,6 +117,21 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float blockDamageFactor = 0.2f;
         [Tooltip("Seconds after pressing block in which a hit is parried.")]
         [SerializeField] private float parryWindow = 0.18f;
+        [Header("Guard meter (blocking can't last forever)")]
+        [SerializeField] private float maxGuard = 100f;
+        [Tooltip("A blocked hit wears the guard down by its damage x this (GRUNT's 11-damage kick: 33).")]
+        [SerializeField] private float guardPerDamage = 3f;
+        [Tooltip("Holding block wears it down too (per second).")]
+        [SerializeField] private float guardHoldDrain = 8f;
+        [Tooltip("Refill per second, once the guard has been down for guardRegenDelay.")]
+        [SerializeField] private float guardRegen = 25f;
+        [SerializeField] private float guardRegenDelay = 0.8f;
+        [Tooltip("Guard break: stunned this long, open to full damage.")]
+        [SerializeField] private float guardBreakStun = 1.1f;
+        [Tooltip("After a guard break, the guard comes back at this much (0..1) once the stun wears off (full: each break takes the whole sequence of hits again).")]
+        [Range(0f, 1f)] [SerializeField] private float guardAfterBreak = 1f;
+        [Tooltip("A parry wins back this much guard.")]
+        [SerializeField] private float parryGuardRefund = 20f;
         [SerializeField] private float hurtSeconds = 0.3f;
 
         [Header("Attacks (K)")]
@@ -213,6 +231,10 @@ namespace RogueProtocol.Gameplay
         public float SpecialCost01 => specialCost / maxEnergy;
         /// <summary>While true (e.g. during the arena intro) the keyboard is ignored.</summary>
         public bool InputLocked { get; set; }
+        /// <summary>Knocked out in the campaign: playing (or lying at the end of) the death fall.</summary>
+        public bool Dying => _deathFrame >= 0f;
+        /// <summary>How long the death fall takes to play (0 without death frames).</summary>
+        public float DeathSeconds => Has(death) ? death.Length / Mathf.Max(1f, deathFps) : 0f;
 
         /// <summary>Connects the arena's HUD (the fighter's kit is its own scene, loaded next to the arena).</summary>
         public void SetHud(TrainingHud arenaHud) => hud = arenaHud;
@@ -226,6 +248,10 @@ namespace RogueProtocol.Gameplay
         /// <summary>Mid-backflip: hits pass through him.</summary>
         public bool Evading => _action == Action.Backflip;
         public bool Blocking => _blocking;
+        /// <summary>The guard meter, 0..1 (blocked hits and holding block wear it down; empty breaks the guard).</summary>
+        public float Guard01 => maxGuard > 0f ? _guard / maxGuard : 1f;
+        /// <summary>Guard just broke: stunned and open.</summary>
+        public bool GuardBroken => _guardBroken > 0f;
         public bool Hurt => _hurt > 0f;
         public bool FacingRight => _facingRight;
         public float VelocityX => _vx;
@@ -317,11 +343,15 @@ namespace RogueProtocol.Gameplay
         private float _jumpPressedAt = -10f;
         private float _blockPressedAt = -10f, _hurt, _counter, _flash, _afterimageTimer;
         private float _health, _energy, _specialCooldown;
+        private float _guard, _guardRegenWait, _guardBroken;
+        private float _deathFrame = -1f;      // >= 0 once knocked out in the campaign (the death fall)
+        private float _deathMinX = float.MinValue, _deathMaxX = float.MaxValue;   // where he can lie fully on screen
 
         private void Start()
         {
             _health = maxHealth;
             _energy = maxEnergy;
+            _guard = maxGuard;
             if (shadow != null) _shadowScale = shadow.localScale;
             if (body != null)
             {
@@ -339,6 +369,7 @@ namespace RogueProtocol.Gameplay
         private void Update()
         {
             float dt = Time.deltaTime;
+            if (_deathFrame >= 0f) { UpdateDeath(dt); return; }
             float input = 0f;
             _jumpHeld = false;
             // Keys come from the player's layout in Settings (ControlBindings); a gamepad works too.
@@ -383,6 +414,24 @@ namespace RogueProtocol.Gameplay
             // --- block (ground only, not mid-attack) ---
             _blocking = blockHeld && _grounded && canAct && _action == Action.None;
             if (blockPressed && _blocking) _blockPressedAt = Time.time;
+            // Guard meter: holding block wears it down (empty breaks it); it refills a moment after letting go.
+            if (_guardBroken > 0f)
+            {
+                _guardBroken -= dt;
+                // Recovered: the guard comes back part way (else blocking again would break it at once).
+                if (_guardBroken <= 0f) { _guardBroken = 0f; _guard = Mathf.Max(_guard, maxGuard * guardAfterBreak); }
+            }
+            if (_blocking)
+            {
+                _guard -= guardHoldDrain * dt;
+                _guardRegenWait = guardRegenDelay;
+                if (_guard <= 0f) GuardBreak();
+            }
+            else if (_guardBroken <= 0f)
+            {
+                _guardRegenWait -= dt;
+                if (_guardRegenWait <= 0f) _guard = Mathf.Min(maxGuard, _guard + guardRegen * dt);
+            }
             if (_blocking && !_wasBlocking) Sfx(blockRaise, 0.55f);
             _wasBlocking = _blocking;
             int lastBlock = Mathf.Max(0, (block?.Length ?? 1) - 1);
@@ -636,7 +685,10 @@ namespace RogueProtocol.Gameplay
             {
                 if (frame != null) body.sprite = frame;
                 body.transform.localScale = new Vector3(_bodyScale.x * _squash.x * facing, _bodyScale.y * _squash.y, _bodyScale.z);
-                body.color = _flash > 0f ? new Color(1f, 0.45f, 0.45f) : Color.white;
+                // Guard broken: dazed, flickering amber.
+                body.color = _flash > 0f ? new Color(1f, 0.45f, 0.45f)
+                           : _guardBroken > 0f ? Color.Lerp(Color.white, new Color(1f, 0.6f, 0.2f), 0.5f + 0.5f * Mathf.Sin(Time.time * 30f))
+                           : Color.white;
             }
 
             // --- ground shadow stays on the floor and shrinks as he rises ---
@@ -935,6 +987,7 @@ namespace RogueProtocol.Gameplay
 
         public HitResult ReceiveHit(float damage, float direction)
         {
+            if (Dying) return HitResult.Ignored;                          // already down
             if (_action == Action.Backflip) return HitResult.Ignored;     // flipping out of the way
             var head = HeadPosition();
             // Blocking only works facing the hit.
@@ -945,29 +998,54 @@ namespace RogueProtocol.Gameplay
                 {
                     _counter = counterWindow;
                     _energy = Mathf.Min(maxEnergy, _energy + 20f);
+                    _guard = Mathf.Min(maxGuard, _guard + parryGuardRefund);
                     if (hud != null) hud.Popup("PARRY!", head, new Color(0.3f, 1f, 1f), 48);
                     Sfx(blockImpact, 0.8f, 1.3f);
                     return HitResult.Parried;
                 }
-                Damage(damage * blockDamageFactor);
-                _vx = direction * 2.5f;
-                if (_blockFrame >= Mathf.Max(0, (block?.Length ?? 1) - 1) - 0.5f) _blockHitFrame = 0f;   // fully covered
-                if (hud != null) hud.Popup("BLOCKED", head, new Color(0.5f, 0.8f, 1f), 32);
-                Sfx(blockImpact, 0.8f);
-                return HitResult.Blocked;
+                _guard -= damage * guardPerDamage;
+                _guardRegenWait = guardRegenDelay;
+                if (_guard > 0f)
+                {
+                    Damage(damage * blockDamageFactor);
+                    _vx = direction * 2.5f;
+                    if (_blockFrame >= Mathf.Max(0, (block?.Length ?? 1) - 1) - 0.5f) _blockHitFrame = 0f;   // fully covered
+                    if (hud != null) hud.Popup("BLOCKED", head, new Color(0.5f, 0.8f, 1f), 32);
+                    Sfx(blockImpact, 0.8f);
+                    return HitResult.Blocked;
+                }
+                GuardBreak();                           // the guard gives way: this hit lands in full
             }
 
             Damage(damage);
             _action = Action.None;             // a hit interrupts attacks
             if (pistonStrike != null) pistonStrike.Cancel();
             if (pistolShot != null) pistolShot.Cancel();
-            _hurt = hurtSeconds;
+            _hurt = Mathf.Max(_hurt, hurtSeconds);    // (a guard break's stun outlasts the flinch)
             _flash = 0.15f;
             _vx = direction * 6f;
             _squash = new Vector2(0.92f, 1.06f);
             Sfx(damage >= 9f ? hitHeavy : hitLight, 0.85f);
             if (hud != null) hud.Popup(Mathf.RoundToInt(damage).ToString(), head, new Color(1f, 0.35f, 0.35f), 36);
             return HitResult.Hit;
+        }
+
+        /// <summary>
+        /// The guard gives way: the block drops, he is stunned (open to full damage) and the guard refills from empty
+        /// once he recovers.
+        /// </summary>
+        private void GuardBreak()
+        {
+            _guard = 0f;
+            _blocking = false;
+            _blockHitFrame = -1f;
+            _hurt = Mathf.Max(_hurt, guardBreakStun);
+            _guardBroken = guardBreakStun;
+            _guardRegenWait = guardRegenDelay;
+            _squash = new Vector2(1.08f, 0.9f);
+            HitStop.Trigger(0.1f);
+            Sfx(blockImpact, 1f, 0.6f);
+            if (hud != null) hud.Popup("GUARD BREAK!", HeadPosition() + Vector3.up * 0.4f, new Color(1f, 0.6f, 0.2f), 50);
         }
 
         private void Damage(float amount)
@@ -978,12 +1056,77 @@ namespace RogueProtocol.Gameplay
                 if (KnockedOut != null)
                 {
                     _health = 0f;               // campaign: a real knockout (the stage ends the fight)
+                    StartDeath();
                     KnockedOut();
                     return;
                 }
                 _health = maxHealth;            // training: no knockouts, just a refill
                 if (hud != null) hud.Popup("KO - HEALTH RESET", HeadPosition() + Vector3.up * 0.6f, Color.white, 34);
             }
+        }
+
+        /// <summary>Knocked out: controls off, the attack / block dropped, and the death fall starts.</summary>
+        private void StartDeath()
+        {
+            InputLocked = true;
+            if (!Has(death)) return;
+            _deathFrame = 0f;
+            _action = Action.None;
+            _blocking = false;
+            _blockHitFrame = -1f;
+            _guardBroken = 0f;
+            _hurt = 0f;
+            _squash = Vector2.one;
+            if (_ghost != null) _ghost.enabled = false;
+            // He falls backward and lies there at full length: by a screen edge, he slides in so all of him shows.
+            var cam = Camera.main;
+            if (cam != null && cam.orthographic)
+            {
+                float halfWidth = cam.orthographicSize * cam.aspect;
+                var bounds = death[death.Length - 1].bounds;              // relative to the feet (the pivot)
+                float behind = -bounds.min.x * _bodyScale.x + 0.3f, ahead = bounds.max.x * _bodyScale.x + 0.3f;
+                float left = cam.transform.position.x - halfWidth, right = cam.transform.position.x + halfWidth;
+                _deathMinX = _facingRight ? left + behind : left + ahead;
+                _deathMaxX = _facingRight ? right - ahead : right - behind;
+            }
+        }
+
+        /// <summary>
+        /// The death fall: lands first if he was in the air (holding its first, standing frame), slides to a stop,
+        /// then plays the fall once and lies still on its last frame.
+        /// </summary>
+        private void UpdateDeath(float dt)
+        {
+            var pos = transform.position;
+            if (!_grounded)
+            {
+                _vy = Mathf.Max(_vy - fallGravity * dt, -maxFallSpeed);
+                pos.y += _vy * dt;
+                if (pos.y <= _groundY) { pos.y = _groundY; _vy = 0f; _grounded = true; }
+            }
+            else
+            {
+                _deathFrame += deathFps * dt;
+            }
+            _vx = Mathf.MoveTowards(_vx, 0f, groundDeceleration * dt);
+            pos.x = Mathf.Clamp(pos.x + _vx * dt, arenaBounds.x, arenaBounds.y);
+            if (_deathMinX <= _deathMaxX)
+                pos.x = Mathf.MoveTowards(pos.x, Mathf.Clamp(pos.x, _deathMinX, _deathMaxX), 4f * dt);
+            transform.position = pos;
+
+            _flash = Mathf.Max(0f, _flash - dt);
+            if (body != null)
+            {
+                body.sprite = death[Mathf.Clamp((int)_deathFrame, 0, death.Length - 1)];
+                body.transform.localScale = new Vector3(_bodyScale.x * (_facingRight ? 1f : -1f), _bodyScale.y, _bodyScale.z);
+                body.color = _flash > 0f ? new Color(1f, 0.45f, 0.45f) : Color.white;
+            }
+            if (shadow != null)
+            {
+                shadow.position = new Vector3(pos.x, _groundY, shadow.position.z);
+                shadow.localScale = _shadowScale * Mathf.Lerp(0.15f, 1f, Mathf.Clamp01(1f - (pos.y - _groundY) / 6f));
+            }
+            if (hud != null) hud.SetPlayer(0f, Energy01, SpecialCost01, _specialCooldown, false);
         }
 
         /// <summary>Health ran out. With a listener (a campaign stage) it's a knockout; without, health refills.</summary>

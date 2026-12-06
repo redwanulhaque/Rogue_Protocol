@@ -365,6 +365,12 @@ with open(os.path.join(out_dir, "pivot.json"), "w") as fh:
 HITS = {prefix: kicking_foot(prefix, how) for prefix, _folder, _name, how, *_ in ATTACKS}
 print("hit frames:", HITS)
 
+if len(args) > 1 and args[1] == 'death':      # the campaign KO fall (Tools/death_frames.py), into its own raw folder
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import death_frames
+    death_frames.run(globals(), test=len(args) > 2 and args[2] == 'test')
+    sys.exit(0)
+
 if test:
     set_frame(ACT["stance"], 1); pin_feet(); render("test_stance")
     for prefix, *_ in ATTACKS:

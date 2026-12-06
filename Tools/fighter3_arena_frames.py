@@ -98,6 +98,20 @@ HIP_RATIO = None
 HIPS_LOCATION = 'pose.bones["mixamorig:Hips"].location'
 
 
+def fcurves(action):
+    """An action's F-curves (Blender 4.4+ keeps them in layers / strips / channel bags per slot)."""
+    if hasattr(action, "layers") and action.layers:
+        out = []
+        for layer in action.layers:
+            for strip in layer.strips:
+                for slot in action.slots:
+                    bag = strip.channelbag(slot)
+                    if bag:
+                        out += list(bag.fcurves)
+        return out
+    return list(action.fcurves)
+
+
 def load_action(name, keep=False):
     """One of SENTRY's clips as an action for SOUL's rig: the clip's armature and mesh are discarded, and the hips'
     movement is scaled to SOUL's leg length."""
@@ -111,7 +125,7 @@ def load_action(name, keep=False):
     if HIP_RATIO is None:
         HIP_RATIO = SOUL_HIPS / rest_hips_height(clip_arm)
         print(f"hip ratio {HIP_RATIO:.3f} (SOUL {SOUL_HIPS:.3f} m, SENTRY {rest_hips_height(clip_arm):.3f} m)")
-    for fc in act.fcurves:
+    for fc in fcurves(act):
         if fc.data_path == HIPS_LOCATION:
             for k in fc.keyframe_points:
                 k.co.y *= HIP_RATIO
@@ -343,6 +357,12 @@ if block_test:
     set_frame(ACT["idle"], 1); pin_feet(); render("bt_idle")
     for f in (1, 14, 34, 42, 58):
         set_frame(ACT["block"], f); pin_feet(); render(f"bt_block{f:03d}")
+    sys.exit(0)
+
+if len(args) > 1 and args[1] == 'death':      # the campaign KO fall (Tools/death_frames.py), into its own raw folder
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import death_frames
+    death_frames.run(globals(), test=len(args) > 2 and args[2] == 'test')
     sys.exit(0)
 
 if test:

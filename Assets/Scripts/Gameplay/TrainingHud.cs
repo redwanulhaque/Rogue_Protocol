@@ -187,6 +187,57 @@ namespace RogueProtocol.Gameplay
             StartCoroutine(Rise(t, start));
         }
 
+        /// <summary>
+        /// A big word across the middle of the screen (DEFEATED) on a dark band: slams in and stays until the scene
+        /// ends.
+        /// </summary>
+        public void Banner(string text, Color color, int size = 130)
+        {
+            if (popupTemplate == null) return;
+            var parent = popupTemplate.transform.parent;
+
+            var band = new GameObject("BannerBand", typeof(RectTransform), typeof(Image));
+            band.transform.SetParent(parent, false);
+            var bandRect = (RectTransform)band.transform;
+            bandRect.anchorMin = new Vector2(0f, 0.5f);
+            bandRect.anchorMax = new Vector2(1f, 0.5f);
+            bandRect.pivot = new Vector2(0.5f, 0.5f);
+            bandRect.anchoredPosition = new Vector2(0f, 40f);
+            bandRect.sizeDelta = new Vector2(0f, size * 1.6f);
+            var bandImage = band.GetComponent<Image>();
+            bandImage.raycastTarget = false;
+
+            var t = Instantiate(popupTemplate, parent);
+            t.gameObject.SetActive(true);
+            t.text = text;
+            t.fontSize = size;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            var r = t.rectTransform;
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
+            r.anchoredPosition = new Vector2(0f, 40f);
+            r.sizeDelta = new Vector2(1600f, size * 1.4f);
+            StartCoroutine(Slam(t, color, bandImage));
+        }
+
+        private static IEnumerator Slam(Text t, Color color, Image band)
+        {
+            const float slam = 0.22f;
+            for (float age = 0f; ; age += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.Clamp01(age / slam);
+                t.transform.localScale = Vector3.one * Mathf.Lerp(1.8f, 1f, 1f - (1f - k) * (1f - k));
+                // In, then a slow glow pulse while it stays up.
+                float glow = k < 1f ? k : 0.85f + 0.15f * Mathf.Sin((age - slam) * 4f);
+                t.color = new Color(color.r, color.g, color.b, color.a * glow);
+                band.color = new Color(0f, 0f, 0f, 0.6f * k);
+                band.rectTransform.localScale = new Vector3(1f, Mathf.Lerp(0.2f, 1f, k), 1f);
+                yield return null;
+            }
+        }
+
         private static IEnumerator Rise(Text t, Vector2 start)
         {
             const float life = 0.9f;

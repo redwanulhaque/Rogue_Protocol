@@ -42,6 +42,8 @@ namespace RogueProtocol.Gameplay
 
         [Header("End of the fight")]
         [SerializeField] private float returnDelay = 2.5f;
+        [Tooltip("Knocked out: after the fighter's death fall, a beat before DEFEATED comes up.")]
+        [SerializeField] private float defeatedPause = 0.35f;
 
         public int RankIndex => rankIndex;
         private string RankName =>
@@ -111,11 +113,26 @@ namespace RogueProtocol.Gameplay
             if (_fighter != null) _fighter.InputLocked = true;
             if (won) CampaignRoster.MarkDefeated(rankIndex);
 
-            string rank = RankName;
+            if (!won)
+            {
+                StartCoroutine(Defeated());
+                return;
+            }
             if (_hud != null)
-                _hud.Popup(won ? $"{rank} ELIMINATED" : "MISSION FAILED", at + Vector3.up * 1.6f,
-                    won ? new Color(0.25f, 0.95f, 0.7f) : new Color(1f, 0.25f, 0.3f), 60);
+                _hud.Popup($"{RankName} ELIMINATED", at + Vector3.up * 1.6f, new Color(0.25f, 0.95f, 0.7f), 60);
             StartCoroutine(ReturnToCampaign());
+        }
+
+        /// <summary>Knocked out: the fighter's death fall plays out, then DEFEATED, then back to the campaign.</summary>
+        private IEnumerator Defeated()
+        {
+            float fall = _fighter != null ? _fighter.DeathSeconds : 0f;
+            // The fall starts once he is on the ground (knocked out mid-jump, he lands first).
+            float wait = 0f;
+            while (_fighter != null && !_fighter.Grounded && wait < 2f) { wait += Time.deltaTime; yield return null; }
+            yield return new WaitForSeconds(fall + defeatedPause);
+            if (_hud != null) _hud.Banner("DEFEATED", new Color(1f, 0.22f, 0.3f));
+            yield return ReturnToCampaign();
         }
 
         private IEnumerator ReturnToCampaign()

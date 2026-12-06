@@ -2524,6 +2524,38 @@ namespace RogueProtocol.EditorTools
         /// Training arena: SENTRY (side-view frames driven by TrainingFighter), a holographic sparring
         /// dummy made from the same frames, and the HUD (health, energy, special, dummy health, popups).
         /// </summary>
+        [System.Serializable]
+        private class DeathFramesLayout
+        {
+            public float[] pivot;
+            public float pixelsPerUnit = ArenaPixelsPerUnit;
+            public float fps = 30f;
+        }
+
+        /// <summary>
+        /// The campaign knockout fall (Death_NN, made by Tools/make_death_frames.py): DeathFrames next to ArenaFrames,
+        /// cropped to its own box (a lying body is wide) with its own pivot. None if the fighter has no such folder.
+        /// </summary>
+        private static (Sprite[] frames, float fps) LoadDeathFrames(string arenaFolder)
+        {
+            string folder = Path.GetDirectoryName(arenaFolder).Replace('\\', '/') + "/DeathFrames";
+            string json = folder + "/Death.json";
+            if (!SceneFingerprint.Exists(json)) return (new Sprite[0], 30f);
+            var layout = JsonUtility.FromJson<DeathFramesLayout>(SceneFingerprint.Read(json));
+            var pivot = layout.pivot?.Length == 2 ? new Vector2(layout.pivot[0], layout.pivot[1]) : new Vector2(0.5f, 0f);
+            SceneFingerprint.Folder(folder);
+            var paths = AssetDatabase.FindAssets("t:Texture2D", new[] { folder })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(path => Path.GetFileName(path).StartsWith("Death_"))
+                .OrderBy(path => path, System.StringComparer.Ordinal)
+                .ToArray();
+            PrepareCharacterSprites(paths, layout.pixelsPerUnit, pivot);
+            var frames = paths.Select(path => ImportCharacterSprite(path, layout.pixelsPerUnit, pivot))
+                .Where(sprite => sprite != null).ToArray();
+            if (frames.Length > 0) EnsureFrameAtlas(folder, tightPacking: true);
+            return (frames, layout.fps);
+        }
+
         /// <summary>A fighter's arena frames folder: ArenaFrames next to their character select art.</summary>
         private static string ArenaFolderFor(string fighterFolder) => fighterFolder + "/ArenaFrames";
 
@@ -2577,6 +2609,7 @@ namespace RogueProtocol.EditorTools
             var blockHit = Group("BlockHit");
             var holoIdle = Group("HoloIdle");          // bright scanlined copies for the sparring dummy
             EnsureFrameAtlas(framesFolder, tightPacking: true);   // drawn by SpriteRenderers: trimmed to the outline
+            var (death, deathFps) = LoadDeathFrames(framesFolder);
 
             var fighter = new GameObject(fighterName);
             fighter.transform.SetParent(kitRoot, false);
@@ -2693,6 +2726,8 @@ namespace RogueProtocol.EditorTools
             if (layout.sweepImpactHeight >= 0f) so.FindProperty("sweepImpactHeight").floatValue = layout.sweepImpactHeight;
             SetArray(so.FindProperty("block"), block);
             SetArray(so.FindProperty("blockHit"), blockHit);
+            SetArray(so.FindProperty("death"), death);
+            so.FindProperty("deathFps").floatValue = deathFps;
             so.FindProperty("attackFps").floatValue = layout.attackFps;
             so.FindProperty("blockFps").floatValue = layout.blockFps;
             so.FindProperty("opponent").objectReferenceValue = dummy;

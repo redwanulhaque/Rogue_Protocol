@@ -1,0 +1,165 @@
+"""Death_NN: a fighter falling over backward ("Dying Backwards", Assets/Art/Characters), for the campaign's KO.
+
+Shared by Tools/fighter1..4_arena_frames.py: each runs it with its own body and helpers, when started as
+    blender -b --factory-startup -P Tools/fighterN_arena_frames.py -- <raw_dir> death [test]
+It blends from the fighter's stance into the clip, then plays the fall with ONE footing (the feet stay where they
+are, the body travels back in the picture), and stops once he lies still (the game holds the last frame).
+A lying body is much wider than a standing one, so the camera is widened for these frames only (same pixels per
+metre); they are cropped on their own by Tools/make_death_frames.py, so the other frames keep their boxes.
+Writes <raw_dir>/death.json: the feet point in render pixels, pxPerMetre, playback fps and frame count.
+"""
+import json
+import math
+import os
+
+import bpy
+from mathutils import Vector
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CLIP = os.path.join(ROOT, "Assets", "Art", "Characters", "Dying Backwards.fbx")
+CLIP_FPS = 30.0
+FIRST, LAST = 14, 90            # clip frames: still standing (before the fall starts) .. lying still
+SPEED = 1.25                    # x the clip's own speed (the fall reads better a little quicker)
+PLAY_FPS = 30
+EASE_IN = 5                     # rendered frames blending from the stance into the clip
+WIDE_ORTHO = 4.6                # metres the widened camera sees (the standard ones see 2.6 - 3.4)
+BACK_SHIFT = 0.9                # metres the widened camera moves back (screen left): he falls that way
+
+
+def _fcurves(action):
+    if hasattr(action, "layers") and action.layers:
+        out = []
+        for layer in action.layers:
+            for strip in layer.strips:
+                for slot in action.slots:
+                    bag = strip.channelbag(slot)
+                    if bag:
+                        out += list(bag.fcurves)
+        return out
+    return list(action.fcurves)
+
+
+def _hips_rest(armature):
+    return armature.data.bones['mixamorig:Hips'].head_local.length
+
+
+def _load(arm):
+    """The clip, its hip travel rescaled to this body (rotations carry over)."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=CLIP)
+    objs = [o for o in bpy.data.objects if o not in before]
+    theirs = [o for o in objs if o.type == 'ARMATURE'][0]
+    act = theirs.animation_data.action
+    act.use_fake_user = True
+    k = _hips_rest(arm) / _hips_rest(theirs)
+    for fc in _fcurves(act):
+        if fc.data_path == 'pose.bones["mixamorig:Hips"].location':
+            for kp in fc.keyframe_points:
+                kp.co[1] *= k
+                kp.handle_left[1] *= k
+                kp.handle_right[1] *= k
+    for o in objs:
+        bpy.data.objects.remove(o)
+    return act
+
+
+def _skip(name):
+    """Vertex groups (or objects) left out of the floor test: hair and the back of the head may flatten on it."""
+    n = name.lower()
+    return "hair" in n or n.endswith(":head") or n.endswith("headtop_end")
+
+
+class _Floor:
+    """Lifts a pose that would sink into the floor: lying down, these bodies are thicker than the clip's (and the
+    floor is where the soles stand in the stance)."""
+
+    def __init__(self):
+        self.parts = []
+        for o in bpy.data.objects:
+            if o.type != 'MESH' or o.hide_render or _skip(o.name):
+                continue
+            names = {vg.index: vg.name for vg in o.vertex_groups}
+            keep = []
+            for v in o.data.vertices:
+                top = max(v.groups, key=lambda e: e.weight, default=None)
+                if top is None or not _skip(names.get(top.group, "")):
+                    keep.append(v.index)
+            self.parts.append((o, keep))
+        self.floor = None
+
+    def lowest(self):
+        deps = bpy.context.evaluated_depsgraph_get()
+        low = 1e9
+        for o, keep in self.parts:
+            ev = o.evaluated_get(deps)
+            me = ev.to_mesh()
+            mw = ev.matrix_world
+            verts = me.vertices
+            for i in keep:
+                if i < len(verts):
+                    z = (mw @ verts[i].co).z
+                    if z < low:
+                        low = z
+            ev.to_mesh_clear()
+        return low
+
+    def settle(self, arm):
+        low = self.lowest()
+        if self.floor is None:
+            self.floor = low
+        elif low < self.floor:
+            arm.location.z += self.floor - low
+            bpy.context.view_layer.update()
+
+
+def run(g, test=False):
+    arm, sc, cam = g["arm"], g["sc"], g["cam"]
+    set_frame, capture, apply_blend, pin_feet = g["set_frame"], g["capture"], g["apply_blend"], g["pin_feet"]
+    out_dir, HOME, ACT = g["out_dir"], g["HOME"], g["ACT"]
+    ss = g["ss"]
+    from bpy_extras.object_utils import world_to_camera_view
+
+    act = _load(arm)
+
+    # Widen the camera, keeping its pixels per metre, and move it back over where he will lie.
+    px_per_m = sc.render.resolution_x / cam.data.ortho_scale
+    if test:
+        px_per_m *= 0.5
+    res = int(math.ceil(WIDE_ORTHO * px_per_m))
+    cam.data.ortho_scale = res / px_per_m
+    sc.render.resolution_x = sc.render.resolution_y = res
+    screen_x = cam.matrix_world.to_3x3() @ Vector((1.0, 0.0, 0.0))
+    cam.location = cam.location - screen_x * BACK_SHIFT + Vector((0.0, 0.0, -0.4))
+    bpy.context.view_layer.update()
+
+    def render(name):
+        sc.render.filepath = os.path.join(out_dir, name + ".png")
+        bpy.ops.render.render(write_still=True)
+
+    s0 = int(ACT["stance"].frame_range[0])
+    set_frame(ACT["stance"], s0); pin_feet(); stance, stance_loc = capture(), arm.location.copy()
+    floor = _Floor(); floor.settle(arm)          # the stance's soles set the floor
+    set_frame(act, FIRST); pin_feet(); start, loc = capture(), arm.location.copy()
+
+    frames, f = [], float(FIRST)
+    step = CLIP_FPS * SPEED / PLAY_FPS
+    while f < LAST:
+        frames.append(f)
+        f += step
+    frames.append(float(LAST))
+    if test:
+        frames = frames[::6] + [float(LAST)]
+
+    n = 0
+    for i in range(EASE_IN):
+        t = ss(i / EASE_IN)
+        apply_blend(stance, start, t); arm.location = stance_loc.lerp(loc, t)
+        bpy.context.view_layer.update(); floor.settle(arm); render(f"Death_{n:02d}"); n += 1
+    for f in frames:
+        set_frame(act, f); arm.location = loc; bpy.context.view_layer.update()
+        floor.settle(arm); render(f"Death_{n:02d}"); n += 1
+
+    p = world_to_camera_view(sc, cam, HOME)
+    with open(os.path.join(out_dir, "death.json"), "w") as fh:
+        json.dump({"x": p.x * res, "y": (1 - p.y) * res, "pxPerMetre": px_per_m, "fps": PLAY_FPS, "frames": n}, fh)
+    print(f"death: {n} frames at {res}px")

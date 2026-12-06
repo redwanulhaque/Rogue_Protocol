@@ -1,0 +1,13 @@
+{
+  "pivot": [
+    0.4805,
+    0.0278
+  ],
+  "pixelsPerUnit": 108.0,
+  "idleFps": 24.0,
+  "runFps": 48,
+  "crouchWalkFps": 48,
+  "crouchFps": 120,
+  "runSpeed": 8.0,
+  "crouchWalkSpeed": 2.4
+}
