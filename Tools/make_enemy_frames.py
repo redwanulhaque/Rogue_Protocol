@@ -1,0 +1,103 @@
+"""Turns the raw renders from Tools/enemy_frames.py into a campaign enemy's arena sprites and portrait: the same
+processing as GRUNT's (Tools/make_grunt_enemy_frames.py), into the enemy's own stage folder.
+
+  Assets/Art/Campaign/Stages/Stage_N_RANK/Frames/<Prefix>_NN(N).png   cropped to one shared box, scaled to the
+                                         arena's pixels per unit, sharpened, flipped to face right (as GRUNT's)
+  Assets/Art/Campaign/Stages/Stage_N_RANK/Frames/Enemy.json   pivot, pixelsPerUnit, idleFps, the moves' rates and
+                                         speeds, and per attack its frames, hits and fps (GRUNT's format), plus
+                                         "madeBy": "enemy_frames" (Rogue Protocol > Set Up Campaign Stage Enemies
+                                         fills the stage scenes whose frames carry it)
+  Assets/Art/Campaign/Stages/Stage_N_RANK/Portrait.png   the three-quarter-front render, cropped (facing left)
+
+Run:  python Tools/make_enemy_frames.py <RANK> <raw_dir>
+"""
+import glob
+import json
+import os
+import sys
+
+from PIL import Image, ImageFilter, ImageOps
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Order matches Assets/Scripts/Core/CampaignRoster.cs (the stage scene / folder is Stage_<n>_<RANK>).
+RANKS = ["GRUNT", "SOLDIER", "CORPORAL", "SERGEANT", "LIEUTENANT", "CAPTAIN", "COMMANDER", "GENERAL"]
+UNITS_PER_METRE = 2.2     # the fighters' and GRUNT's scale
+ARENA_PPU = 108.0
+PAD = 12
+PORTRAIT_HEIGHT = 940     # about GRUNT's
+
+
+def main(rank, raw_dir):
+    rank = rank.upper()
+    stage = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", f"Stage_{RANKS.index(rank) + 1}_{rank}")
+    out_dir = os.path.join(stage, "Frames")
+    with open(os.path.join(raw_dir, "pivot.json")) as fh:
+        pv = json.load(fh)
+    paths = sorted(p for pre in ("Idle", "Run", "CrouchWalk", "Crouch", "Jump", "Jab", "Elbow", "Kick", "Special")
+                   for p in glob.glob(os.path.join(raw_dir, pre + "_*.png")))
+    boxes = []
+    for p in paths:
+        with Image.open(p) as im:
+            boxes.append(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+    union = [min(b[0] for b in boxes) - PAD, min(b[1] for b in boxes) - PAD,
+             max(b[2] for b in boxes) + PAD, max(b[3] for b in boxes) + PAD]
+    union[3] = max(union[3], int(pv["y"]) + PAD)
+    scale = ARENA_PPU * UNITS_PER_METRE / pv["pxPerMetre"]
+    w = round((union[2] - union[0]) * scale)
+    h = round((union[3] - union[1]) * scale)
+
+    # Replace the frames; .meta files of frames written again are kept (Unity keeps their IDs).
+    os.makedirs(out_dir, exist_ok=True)
+    names = {os.path.basename(p) for p in paths}
+    for old in glob.glob(os.path.join(out_dir, "*.png")):
+        if os.path.basename(old) not in names:
+            os.remove(old)
+            if os.path.exists(old + ".meta"):
+                os.remove(old + ".meta")
+    for p in paths:
+        with Image.open(p) as im:
+            small = im.convert("RGBA").crop(union).resize((w, h), Image.LANCZOS)
+        rgb = small.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.8, percent=80, threshold=1))
+        rgb.putalpha(small.getchannel("A"))
+        ImageOps.mirror(rgb).save(os.path.join(out_dir, os.path.basename(p)), optimize=True)
+
+    px = (pv["x"] - union[0]) / (union[2] - union[0])
+    pivot = [1 - px, 1 - (pv["y"] - union[1]) / (union[3] - union[1])]     # x mirrored with the frames
+    ppu = pv["pxPerMetre"] * scale / UNITS_PER_METRE
+    info = {"madeBy": "enemy_frames", "rank": rank,
+            "pivot": [round(pivot[0], 4), round(pivot[1], 4)], "pixelsPerUnit": round(ppu, 2),
+            "idleFps": pv.get("idleFps", 30)}
+    with open(os.path.join(raw_dir, "moves.json")) as fh:
+        mv = json.load(fh)
+    sub = mv.get("subframes", 2)
+    info.update({"runFps": 24 * sub, "crouchWalkFps": 24 * sub, "crouchFps": 60 * sub,
+                 "runSpeed": round(mv["runSpeed"] * UNITS_PER_METRE, 2),
+                 "crouchWalkSpeed": round(mv["crouchWalkSpeed"] * UNITS_PER_METRE, 2)})
+    with open(os.path.join(raw_dir, "attacks.json")) as fh:
+        atk = json.load(fh)
+    for a in atk.values():
+        if "travel" in a:
+            a["travel"] = round(a["travel"] * UNITS_PER_METRE, 2)
+        if "origin" in a:          # where the special's effect starts: metres -> arena units (facing right)
+            a["origin"] = [round(v * UNITS_PER_METRE, 3) for v in a["origin"]]
+        if "travelCurve" in a:     # the special's own path, per frame: metres -> arena units
+            a["travelCurve"] = [round(v * UNITS_PER_METRE, 3) for v in a["travelCurve"]]
+    info["attacks"] = atk
+    with open(os.path.join(out_dir, "Enemy.json"), "w") as fh:
+        json.dump(info, fh, indent=2)
+
+    portrait = os.path.join(raw_dir, "Portrait.png")
+    if os.path.exists(portrait):
+        with Image.open(portrait) as im:
+            im = im.convert("RGBA")
+            im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+        k = PORTRAIT_HEIGHT / im.height
+        im = im.resize((round(im.width * k), PORTRAIT_HEIGHT), Image.LANCZOS)
+        rgb = im.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.8, percent=60, threshold=1))
+        rgb.putalpha(im.getchannel("A"))
+        rgb.save(os.path.join(stage, "Portrait.png"), optimize=True)
+    print(f"{rank}: {len(paths)} frames at {w}x{h}, pivot {pivot}, ppu {ppu:.1f}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
