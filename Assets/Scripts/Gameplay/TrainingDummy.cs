@@ -105,7 +105,7 @@ namespace RogueProtocol.Gameplay
         private bool _grounded = true;
         private float _thinkTimer;
         private EnemyAttack _attack;                // the attack playing, or null
-        private float _attackFrame, _attackRest, _specialRest;
+        private float _attackFrame, _attackRest, _specialRest, _attackStartX, _pathScale = 1f;
         private int _nextHit;
         private bool _attackFacingRight;
         private enum Plan { Wait, Approach, Hover, BackOff, Crouch, CrouchWalk, Jump }
@@ -464,13 +464,24 @@ namespace RogueProtocol.Gameplay
                     if (_vx * side < 0f) _vx = 0f;
                 }
             }
-            // The special carries him forward through its spin.
-            if (_attack != null && _attack.travel > 0f && _attackFrame >= _attack.travelFrames.x && _attackFrame < _attack.travelFrames.y)
+            // A special with its own path (SERGEANT's leap): he is where the animation has carried him by this frame,
+            // so the sprite (rendered in place) and the movement match the original clip exactly.
+            var curve = _attack?.travelCurve;
+            bool onPath = curve != null && curve.Length > 0;
+            if (onPath)
+            {
+                int i = Mathf.Clamp((int)_attackFrame, 0, curve.Length - 1);
+                float offset = Mathf.Lerp(curve[i], curve[Mathf.Min(i + 1, curve.Length - 1)], _attackFrame - Mathf.Floor(_attackFrame));
+                x = Mathf.Clamp(_attackStartX + (_attackFacingRight ? 1f : -1f) * offset * _pathScale, arenaBounds.x, arenaBounds.y);
+            }
+            // Otherwise the special carries him forward at a steady speed (GRUNT's spin).
+            else if (_attack != null && _attack.travel > 0f && _attackFrame >= _attack.travelFrames.x && _attackFrame < _attack.travelFrames.y)
             {
                 float seconds = Mathf.Max(1, _attack.travelFrames.y - _attack.travelFrames.x) / Mathf.Max(1f, _attack.fps);
                 x = Mathf.Clamp(x + (_attackFacingRight ? 1f : -1f) * _attack.travel / seconds * dt, arenaBounds.x, arenaBounds.y);
             }
-            if (target != null && _jumpY < 1.2f && target.Grounded && Mathf.Abs(x - target.Position.x) < bodySpacing)
+            // (Not on a path: it was scaled when he set off to land just short of the player.)
+            if (!onPath && target != null && _jumpY < 1.2f && target.Grounded && Mathf.Abs(x - target.Position.x) < bodySpacing)
             {
                 float ox = target.Position.x, side = _home.x <= ox ? -1f : 1f;
                 if (ox + side * bodySpacing < arenaBounds.x || ox + side * bodySpacing > arenaBounds.y) side = -side;
@@ -537,14 +548,22 @@ namespace RogueProtocol.Gameplay
 
         private static bool Has(Sprite[] frames) => frames != null && frames.Length > 0;
 
-        private bool CanSpecial(float dist) =>
-            _moves.special != null && _moves.special.Usable && _specialRest <= 0f && dist > 2.5f && dist < 7f;
+        private bool CanSpecial(float dist)
+        {
+            var sp = _moves.special;
+            if (sp == null || !sp.Usable || _specialRest > 0f) return false;
+            // Each special has its own range (a shot is fired from afar); unset: GRUNT's rush, 2.5 to 7.
+            var range = sp.useRange.y > 0f ? sp.useRange : new Vector2(2.5f, 7f);
+            return dist > range.x && dist < range.y;
+        }
 
         private void StartSpecial(float towards)
         {
-            StartAttack(_moves.special, towards);
+            var sp = _moves.special;
+            StartAttack(sp, towards);
             _specialRest = Random.Range(_brain.specialRest.x, _brain.specialRest.y);
-            if (hud != null) hud.Popup("HURRICANE KICK!", HeadPosition() + Vector3.up * 0.5f, new Color(1f, 0.55f, 0.15f), 40);
+            string callout = string.IsNullOrEmpty(sp.callout) ? "HURRICANE KICK!" : sp.callout;
+            if (hud != null) hud.Popup(callout, HeadPosition() + Vector3.up * 0.5f, new Color(1f, 0.55f, 0.15f), 40);
         }
 
         /// <summary>
@@ -572,6 +591,16 @@ namespace RogueProtocol.Gameplay
         {
             _attack = attack;
             _attackFrame = 0f;
+            _attackStartX = _home.x;
+            // A special with its own path (SERGEANT's leap) is stretched or shortened to land him just in front of the
+            // player, so the whole arc plays out instead of stopping against them in mid-air.
+            _pathScale = 1f;
+            var curve = attack.travelCurve;
+            if (curve != null && curve.Length > 0 && curve[curve.Length - 1] > 0.01f && target != null)
+            {
+                float gap = Mathf.Abs(target.Position.x - _home.x) - bodySpacing;
+                _pathScale = Mathf.Clamp(gap / curve[curve.Length - 1], 0.4f, 1.6f);
+            }
             _nextHit = 0;
             _attackFacingRight = towards > 0f;
             _lastAttackLanded = false;
@@ -585,7 +614,8 @@ namespace RogueProtocol.Gameplay
             _attackFrame += a.fps * dt;
             while (_nextHit < (a.hits?.Length ?? 0) && _attackFrame >= a.hits[_nextHit])
             {
-                LandHit(a);
+                if (a.effect != EnemyAttack.Effect.None) FireEffect(a);
+                else LandHit(a);
                 _nextHit++;
             }
             if (_attackFrame >= a.frames.Length)
@@ -602,6 +632,43 @@ namespace RogueProtocol.Gameplay
                     if (_followUp != null) _attackRest = 0.05f;
                 }
             }
+        }
+
+        /// <summary>
+        /// A special with an effect at its hit frame. Projectile (CORPORAL's Shock Pistol): a bolt leaves his gun's
+        /// muzzle and hits the player when it reaches them (see EnemySpecialFx). Slam (SERGEANT's Ground Pound): where
+        /// his fists hit the floor, dust bursts and everyone within effectRange of it (and not jumping clear) is hit.
+        /// </summary>
+        private void FireEffect(EnemyAttack a)
+        {
+            float facing = _attackFacingRight ? 1f : -1f;
+            var origin = new Vector3(_home.x + a.effectOrigin.x * facing, _home.y + a.effectOrigin.y, transform.position.z);
+            bool Strike(Vector3 at)
+            {
+                if (target == null) return false;
+                var result = target.ReceiveHit(a.damage * _brain.damage, facing);
+                if (result == HitResult.Ignored) return false;
+                if (result == HitResult.Hit)
+                {
+                    _lastAttackLanded = true;
+                    HitStop.Trigger(0.11f);
+                    ImpactFx.Spawn(at, facing, true);
+                }
+                return true;
+            }
+            if (a.effect == EnemyAttack.Effect.Slam)
+            {
+                var floor = new Vector3(origin.x, _home.y, 0f);
+                ImpactFx.Landing(floor);                    // dust ring, flash and a heavy shake
+                if (target == null) return;
+                var them = target.Position;
+                bool near = Mathf.Abs(them.x - floor.x) <= a.effectRange;
+                bool clear = them.y - _home.y > a.maxHeight;  // jumped high enough to be above it
+                if (near && !clear) Strike(new Vector3(them.x - facing * 0.45f, _home.y + a.impactHeight, 0f));
+                return;
+            }
+            EnemySpecialFx.Spawn(origin, facing, a.effectSpeed, a.effectRange, target,
+                body != null ? body.sharedMaterial : null, a.effectColor, at => Strike(at));
         }
 
         /// <summary>One hit of the attack: lands if the player is in front, in reach and not above it.</summary>
@@ -714,9 +781,31 @@ namespace RogueProtocol.Gameplay
         public float maxHeight = 2.6f;
         [Tooltip("Height of the hit spark on the player.")]
         public float impactHeight = 3.5f;
-        [Tooltip("Frames he is carried forward over, and how far (arena units). 0: stays put.")]
+        [Tooltip("Frames he is carried forward over, and how far (arena units). 0: stays put. For a special, " +
+                 "travelFrames.x also ends its telegraph (the orange glow).")]
         public Vector2Int travelFrames;
         public float travel;
+        [Tooltip("Optional: how far forward he is at each frame (arena units), following the animation's own path. Set: " +
+                 "used instead of travel (SERGEANT's leap).")]
+        public float[] travelCurve;
+
+        /// <summary>What a special does at its hit frames instead of a close-range hit.</summary>
+        public enum Effect { None, Projectile, Slam }
+
+        [Header("Special: launched effect (optional)")]
+        [Tooltip("None: the hit lands up close (GRUNT's Hurricane Kick). Projectile: CORPORAL's bolt (EnemySpecialFx). " +
+                 "Slam: SERGEANT's landing: hits within effectRange of the slam point.")]
+        public Effect effect;
+        [Tooltip("Where it happens: the gun's muzzle, or the slam point (arena units from his feet, facing right).")]
+        public Vector2 effectOrigin;
+        [Tooltip("Projectile: arena units per second, and how far it goes. Slam: effectRange is the radius it hits in.")]
+        public float effectSpeed = 22f;
+        public float effectRange = 12f;
+        public Color effectColor = new Color(0.35f, 0.85f, 1f);
+        [Tooltip("How far from the player he uses this special (min, max). Unset: 2.5 to 7.")]
+        public Vector2 useRange;
+        [Tooltip("Shown over him when he starts it. Empty: HURRICANE KICK!")]
+        public string callout;
 
         public bool Usable => frames != null && frames.Length > 0;
     }

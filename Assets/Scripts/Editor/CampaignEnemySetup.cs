@@ -1,0 +1,298 @@
+using System.IO;
+using System.Linq;
+using RogueProtocol.Core;
+using RogueProtocol.Gameplay;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace RogueProtocol.EditorTools
+{
+    /// <summary>
+    /// Rogue Protocol > Set Up Campaign Stage Enemies: puts the enemies made by Tools/enemy_frames.py +
+    /// make_enemy_frames.py (CORPORAL, SERGEANT, ...) into their stage scenes (Assets/Scenes/Campaign/Stage_N_RANK):
+    /// imports their frames (Assets/Art/Campaign/Stages/Stage_N_RANK/Frames) as sprites at the size and pivot in their
+    /// Enemy.json, and fills the stage's CampaignStage: the idle loop, the moves, and the attacks with their hit frames.
+    /// The attacks' damage, reach and hit heights are GRUNT's (read from his stage), since they share his normal
+    /// attacks. Only stages whose Enemy.json says it was made by enemy_frames are touched (GRUNT's stage, set up by
+    /// hand, is left alone). Run it again after re-rendering an enemy.
+    /// </summary>
+    public static class CampaignEnemySetup
+    {
+        private const string StageScenes = "Assets/Scenes/Campaign";
+        private const string StageArt = "Assets/Art/Campaign/Stages";
+
+        [System.Serializable]
+        private class AttackInfo
+        {
+            public int frames;
+            public int[] hits;
+            public float fps = 60f;
+            public string effect;           // the special's: "projectile" or "slam"
+            public float[] origin;          // where its effect happens (arena units from the feet, facing right)
+            public int telegraph;           // frame the telegraph (orange glow) ends
+            public int[] travelFrames;      // a slam's leap: the frames the game carries him forward over
+            public float travel;            // and how far (arena units)
+            public float[] travelCurve;     // or: how far forward he is at each frame (arena units), the animation's path
+        }
+
+        /// <summary>Each enemy's special: what it is called and how it hits. (Its animation and timing come from the
+        /// renders.)</summary>
+        private struct SpecialTuning
+        {
+            public string callout;
+            public float damage, speed, range;
+            public Vector2 useRange;
+            public Color color;
+            public float travelScale;       // slam: how far the leap carries him, x the animation's own distance
+            public float clearHeight;       // slam: a player whose feet are this high is jumping clear of it
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<string, SpecialTuning> Specials =
+            new System.Collections.Generic.Dictionary<string, SpecialTuning>
+            {
+                // A fast electric bolt from his pistol: fired from range, blocked or parried like any hit.
+                ["CORPORAL"] = new SpecialTuning { callout = "SHOCK PISTOL!", damage = 14f, speed = 26f, range = 16f,
+                    useRange = new Vector2(3.5f, 14f), color = new Color(0.35f, 0.85f, 1f) },
+                // He leaps forward and slams the floor: hits within range (a radius) of where his fists land. Get out
+                // of range, block, or be in the air. travelScale: the leap's distance (1 = the animation's own).
+                ["SERGEANT"] = new SpecialTuning { callout = "GROUND POUND!", damage = 16f, range = 2.2f,
+                    useRange = new Vector2(3f, 9f), color = new Color(1f, 0.6f, 0.2f), travelScale = 1f, clearHeight = 1.6f },
+            };
+        [System.Serializable] private class Attacks { public AttackInfo Jab, Elbow, Kick, Special; }
+        [System.Serializable]
+        private class EnemyInfo
+        {
+            public string madeBy, rank;
+            public float[] pivot;
+            public float pixelsPerUnit = 108f, idleFps = 30f;
+            public float runFps = 48f, crouchWalkFps = 48f, crouchFps = 120f, runSpeed = 8f, crouchWalkSpeed = 2.4f;
+            public Attacks attacks;
+        }
+
+        /// <summary>An attack's tuning (damage, reach, hit heights) as on GRUNT's stage.</summary>
+        private struct Tuning { public float damage, reach, maxHeight, impactHeight; }
+
+        [MenuItem("Rogue Protocol/Set Up Campaign Stage Enemies", priority = 21)]
+        public static void SetUpAll()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var grunt = ReadGruntTuning();
+            int done = 0;
+            for (int i = 0; i < CampaignRoster.Count; i++)
+            {
+                string stage = CampaignRoster.StageScene(i);
+                string frames = $"{StageArt}/{stage}/Frames";
+                string json = frames + "/Enemy.json";
+                if (!File.Exists(json)) continue;
+                var info = JsonUtility.FromJson<EnemyInfo>(File.ReadAllText(json));
+                if (info == null || info.madeBy != "enemy_frames") continue;
+                if (SetUp(i, stage, frames, info, grunt)) done++;
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log(done > 0 ? $"Rogue Protocol: set up {done} campaign stage enem{(done == 1 ? "y" : "ies")}."
+                              : "Rogue Protocol: no enemy frames from Tools/make_enemy_frames.py found.");
+        }
+
+        private static bool SetUp(int rankIndex, string stage, string framesFolder, EnemyInfo info,
+            System.Collections.Generic.Dictionary<string, Tuning> grunt)
+        {
+            string scenePath = $"{StageScenes}/{stage}.unity";
+            if (!File.Exists(scenePath))
+            {
+                Debug.LogWarning($"No stage scene {scenePath}: run Rogue Protocol > Create Missing Campaign Stages first.");
+                return false;
+            }
+
+            // Frames as sprites, all at once.
+            var pivot = info.pivot?.Length == 2 ? new Vector2(info.pivot[0], info.pivot[1]) : new Vector2(0.5f, 0f);
+            var paths = Directory.GetFiles(framesFolder, "*.png").Select(p => p.Replace('\\', '/'))
+                .OrderBy(p => p, System.StringComparer.Ordinal).ToArray();
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var p in paths) ImportSprite(p, info.pixelsPerUnit, pivot);
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+            }
+            // In frame-number order: Special_100 comes after Special_99, not after Special_10 (as it would sorted
+            // as text; a 155-frame special played scrambled).
+            Sprite[] Group(string prefix) => paths
+                .Where(p => Path.GetFileName(p).StartsWith(prefix + "_"))
+                .OrderBy(p => FrameNumber(p))
+                .Select(AssetDatabase.LoadAssetAtPath<Sprite>)
+                .Where(s => s != null)
+                .ToArray();
+
+            bool wasOpen = SceneManager.GetSceneByPath(scenePath).isLoaded;
+            var scene = wasOpen ? SceneManager.GetSceneByPath(scenePath)
+                                : EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            var stageComponent = scene.GetRootGameObjects()
+                .Select(g => g.GetComponentInChildren<CampaignStage>(true)).FirstOrDefault(c => c != null);
+            if (stageComponent == null)
+            {
+                Debug.LogWarning($"{scenePath} has no CampaignStage.");
+                if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
+                return false;
+            }
+
+            var so = new SerializedObject(stageComponent);
+            so.FindProperty("enemyName").stringValue = CampaignRoster.Ranks[rankIndex].Name;
+            SetArray(so.FindProperty("enemyIdle"), Group("Idle"));
+            so.FindProperty("enemyIdleFps").floatValue = info.idleFps;
+            var moves = so.FindProperty("enemyMoves");
+            SetArray(moves.FindPropertyRelative("run"), Group("Run"));
+            SetArray(moves.FindPropertyRelative("jump"), Group("Jump"));
+            SetArray(moves.FindPropertyRelative("crouch"), Group("Crouch"));
+            SetArray(moves.FindPropertyRelative("crouchWalk"), Group("CrouchWalk"));
+            moves.FindPropertyRelative("runFps").floatValue = info.runFps;
+            moves.FindPropertyRelative("crouchWalkFps").floatValue = info.crouchWalkFps;
+            moves.FindPropertyRelative("crouchFps").floatValue = info.crouchFps;
+            moves.FindPropertyRelative("runSpeed").floatValue = info.runSpeed;
+            moves.FindPropertyRelative("crouchWalkSpeed").floatValue = info.crouchWalkSpeed;
+
+            void Attack(string field, string prefix, AttackInfo a)
+            {
+                var p = moves.FindPropertyRelative(field);
+                var frames = a != null ? Group(prefix) : new Sprite[0];
+                SetArray(p.FindPropertyRelative("frames"), frames);
+                if (a == null) return;
+                p.FindPropertyRelative("fps").floatValue = a.fps;
+                var hits = p.FindPropertyRelative("hits");
+                hits.arraySize = a.hits?.Length ?? 0;
+                for (int k = 0; k < hits.arraySize; k++) hits.GetArrayElementAtIndex(k).intValue = a.hits[k];
+                if (grunt.TryGetValue(field, out var t))
+                {
+                    p.FindPropertyRelative("damage").floatValue = t.damage;
+                    p.FindPropertyRelative("reach").floatValue = t.reach;
+                    p.FindPropertyRelative("maxHeight").floatValue = t.maxHeight;
+                    p.FindPropertyRelative("impactHeight").floatValue = t.impactHeight;
+                }
+            }
+            Attack("jab", "Jab", info.attacks?.Jab);
+            Attack("elbow", "Elbow", info.attacks?.Elbow);
+            Attack("kick", "Kick", info.attacks?.Kick);
+            Attack("special", "Special", info.attacks?.Special);       // none until the enemy's special is made
+            var special = info.attacks?.Special;
+            var sp = moves.FindPropertyRelative("special");
+            if (special != null && !string.IsNullOrEmpty(special.effect))
+            {
+                bool slam = special.effect == "slam";
+                sp.FindPropertyRelative("effect").enumValueIndex = slam ? (int)EnemyAttack.Effect.Slam : (int)EnemyAttack.Effect.Projectile;
+                if (special.origin?.Length == 2)
+                    sp.FindPropertyRelative("effectOrigin").vector2Value = new Vector2(special.origin[0], special.origin[1]);
+                // The telegraph (orange glow) lasts until he fires, or until he takes off; a slam's leap carries him
+                // forward (travelFrames, travel), a shot doesn't move him.
+                Specials.TryGetValue(CampaignRoster.Ranks[rankIndex].Name, out var t);
+                bool leaps = slam && special.travelFrames?.Length == 2 && special.travel > 0f;
+                sp.FindPropertyRelative("travelFrames").vector2IntValue = leaps
+                    ? new Vector2Int(special.travelFrames[0], special.travelFrames[1])
+                    : new Vector2Int(special.telegraph, special.telegraph);
+                float scale = t.travelScale > 0f ? t.travelScale : 1f;
+                sp.FindPropertyRelative("travel").floatValue = leaps ? special.travel * scale : 0f;
+                var curveProp = sp.FindPropertyRelative("travelCurve");
+                var curve = slam ? special.travelCurve : null;
+                curveProp.arraySize = curve?.Length ?? 0;
+                for (int k = 0; k < curveProp.arraySize; k++) curveProp.GetArrayElementAtIndex(k).floatValue = curve[k] * scale;
+                if (t.callout != null)
+                {
+                    sp.FindPropertyRelative("callout").stringValue = t.callout;
+                    sp.FindPropertyRelative("damage").floatValue = t.damage;
+                    sp.FindPropertyRelative("effectSpeed").floatValue = t.speed;
+                    sp.FindPropertyRelative("effectRange").floatValue = t.range;
+                    sp.FindPropertyRelative("useRange").vector2Value = t.useRange;
+                    sp.FindPropertyRelative("effectColor").colorValue = t.color;
+                    sp.FindPropertyRelative("reach").floatValue = t.range;
+                    if (slam)
+                    {
+                        sp.FindPropertyRelative("maxHeight").floatValue = t.clearHeight;
+                        sp.FindPropertyRelative("impactHeight").floatValue = 1.4f;
+                    }
+                }
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
+            Debug.Log($"Rogue Protocol: {stage}: {paths.Length} frames, idle / moves / " +
+                      $"{(info.attacks?.Special != null ? "jab, elbow, kick and special" : "jab, elbow and kick (no special yet)")}.");
+            return true;
+        }
+
+        /// <summary>GRUNT's attack tuning from his stage scene (the attacks every rank shares), or defaults.</summary>
+        private static System.Collections.Generic.Dictionary<string, Tuning> ReadGruntTuning()
+        {
+            var result = new System.Collections.Generic.Dictionary<string, Tuning>
+            {
+                ["jab"] = new Tuning { damage = 5f, reach = 2.7f, maxHeight = 2.6f, impactHeight = 3.7f },
+                ["elbow"] = new Tuning { damage = 9f, reach = 2.6f, maxHeight = 2.6f, impactHeight = 3.5f },
+                ["kick"] = new Tuning { damage = 11f, reach = 2.8f, maxHeight = 3.2f, impactHeight = 3.8f },
+            };
+            string path = $"{StageScenes}/{CampaignRoster.StageScene(0)}.unity";
+            if (!File.Exists(path)) return result;
+            bool wasOpen = SceneManager.GetSceneByPath(path).isLoaded;
+            var scene = wasOpen ? SceneManager.GetSceneByPath(path) : EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            var stage = scene.GetRootGameObjects().Select(g => g.GetComponentInChildren<CampaignStage>(true))
+                .FirstOrDefault(c => c != null);
+            if (stage != null)
+            {
+                var moves = new SerializedObject(stage).FindProperty("enemyMoves");
+                foreach (var field in new[] { "jab", "elbow", "kick" })
+                {
+                    var p = moves.FindPropertyRelative(field);
+                    if (p == null) continue;
+                    result[field] = new Tuning
+                    {
+                        damage = p.FindPropertyRelative("damage").floatValue,
+                        reach = p.FindPropertyRelative("reach").floatValue,
+                        maxHeight = p.FindPropertyRelative("maxHeight").floatValue,
+                        impactHeight = p.FindPropertyRelative("impactHeight").floatValue,
+                    };
+                }
+            }
+            if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
+            return result;
+        }
+
+        private static void ImportSprite(string path, float pixelsPerUnit, Vector2 pivot)
+        {
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) return;
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            bool upToDate = importer.textureType == TextureImporterType.Sprite &&
+                            importer.spriteImportMode == SpriteImportMode.Single &&
+                            Mathf.Approximately(importer.spritePixelsPerUnit, pixelsPerUnit) &&
+                            settings.spriteAlignment == (int)SpriteAlignment.Custom &&
+                            (settings.spritePivot - pivot).sqrMagnitude < 1e-8f && !importer.mipmapEnabled;
+            if (upToDate) return;
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = pixelsPerUnit;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.ReadTextureSettings(settings);
+            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+            settings.spritePivot = pivot;
+            importer.SetTextureSettings(settings);
+            importer.SaveAndReimport();
+        }
+
+        /// <summary>The frame number at the end of a frame's file name (Special_103.png: 103).</summary>
+        private static int FrameNumber(string path)
+        {
+            string name = Path.GetFileNameWithoutExtension(path);
+            int us = name.LastIndexOf('_');
+            return us >= 0 && int.TryParse(name.Substring(us + 1), out int n) ? n : 0;
+        }
+
+                private static void SetArray(SerializedProperty prop, Object[] items)
+        {
+            prop.arraySize = items.Length;
+            for (int i = 0; i < items.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
+    }
+}
