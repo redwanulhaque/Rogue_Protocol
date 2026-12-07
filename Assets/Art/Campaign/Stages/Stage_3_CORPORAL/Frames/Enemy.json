@@ -1,0 +1,52 @@
+{
+  "madeBy": "enemy_frames",
+  "rank": "CORPORAL",
+  "pivot": [
+    0.3944,
+    0.0379
+  ],
+  "pixelsPerUnit": 108.0,
+  "idleFps": 30.0,
+  "runFps": 48,
+  "crouchWalkFps": 48,
+  "crouchFps": 120,
+  "runSpeed": 7.41,
+  "crouchWalkSpeed": 2.22,
+  "attacks": {
+    "Jab": {
+      "frames": 60,
+      "hits": [
+        23,
+        32
+      ],
+      "fps": 60
+    },
+    "Elbow": {
+      "frames": 74,
+      "hits": [
+        35
+      ],
+      "fps": 60
+    },
+    "Kick": {
+      "frames": 78,
+      "hits": [
+        45
+      ],
+      "fps": 60
+    },
+    "Special": {
+      "frames": 80,
+      "hits": [
+        39
+      ],
+      "fps": 60,
+      "effect": "projectile",
+      "origin": [
+        1.969,
+        2.757
+      ],
+      "telegraph": 39
+    }
+  }
+}
