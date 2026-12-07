@@ -1,7 +1,7 @@
 {
   "pivot": [
-    0.4805,
-    0.0278
+    0.5,
+    0.0273
   ],
   "pixelsPerUnit": 108.0,
   "idleFps": 24.0,
@@ -9,5 +9,35 @@
   "crouchWalkFps": 48,
   "crouchFps": 120,
   "runSpeed": 8.0,
-  "crouchWalkSpeed": 2.4
+  "crouchWalkSpeed": 2.4,
+  "attacks": {
+    "Jab": {
+      "frames": 60,
+      "hits": [
+        23,
+        32
+      ],
+      "fps": 60
+    },
+    "Elbow": {
+      "frames": 74,
+      "hits": [
+        35
+      ],
+      "fps": 60
+    },
+    "Kick": {
+      "frames": 78,
+      "hits": [
+        45
+      ],
+      "fps": 60
+    }
+  },
+  "idleBox": [
+    0.0447,
+    0.023,
+    0.7033,
+    0.9081
+  ]
 }

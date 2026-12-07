@@ -20,6 +20,10 @@
 #   blender -b --factory-startup -P Tools/grunt_enemy_frames.py -- <out_dir> [test | movetest | moves | attacks | attacktest]
 # (no option: idle, moves and attacks; "moves" / "attacks": only those)
 # then:  python Tools/make_grunt_enemy_frames.py <out_dir>
+# His KO fall ("Zombie Death", in the stage folder: hit, stagger back, fall on his back), into its OWN raw folder
+# (a wider camera, see Tools/death_frames.py):
+#   blender -b --factory-startup -P Tools/grunt_enemy_frames.py -- <death_raw_dir> death [test]
+#   python Tools/make_death_frames.py <death_raw_dir> grunt
 import bpy, sys, math, os, json
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
@@ -41,6 +45,9 @@ move_test = len(args) > 1 and args[1] == 'movetest'
 only_moves = len(args) > 1 and args[1] == 'moves'
 only_attacks = len(args) > 1 and args[1] == 'attacks'
 attack_test = len(args) > 1 and args[1] == 'attacktest'     # sample frames of his own attack clips + their reach
+death = len(args) > 1 and args[1] == 'death'
+DEATH_CLIP = os.path.join(STAGE_DIR, "Zombie Death.fbx")
+DEATH_FIRST, DEATH_LAST, DEATH_SPEED = 1, 68, 1.25        # clip frames: the hit .. lying still
 ATTACK_CLIPS = {"jabcross": "Jab Cross.fbx", "elbow": "Elbow Punch.fbx", "kick": "Mma Kick.fbx",
                 "hurricane": "Hurricane Kick.fbx"}   # in STAGE_DIR (hurricane: his special)
 # (clip, prefix, first frame, last frame, hit frames, speed x the clip's). Trimmed where he is back in his guard.
@@ -104,7 +111,7 @@ def load_move(name):
     return act
 
 
-ACT = {key: load_move(clip) for key, clip in MOVE_CLIPS.items()} if not (test or attack_test or only_attacks) else {}
+ACT = {key: load_move(clip) for key, clip in MOVE_CLIPS.items()} if not (test or attack_test or only_attacks or death) else {}
 if only_attacks:
     ACT["crouch"] = load_move(MOVE_CLIPS["crouch"])
 
@@ -119,7 +126,7 @@ def load_own(name):
     return act
 
 
-if attack_test or not (test or move_test or only_moves):
+if attack_test or not (test or move_test or only_moves or death):
     ACT.update({key: load_own(clip) for key, clip in ATTACK_CLIPS.items()})
 
 
@@ -249,6 +256,17 @@ res = sc.render.resolution_x
 with open(os.path.join(out_dir, "pivot.json"), "w") as fh:
     json.dump({"x": p.x * res, "y": (1 - p.y) * res, "pxPerMetre": res / cam.data.ortho_scale,
                "idleFps": CLIP_FPS}, fh)
+
+if death:
+    # Filmed facing screen left (see above), he falls backward toward screen right.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import death_frames
+    g = dict(arm=arm, sc=sc, cam=cam, capture=capture, apply_blend=apply_blend, pin_feet=pin_feet, ss=ss,
+             out_dir=out_dir, HOME=HOME, ACT={"stance": IDLE}, set_frame=lambda act, f: set_frame(f, act))
+    death_frames.run(g, test=len(args) > 2 and args[2] == 'test', clip=DEATH_CLIP, first=DEATH_FIRST,
+                     last=DEATH_LAST, speed=DEATH_SPEED, back=1.0)
+    sys.exit(0)
+
 
 def travel_speed(action):
     a0, a1 = rng(action)

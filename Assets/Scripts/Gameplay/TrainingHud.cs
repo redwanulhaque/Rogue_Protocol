@@ -1,5 +1,7 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace RogueProtocol.Gameplay
@@ -234,6 +236,147 @@ namespace RogueProtocol.Gameplay
                 t.color = new Color(color.r, color.g, color.b, color.a * glow);
                 band.color = new Color(0f, 0f, 0f, 0.6f * k);
                 band.rectTransform.localScale = new Vector3(1f, Mathf.Lerp(0.2f, 1f, k), 1f);
+                yield return null;
+            }
+        }
+
+        private static readonly Color ContinueColor = new Color(0.3f, 0.9f, 1f);
+
+        /// <summary>
+        /// Campaign win: a CONTINUE sign at the right edge of the screen, in the menus' neon-terminal style (a dark
+        /// panel with glowing corner brackets, the word, and chevrons that chase toward the edge). It slides in, then
+        /// calls <paramref name="onContinue"/> once, when Enter is pressed or the sign is clicked (the stage also
+        /// continues when the player walks off to the right).
+        /// </summary>
+        public void ShowContinue(System.Action onContinue)
+        {
+            if (popupTemplate == null) return;
+            var parent = popupTemplate.transform.parent;
+
+            var root = new GameObject("ContinuePrompt", typeof(RectTransform)).GetComponent<RectTransform>();
+            root.SetParent(parent, false);
+            root.anchorMin = root.anchorMax = new Vector2(1f, 0.5f);
+            root.pivot = new Vector2(1f, 0.5f);
+            root.sizeDelta = new Vector2(330f, 128f);
+
+            var panel = NewImage("Panel", root, new Color(0.02f, 0.05f, 0.09f, 0.78f));
+            panel.rectTransform.anchorMin = Vector2.zero;
+            panel.rectTransform.anchorMax = Vector2.one;
+            panel.rectTransform.sizeDelta = Vector2.zero;
+            var edge = NewImage("Edge", root, ContinueColor);         // a bright line down the panel's left side
+            edge.rectTransform.anchorMin = new Vector2(0f, 0f);
+            edge.rectTransform.anchorMax = new Vector2(0f, 1f);
+            edge.rectTransform.pivot = new Vector2(0f, 0.5f);
+            edge.rectTransform.sizeDelta = new Vector2(4f, -36f);
+            var brackets = new List<Image>();
+            foreach (var corner in new[] { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 0f), new Vector2(1f, 1f) })
+            {
+                foreach (var horizontal in new[] { true, false })
+                {
+                    var b = NewImage("Bracket", root, ContinueColor);
+                    var r = b.rectTransform;
+                    r.anchorMin = r.anchorMax = r.pivot = corner;
+                    r.sizeDelta = horizontal ? new Vector2(26f, 3f) : new Vector2(3f, 26f);
+                    brackets.Add(b);
+                }
+            }
+
+            var word = NewText(root, "CONTINUE", 44, ContinueColor, new Vector2(-50f, 14f));
+            var hint = NewText(root, "MOVE RIGHT  //  ENTER", 17, new Color(0.55f, 0.65f, 0.75f), new Vector2(-50f, -30f));
+
+            var chevrons = new Image[3][];
+            for (int i = 0; i < 3; i++)
+            {
+                var c = new GameObject("Chevron", typeof(RectTransform)).GetComponent<RectTransform>();
+                c.SetParent(root, false);
+                c.anchorMin = c.anchorMax = new Vector2(1f, 0.5f);
+                c.anchoredPosition = new Vector2(-96f + i * 24f, 4f);
+                chevrons[i] = new[] { ChevronArm(c, 1f), ChevronArm(c, -1f) };
+            }
+            StartCoroutine(RunContinue(root, panel, brackets, word, hint, chevrons, onContinue));
+        }
+
+        private static Image NewImage(string name, Transform parent, Color color)
+        {
+            var img = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            img.transform.SetParent(parent, false);
+            img.color = color;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        private Text NewText(RectTransform parent, string text, int size, Color color, Vector2 at)
+        {
+            var t = Instantiate(popupTemplate, parent);
+            t.gameObject.SetActive(true);
+            t.text = text;
+            t.fontSize = size;
+            t.color = color;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            var r = t.rectTransform;
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
+            r.sizeDelta = new Vector2(300f, size * 1.4f);
+            r.anchoredPosition = at;
+            r.localScale = Vector3.one;
+            return t;
+        }
+
+        /// <summary>One arm of a ">" chevron: a bar from the top (or bottom) left to the tip on the right.</summary>
+        private static Image ChevronArm(RectTransform chevron, float up)
+        {
+            var arm = NewImage("Arm", chevron, ContinueColor);
+            var r = arm.rectTransform;
+            r.sizeDelta = new Vector2(27f, 6f);
+            r.anchoredPosition = new Vector2(0f, up * 9f);
+            r.localRotation = Quaternion.Euler(0f, 0f, -45f * up);
+            return arm;
+        }
+
+        private IEnumerator RunContinue(RectTransform root, Image panel, List<Image> brackets,
+                                        Text word, Text hint, Image[][] chevrons, System.Action onContinue)
+        {
+            const float slide = 0.4f;
+            var canvas = root.GetComponentInParent<Canvas>();
+            var eventCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            var panelColor = panel.color;
+            for (float age = 0f; ; age += Time.unscaledDeltaTime)
+            {
+                // Slides in from beyond the right edge, with a little overshoot.
+                float k = Mathf.Clamp01(age / slide);
+                float ease = 1f + 2.2f * Mathf.Pow(k - 1f, 3f) + 1.2f * Mathf.Pow(k - 1f, 2f);
+                float bob = k < 1f ? 0f : 6f * Mathf.Sin((age - slide) * 5f);
+                root.anchoredPosition = new Vector2(Mathf.Lerp(360f, -36f, ease) + bob, 40f);
+
+                // The brackets and the word glow and pulse; the chevrons light up one after another, toward the edge.
+                float pulse = 0.75f + 0.25f * Mathf.Sin(age * 4f);
+                foreach (var b in brackets) b.color = new Color(ContinueColor.r, ContinueColor.g, ContinueColor.b, pulse);
+                word.color = Color.Lerp(ContinueColor, Color.white, 0.25f * (pulse - 0.5f));
+                for (int i = 0; i < chevrons.Length; i++)
+                {
+                    float phase = Mathf.Repeat(age * 2.2f - i * 0.25f, 1f);
+                    float lit = Mathf.Clamp01(1f - phase * 1.6f);
+                    foreach (var arm in chevrons[i])
+                        arm.color = new Color(ContinueColor.r, ContinueColor.g, ContinueColor.b, 0.25f + 0.75f * lit);
+                }
+                panel.color = new Color(panelColor.r, panelColor.g, panelColor.b, panelColor.a * k);
+                hint.color = new Color(hint.color.r, hint.color.g, hint.color.b, k);
+
+                if (k >= 1f)
+                {
+                    var kb = Keyboard.current;
+                    var mouse = Mouse.current;
+                    bool pressed = kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
+                    if (!pressed && mouse != null && mouse.leftButton.wasPressedThisFrame)
+                        pressed = RectTransformUtility.RectangleContainsScreenPoint(root, mouse.position.ReadValue(), eventCamera);
+                    if (pressed)
+                    {
+                        onContinue?.Invoke();
+                        yield break;
+                    }
+                }
                 yield return null;
             }
         }

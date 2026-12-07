@@ -115,3 +115,6 @@ InitTestScene*.unity*
 
 # Burst output from Web builds (lib_burst_generated.*), generated at the project root
 /[Dd]ata/
+
+# Python bytecode from the Tools scripts
+__pycache__/

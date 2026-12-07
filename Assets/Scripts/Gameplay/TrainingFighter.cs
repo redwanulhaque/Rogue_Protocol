@@ -239,6 +239,8 @@ namespace RogueProtocol.Gameplay
         /// <summary>Connects the arena's HUD (the fighter's kit is its own scene, loaded next to the arena).</summary>
         public void SetHud(TrainingHud arenaHud) => hud = arenaHud;
         public bool Grounded => _grounded;
+        /// <summary>The right end of the floor he can walk to (the campaign's CONTINUE exit is there).</summary>
+        public float ArenaRight => arenaBounds.y;
 
         // What an AI opponent can read (TrainingDummy's campaign AI).
         /// <summary>Swinging an attack (any but the backflip dodge).</summary>
@@ -970,7 +972,7 @@ namespace RogueProtocol.Gameplay
 
         private float KeepSpacing(float x, float y)
         {
-            if (opponent == null || y - _groundY > 1.2f) return x;      // can jump over
+            if (opponent == null || opponent.Down || opponent.Airborne || y - _groundY > 1.2f) return x;   // can jump over (or walk past him, down)
             float ox = opponent.Position.x;
             if (Mathf.Abs(x - ox) < bodySpacing)
             {

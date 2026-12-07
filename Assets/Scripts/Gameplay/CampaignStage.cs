@@ -9,8 +9,10 @@ namespace RogueProtocol.Gameplay
     /// The arena loads the picked enemy's stage next to itself (see TrainingSetup) and calls <see cref="Begin"/>.
     /// Put the stage's own art, lights and ambience under this object in its scene; until then it tints the
     /// arena in the stage's colour as a placeholder.
-    /// Winning (the enemy knocked out) marks the rank defeated, which unlocks the next one, and returns to the
-    /// campaign screen; being knocked out returns there too.
+    /// Winning (the enemy knocked out) marks the rank defeated, which unlocks the next one: the enemy's KO fall plays,
+    /// then a CONTINUE sign comes up at the right of the screen, and the stage ends (back to the campaign screen) when
+    /// the player walks off to the right, presses Enter or clicks the sign. Being knocked out: the fighter's death
+    /// fall, DEFEATED, and back to the campaign screen.
     /// </summary>
     public class CampaignStage : MonoBehaviour
     {
@@ -31,6 +33,9 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float enemyIdleFps = 30f;
         [Tooltip("The enemy's moveset (run, jump, crouch, crouch-walk), from the same tools. Empty: it stands its ground.")]
         [SerializeField] private EnemyMoves enemyMoves;
+        [Tooltip("The enemy's KO fall, facing right (Tools/grunt_enemy_frames.py death + make_death_frames.py). Empty: he dims.")]
+        [SerializeField] private Sprite[] enemyDeath;
+        [SerializeField] private float enemyDeathFps = 30f;
 
         [Header("Placeholder look (until the stage has its own art)")]
         [SerializeField] private Color tint = new Color(0.3f, 0.9f, 0.6f);
@@ -44,6 +49,8 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float returnDelay = 2.5f;
         [Tooltip("Knocked out: after the fighter's death fall, a beat before DEFEATED comes up.")]
         [SerializeField] private float defeatedPause = 0.35f;
+        [Tooltip("Won: after the enemy's KO fall, a beat before the CONTINUE sign comes up.")]
+        [SerializeField] private float continuePause = 0.5f;
 
         public int RankIndex => rankIndex;
         private string RankName =>
@@ -65,7 +72,8 @@ namespace RogueProtocol.Gameplay
 
         private TrainingHud _hud;
         private TrainingFighter _fighter;
-        private bool _over;
+        private TrainingDummy _enemy;
+        private bool _over, _leaving;
 
         /// <summary>
         /// Play pressed with a stage scene open: it has no camera or fighters of its own (the arena loads it), so
@@ -96,10 +104,11 @@ namespace RogueProtocol.Gameplay
             if (kitRoot == null) return;
 
             _fighter = kitRoot.GetComponentInChildren<TrainingFighter>(true);
-            var enemy = kitRoot.GetComponentInChildren<TrainingDummy>(true);
+            var enemy = _enemy = kitRoot.GetComponentInChildren<TrainingDummy>(true);
             if (enemy != null && enemyIdle != null && enemyIdle.Length > 0)
             {
                 enemy.BecomeEnemy(enemyIdle, enemyIdleFps, enemyMoves);
+                if (enemyDeath != null && enemyDeath.Length > 0) enemy.SetDeath(enemyDeath, enemyDeathFps);
                 if (hud != null) hud.SetDummyName(HudName);
             }
             if (enemy != null) enemy.KnockedOut += () => End(true, enemy.HeadPosition());
@@ -110,17 +119,40 @@ namespace RogueProtocol.Gameplay
         {
             if (_over) return;
             _over = true;
-            if (_fighter != null) _fighter.InputLocked = true;
-            if (won) CampaignRoster.MarkDefeated(rankIndex);
-
             if (!won)
             {
+                if (_fighter != null) _fighter.InputLocked = true;
                 StartCoroutine(Defeated());
                 return;
             }
+            CampaignRoster.MarkDefeated(rankIndex);
             if (_hud != null)
                 _hud.Popup($"{RankName} ELIMINATED", at + Vector3.up * 1.6f, new Color(0.25f, 0.95f, 0.7f), 60);
-            StartCoroutine(ReturnToCampaign());
+            StartCoroutine(Won());
+        }
+
+        /// <summary>
+        /// Won: the enemy's KO fall plays out (the player can still move), then the CONTINUE sign; the stage ends when
+        /// the player walks off to the right, presses Enter or clicks it.
+        /// </summary>
+        private IEnumerator Won()
+        {
+            yield return new WaitForSeconds((_enemy != null ? _enemy.DeathSeconds : 0f) + continuePause);
+            if (_hud != null) _hud.ShowContinue(Leave);
+            else Leave();
+            while (!_leaving)
+            {
+                if (_fighter != null && _fighter.Grounded && _fighter.Position.x >= _fighter.ArenaRight - 0.05f) Leave();
+                yield return null;
+            }
+        }
+
+        private void Leave()
+        {
+            if (_leaving) return;
+            _leaving = true;
+            if (_fighter != null) _fighter.InputLocked = true;
+            SceneLoader.Load(SceneNames.Campaign);
         }
 
         /// <summary>Knocked out: the fighter's death fall plays out, then DEFEATED, then back to the campaign.</summary>

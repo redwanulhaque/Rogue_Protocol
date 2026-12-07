@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 9
-  spritePivot: {x: 0.4805, y: 0.0278}
+  spritePivot: {x: 0.5, y: 0.0273}
   spritePixelsToUnits: 108
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -118,10 +118,10 @@ TextureImporter:
       name: Idle_010_0
       rect:
         serializedVersion: 2
-        x: 3
-        y: 10
-        width: 416
-        height: 506
+        x: 20
+        y: 9
+        width: 448
+        height: 486
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

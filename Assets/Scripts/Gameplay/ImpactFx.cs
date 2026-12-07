@@ -42,6 +42,17 @@ namespace RogueProtocol.Gameplay
             if (_camera != null && _shakeLeft > 0f) _camera.position = _cameraHome;
         }
 
+        /// <summary>The scene's soft glow sprite, ring sprite and unlit sprite material, for other effects (ElectroStrike).</summary>
+        public static Sprite GlowSprite => _instance != null ? _instance.glow : null;
+        public static Sprite RingSprite => _instance != null ? (_instance.ring != null ? _instance.ring : _instance.glow) : null;
+        public static Material SpriteMaterial => _instance != null ? _instance.material : null;
+
+        /// <summary>Shakes the camera for <paramref name="seconds"/> by up to <paramref name="amount"/> units.</summary>
+        public static void ShakeCamera(float seconds, float amount)
+        {
+            if (_instance != null) _instance.Shake(seconds, amount);
+        }
+
         /// <summary>An impact at <paramref name="at"/>; sparks fly toward <paramref name="direction"/> (+1 right, -1 left).</summary>
         public static void Spawn(Vector3 at, float direction, bool heavy)
         {

@@ -61,10 +61,11 @@ namespace RogueProtocol.Audio
             go.SetActive(true);
         }
 
-        /// <summary>The training arena always stops it (it has its own room tone), even if a list saved in a scene
-        /// still holds an old scene name.</summary>
+        /// <summary>The training arena always stops it (it has its own room tone), and so do the campaign's screens
+        /// (they have their own music, CampaignMusic), even if a list saved in a scene still holds an old scene name.</summary>
         private static bool StopsIn(string sceneName, string[] stops) =>
-            sceneName == SceneNames.Gameplay || (stops != null && System.Array.IndexOf(stops, sceneName) >= 0);
+            sceneName == SceneNames.Gameplay || CampaignMusic.PlaysIn(sceneName) ||
+            (stops != null && System.Array.IndexOf(stops, sceneName) >= 0);
 
         /// <summary>
         /// Keep the music from starting on its own (call from Awake; the music starts in Start).

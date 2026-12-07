@@ -77,6 +77,9 @@ def main(raw_dir):
         info["attacks"] = atk
     with open(os.path.join(OUT_DIR, "Enemy.json"), "w") as fh:
         json.dump(info, fh, indent=2)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import enemy_card_box
+    enemy_card_box.add_idle_box(OUT_DIR)          # where his body is in the idle frames, for his campaign card
     print(f"{len(paths)} frames at {w}x{h}, pivot {pivot}, ppu {ppu:.1f}")
 
 

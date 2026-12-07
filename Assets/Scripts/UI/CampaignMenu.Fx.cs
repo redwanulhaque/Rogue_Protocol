@@ -75,9 +75,14 @@ namespace RogueProtocol.UI
                 rt.gameObject.AddComponent<CardPointer>().Init(this, i);
 
                 bool open = CampaignRoster.IsUnlocked(i);
-                // The idle frames face right; the cards' enemies face left (toward the chain's start).
-                if (open && card.idleFrames != null && card.idleFrames.Length > 0 && card.silhouette != null)
+                // The idle frames face right; the cards' enemies face left (toward the chain's start). Locked, the
+                // card shows the same figure, still and dark (a silhouette), at the size it will have when it opens.
+                if (card.idleFrames != null && card.idleFrames.Length > 0 && card.idleFrames[0] != null && card.silhouette != null)
+                {
+                    if (!open) card.silhouette.sprite = card.idleFrames[0];
+                    FitIdle(card);
                     card.silhouette.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+                }
                 if (!open)
                 {
                     // CLASSIFIED decrypts as its card lands.
@@ -111,6 +116,43 @@ namespace RogueProtocol.UI
             for (int i = 0; i < _linkColor.Length; i++) _linkColor[i] = links[i] != null ? links[i].color : Color.white;
 
             _nextRescramble = _openedAt + 3.5f;
+        }
+
+        /// <summary>
+        /// The idle frames are cropped for every move (a stride, a jump), so the standing body is only part of each
+        /// frame. Scales the frames so the body (card.idleBox) is as big as the card's figure area allows: as tall as
+        /// it, or as wide (a wide stance, spread wings), whichever comes first; feet on the name plate, centred. The
+        /// mask only trims a fingertip or wing tip that just reaches past the card's sides.
+        /// </summary>
+        private static void FitIdle(Card card)
+        {
+            var box = card.idleBox;
+            var sprite = card.idleFrames[0];
+            if (box.z <= box.x || box.w <= box.y || sprite == null) return;
+            var rt = card.silhouette.rectTransform;
+            var area = rt.rect.size;
+            var areaCentre = rt.anchoredPosition;
+
+            // A mask the size of the figure area, in the image's place; the image moves into it.
+            var mask = new GameObject("FigureMask", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+            mask.SetParent(rt.parent, false);
+            mask.SetSiblingIndex(rt.GetSiblingIndex());
+            mask.anchorMin = rt.anchorMin;
+            mask.anchorMax = rt.anchorMax;
+            mask.pivot = new Vector2(0.5f, 0.5f);
+            mask.sizeDelta = area;
+            mask.anchoredPosition = areaCentre;
+            rt.SetParent(mask, false);
+
+            const float fill = 0.94f;                                   // a little headroom under the name row
+            const float sides = 1.06f;                                  // may just touch the card's sides
+            var px = sprite.rect.size;
+            float scale = Mathf.Min(area.y * fill / ((box.w - box.y) * px.y), area.x * sides / ((box.z - box.x) * px.x));
+            card.silhouette.preserveAspect = false;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2((box.x + box.z) * 0.5f, box.y);      // the body's bottom centre (the flip keeps it there)
+            rt.sizeDelta = px * scale;
+            rt.anchoredPosition = new Vector2(0f, -area.y * 0.5f);
         }
 
         private void UpdateFx()

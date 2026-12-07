@@ -1,9 +1,10 @@
 """Turns the raw renders from Tools/electro_enemy_frames.py into ELECTRO's (the SOLDIER, stage 2) arena sprites: the
 same processing as GRUNT's (Tools/make_grunt_enemy_frames.py), except that he is filmed facing right already (no flip).
 
-Crops every frame (Idle, Run, CrouchWalk, Crouch, Jump) to one shared box, scales them to the arena's pixels per unit
+Crops every frame (Idle, Run, CrouchWalk, Crouch, Jump, and the attacks Jab, Elbow, Kick) to one shared box, scales them to the arena's pixels per unit
 (the renders are 2x) and sharpens them. Writes Assets/Art/Campaign/Stages/Stage_2_SOLDIER/Frames/<Prefix>_NN(N).png
-and Enemy.json (pivot, pixelsPerUnit, idleFps, runFps, crouchWalkFps, crouchFps, runSpeed, crouchWalkSpeed).
+and Enemy.json (pivot, pixelsPerUnit, idleFps, runFps, crouchWalkFps, crouchFps, runSpeed, crouchWalkSpeed, and
+attacks: per attack its frames, hits and fps).
 
 Run:  python Tools/make_electro_enemy_frames.py <raw_dir>
 """
@@ -24,7 +25,7 @@ PAD = 12
 def main(raw_dir):
     with open(os.path.join(raw_dir, "pivot.json")) as fh:
         pv = json.load(fh)
-    paths = sorted(p for pre in ("Idle", "Run", "CrouchWalk", "Crouch", "Jump")
+    paths = sorted(p for pre in ("Idle", "Run", "CrouchWalk", "Crouch", "Jump", "Jab", "Elbow", "Kick")
                    for p in glob.glob(os.path.join(raw_dir, pre + "_*.png")))
     boxes = []
     for p in paths:
@@ -70,6 +71,9 @@ def main(raw_dir):
         info["attacks"] = atk
     with open(os.path.join(OUT_DIR, "Enemy.json"), "w") as fh:
         json.dump(info, fh, indent=2)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import enemy_card_box
+    enemy_card_box.add_idle_box(OUT_DIR)          # where his body is in the idle frames, for his campaign card
     print(f"{len(paths)} frames at {w}x{h}, pivot {pivot}, ppu {ppu:.1f}")
 
 
@@ -78,7 +82,8 @@ PORTRAIT_HEIGHT = 939      # GRUNT's card portrait's height
 
 def portrait(raw_dir):
     """Portrait.png (raw_dir from electro_enemy_frames.py ... portrait): cropped to him, scaled to GRUNT's portrait
-    height and sharpened, into the stage folder (the campaign card and the VS screen use it)."""
+    height and sharpened, into the stage folder (the campaign card and the VS screen use it). Not mirrored: he
+    stands nearly chest-on, and a mirror would reverse the RP logo on his suit."""
     with Image.open(os.path.join(raw_dir, "Portrait.png")) as im:
         im = im.convert("RGBA")
     im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())

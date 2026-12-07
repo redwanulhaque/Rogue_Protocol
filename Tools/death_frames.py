@@ -7,6 +7,8 @@ are, the body travels back in the picture), and stops once he lies still (the ga
 A lying body is much wider than a standing one, so the camera is widened for these frames only (same pixels per
 metre); they are cropped on their own by Tools/make_death_frames.py, so the other frames keep their boxes.
 Writes <raw_dir>/death.json: the feet point in render pixels, pxPerMetre, playback fps and frame count.
+The campaign's GRUNT uses it too (Tools/grunt_enemy_frames.py <raw_dir> death), with his own clip ("Zombie Death"):
+run() takes the clip, its frames and speed, and which way he falls on screen.
 """
 import json
 import math
@@ -43,10 +45,10 @@ def _hips_rest(armature):
     return armature.data.bones['mixamorig:Hips'].head_local.length
 
 
-def _load(arm):
+def _load(arm, clip=CLIP):
     """The clip, its hip travel rescaled to this body (rotations carry over)."""
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.fbx(filepath=CLIP)
+    bpy.ops.import_scene.fbx(filepath=clip)
     objs = [o for o in bpy.data.objects if o not in before]
     theirs = [o for o in objs if o.type == 'ARMATURE'][0]
     act = theirs.animation_data.action
@@ -112,14 +114,15 @@ class _Floor:
             bpy.context.view_layer.update()
 
 
-def run(g, test=False):
+def run(g, test=False, clip=CLIP, first=FIRST, last=LAST, speed=SPEED, back=-1.0):
+    """back: the screen direction he falls toward (-1: screen left, as the fighters, filmed facing right)."""
     arm, sc, cam = g["arm"], g["sc"], g["cam"]
     set_frame, capture, apply_blend, pin_feet = g["set_frame"], g["capture"], g["apply_blend"], g["pin_feet"]
     out_dir, HOME, ACT = g["out_dir"], g["HOME"], g["ACT"]
     ss = g["ss"]
     from bpy_extras.object_utils import world_to_camera_view
 
-    act = _load(arm)
+    act = _load(arm, clip)
 
     # Widen the camera, keeping its pixels per metre, and move it back over where he will lie.
     px_per_m = sc.render.resolution_x / cam.data.ortho_scale
@@ -129,7 +132,7 @@ def run(g, test=False):
     cam.data.ortho_scale = res / px_per_m
     sc.render.resolution_x = sc.render.resolution_y = res
     screen_x = cam.matrix_world.to_3x3() @ Vector((1.0, 0.0, 0.0))
-    cam.location = cam.location - screen_x * BACK_SHIFT + Vector((0.0, 0.0, -0.4))
+    cam.location = cam.location + screen_x * (back * BACK_SHIFT) + Vector((0.0, 0.0, -0.4))
     bpy.context.view_layer.update()
 
     def render(name):
@@ -139,16 +142,16 @@ def run(g, test=False):
     s0 = int(ACT["stance"].frame_range[0])
     set_frame(ACT["stance"], s0); pin_feet(); stance, stance_loc = capture(), arm.location.copy()
     floor = _Floor(); floor.settle(arm)          # the stance's soles set the floor
-    set_frame(act, FIRST); pin_feet(); start, loc = capture(), arm.location.copy()
+    set_frame(act, first); pin_feet(); start, loc = capture(), arm.location.copy()
 
-    frames, f = [], float(FIRST)
-    step = CLIP_FPS * SPEED / PLAY_FPS
-    while f < LAST:
+    frames, f = [], float(first)
+    step = CLIP_FPS * speed / PLAY_FPS
+    while f < last:
         frames.append(f)
         f += step
-    frames.append(float(LAST))
+    frames.append(float(last))
     if test:
-        frames = frames[::6] + [float(LAST)]
+        frames = frames[::6] + [float(last)]
 
     n = 0
     for i in range(EASE_IN):

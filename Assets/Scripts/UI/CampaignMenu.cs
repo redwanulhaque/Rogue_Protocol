@@ -27,6 +27,9 @@ namespace RogueProtocol.UI
             [Tooltip("The enemy's idle loop (their arena frames, facing right): played on the card while it's open.")]
             public Sprite[] idleFrames;
             public float idleFps = 30f;
+            [Tooltip("Where the body is in the idle frames (x0, y0, x1, y1, fractions from the bottom-left; Enemy.json " +
+                     "idleBox): the card scales the frames so the body fills it. Zero: the frames keep the card's own fit.")]
+            public Vector4 idleBox;
             [Tooltip("The light behind the silhouette.")]
             public Image backlight;
             public Text status;

@@ -11,6 +11,9 @@ namespace RogueProtocol.Gameplay
     /// by an AI pressing its own "W A S D" (see <see cref="Think"/>); with attacks it also fights: normal attacks
     /// when the player is in reach, and now and then its special (telegraphed by a crouch and a glow). How well it
     /// fights follows the difficulty picked for the campaign (see Brain).
+    /// ELECTRO's special is the sky strike instead (EnemyMoves.skyStrike): he crouches with a crackling glow, leaps off
+    /// the top of the screen, and from up there hurls a ball of lightning at where the player stood (ElectroStrike:
+    /// a target ring and a half-second warning to get out of it, or block), then drops back down.
     /// </summary>
     public class TrainingDummy : MonoBehaviour, IHittable
     {
@@ -82,6 +85,23 @@ namespace RogueProtocol.Gameplay
             if (pad != null) pad.gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// Campaign: the enemy's KO fall (facing right, the feet point as pivot), played once when knocked out; the
+        /// last frame holds (lying still). Without it a knocked-out enemy just dims.
+        /// </summary>
+        public void SetDeath(Sprite[] frames, float fps)
+        {
+            _death = frames;
+            _deathFps = fps;
+        }
+
+        /// <summary>Campaign: knocked out (falling, or lying still). The player can walk past (and over) him.</summary>
+        public bool Down => _solid && _state == State.Resetting;
+        /// <summary>How long the KO fall takes to play (0 without death frames).</summary>
+        public float DeathSeconds => Has(_death) ? _death.Length / Mathf.Max(1f, _deathFps) : 0f;
+        /// <summary>High in the air (jumping, or up off the screen): the player walks under it.</summary>
+        public bool Airborne => _jumpY > 1.2f;
+
         /// <summary>Connects the arena's HUD (the kit is its own scene, loaded next to the arena).</summary>
         public void SetHud(TrainingHud arenaHud) => hud = arenaHud;
 
@@ -97,6 +117,11 @@ namespace RogueProtocol.Gameplay
         private bool _facingRight;
         private Vector3 _home, _bodyScale;
 
+        // Campaign KO fall (see SetDeath).
+        private Sprite[] _death;
+        private float _deathFps = 30f, _deathFrame = -1f;
+        private float _deathMinX = float.MinValue, _deathMaxX = float.MaxValue;   // where he can lie fully on screen
+
         // Moving enemy: its own "keys" (set by Think), physics and animation, as TrainingFighter's.
         private EnemyMoves _moves;
         private float _input;                       // A / D: -1, 0, 1
@@ -109,6 +134,13 @@ namespace RogueProtocol.Gameplay
         private int _nextHit;
         private bool _attackFacingRight;
         private enum Plan { Wait, Approach, Hover, BackOff, Crouch, CrouchWalk, Jump }
+
+        // The sky strike (EnemyMoves.skyStrike): crouch, leap off the screen, the ball (ElectroStrike), drop back down.
+        private enum Sky { None, Windup, Rise, Aim, Return }
+        private Sky _sky;
+        private float _skyTimer;
+        private bool _strikeDone;
+        private const float SkyWindup = 0.4f, SkyLaunchSpeed = 30f, SkyReturnDelay = 0.35f;
         private Plan _plan;
         private float _planDir;
 
@@ -131,7 +163,12 @@ namespace RogueProtocol.Gameplay
         {
             float dt = Time.deltaTime;
             _flash = Mathf.Max(0f, _flash - dt);
-            if (_moves != null)
+            if (_moves != null && _sky != Sky.None)
+            {
+                _input = 0f; _crouchHeld = false; _jumpPressed = false;
+                UpdateSky(dt);
+            }
+            else if (_moves != null)
             {
                 if (Active) Think(dt);
                 else { _input = 0f; _crouchHeld = false; _jumpPressed = false; }
@@ -139,8 +176,9 @@ namespace RogueProtocol.Gameplay
                 Move(dt);
                 if (_attack != null) UpdateAttack(dt);
             }
+            // (Falling / lying after a KO, he keeps the way he faced when he went down.)
             if (_attack != null) _facingRight = _attackFacingRight;
-            else if (target != null && (_moves == null || (_input == 0f && _grounded)))
+            else if (_deathFrame < 0f && target != null && (_moves == null || (_input == 0f && _grounded)))
                 _facingRight = target.Position.x > transform.position.x;
 
             // Knock-back shove springs back to its spot; a lift (uppercut) falls back to the floor.
@@ -170,7 +208,7 @@ namespace RogueProtocol.Gameplay
                     if (resetSound != null) RogueProtocol.Audio.UiAudio.Play(resetSound, 0.5f);
                     if (hud != null) hud.Popup("DUMMY RESET", HeadPosition(), holoColor, 30);
                 }
-                frame = IdleFrame(0f);
+                frame = _deathFrame >= 0f ? DeathFrame(dt) : IdleFrame(0f);
             }
             else frame = (_moves != null ? MoveFrame(dt) : null) ?? IdleFrame(dt);
 
@@ -196,7 +234,13 @@ namespace RogueProtocol.Gameplay
             if (_solid)
             {
                 if (_flash > 0f) return SolidHitColor;
-                if (_state == State.Resetting) return SolidDownColor;
+                if (_state == State.Resetting) return _deathFrame >= 0f ? SolidColor : SolidDownColor;
+                // The sky strike's wind-up: an electric-blue glow flickers while he crouches to leap.
+                if (_sky == Sky.Windup)
+                {
+                    float pulse = Random.value < 0.25f ? 1f : 0.5f + 0.5f * Mathf.Sin(Time.time * 50f);
+                    return Color.Lerp(SolidColor, new Color(0.35f, 0.85f, 1f, 1f), 0.3f + 0.45f * pulse);
+                }
                 // The special's wind-up: an orange glow pulses while he crouches to spring.
                 if (_attack != null && _moves != null && _attack == _moves.special && _attackFrame < _attack.travelFrames.x)
                 {
@@ -474,8 +518,12 @@ namespace RogueProtocol.Gameplay
 
             float x = Mathf.Clamp(_home.x + _vx * dt, arenaBounds.x, arenaBounds.y);
             if (x <= arenaBounds.x || x >= arenaBounds.y) _vx = 0f;
+            // Knocked out by a screen edge: slides in while he falls, so all of him lies on screen.
+            if (_deathFrame >= 0f && _deathMinX <= _deathMaxX)
+                x = Mathf.MoveTowards(x, Mathf.Clamp(x, _deathMinX, _deathMaxX), 4f * dt);
+            bool down = Down;                           // the player walks past a knocked-out enemy
             // Keeps its distance from the player, unless one of them is jumping over the other.
-            if (target != null && _jumpY < 1.2f && target.Grounded)
+            if (!down && target != null && !Airborne && target.Grounded)
             {
                 float ox = target.Position.x;
                 if (Mathf.Abs(x - ox) < bodySpacing)
@@ -493,7 +541,7 @@ namespace RogueProtocol.Gameplay
                 float seconds = Mathf.Max(1, _attack.travelFrames.y - _attack.travelFrames.x) / Mathf.Max(1f, _attack.fps);
                 x = Mathf.Clamp(x + (_attackFacingRight ? 1f : -1f) * _attack.travel / seconds * dt, arenaBounds.x, arenaBounds.y);
             }
-            if (target != null && _jumpY < 1.2f && target.Grounded && Mathf.Abs(x - target.Position.x) < bodySpacing)
+            if (!down && target != null && !Airborne && target.Grounded && Mathf.Abs(x - target.Position.x) < bodySpacing)
             {
                 float ox = target.Position.x, side = _home.x <= ox ? -1f : 1f;
                 if (ox + side * bodySpacing < arenaBounds.x || ox + side * bodySpacing > arenaBounds.y) side = -side;
@@ -560,11 +608,27 @@ namespace RogueProtocol.Gameplay
 
         private static bool Has(Sprite[] frames) => frames != null && frames.Length > 0;
 
-        private bool CanSpecial(float dist) =>
-            _moves.special != null && _moves.special.Usable && _specialRest <= 0f && dist > 2.5f && dist < 7f;
+        private bool CanSpecial(float dist)
+        {
+            if (_specialRest > 0f) return false;
+            if (_moves.skyStrike) return dist > 2f;                  // from anywhere: it comes down where they stand
+            return _moves.special != null && _moves.special.Usable && dist > 2.5f && dist < 7f;
+        }
 
         private void StartSpecial(float towards)
         {
+            if (_moves.skyStrike)
+            {
+                _sky = Sky.Windup;
+                _skyTimer = 0f;
+                _strikeDone = false;
+                _attack = null;
+                _vx = 0f;
+                _facingRight = towards > 0f;
+                _specialRest = Random.Range(_brain.specialRest.x, _brain.specialRest.y);
+                if (hud != null) hud.Popup("ELECTRO STRIKE!", HeadPosition() + Vector3.up * 0.5f, new Color(0.35f, 0.85f, 1f), 40);
+                return;
+            }
             StartAttack(_moves.special, towards);
             _specialRest = Random.Range(_brain.specialRest.x, _brain.specialRest.y);
             if (hud != null) hud.Popup("HURRICANE KICK!", HeadPosition() + Vector3.up * 0.5f, new Color(1f, 0.55f, 0.15f), 40);
@@ -638,6 +702,80 @@ namespace RogueProtocol.Gameplay
             }
         }
 
+        /// <summary>
+        /// The sky strike, step by step: the crouch (hit him now and it's off), the leap off the top of the screen,
+        /// the ball (ElectroStrike: a half-second warning, then it comes down on the ring), and the drop back down to
+        /// where he left, landing heavily. Off the screen he can't be hit.
+        /// </summary>
+        private void UpdateSky(float dt)
+        {
+            var cam = Camera.main;
+            float top = cam != null && cam.orthographic ? cam.transform.position.y + cam.orthographicSize : _home.y + 12f;
+            float offScreen = top - _home.y + 1.5f;                   // his feet above the top edge
+            int lastCrouch = Mathf.Max(0, (_moves.crouch?.Length ?? 1) - 1);
+            switch (_sky)
+            {
+                case Sky.Windup:
+                    _skyTimer += dt;
+                    _crouchFrame = Mathf.MoveTowards(_crouchFrame, lastCrouch, _moves.crouchFps * dt);
+                    if (_skyTimer >= SkyWindup)
+                    {
+                        _sky = Sky.Rise;
+                        _grounded = false;
+                        _vy = SkyLaunchSpeed;
+                        _crouchFrame = 0f;
+                        ImpactFx.Spawn(transform.position + Vector3.up * 0.3f, _facingRight ? 1f : -1f, true);
+                    }
+                    break;
+                case Sky.Rise:
+                    _jumpY += _vy * dt;
+                    if (_jumpY >= offScreen)
+                    {
+                        _sky = Sky.Aim;
+                        float aimX = target != null ? target.Position.x : _home.x;
+                        var ground = new Vector3(aimX, _home.y, 0f);
+                        var sky = new Vector3(Mathf.Lerp(_home.x, aimX, 0.35f), top - 1.3f, 0f);
+                        ElectroStrike.Launch(sky, ground, _moves.skyStrikeWarning, _moves.skyStrikeRadius, StrikeLanded);
+                    }
+                    break;
+                case Sky.Aim:
+                    if (_strikeDone && (_skyTimer += dt) >= SkyReturnDelay)
+                    {
+                        _sky = Sky.Return;
+                        _jumpY = offScreen;
+                        _vy = -8f;
+                    }
+                    break;
+                case Sky.Return:
+                    _vy = Mathf.Max(_vy - fallGravity * dt, -maxFallSpeed * 1.6f);
+                    _jumpY += _vy * dt;
+                    if (_jumpY <= 0f)
+                    {
+                        _jumpY = 0f; _vy = 0f; _grounded = true;
+                        _sky = Sky.None;
+                        if (Has(_moves.crouch)) _landingFrame = Mathf.Min(10, lastCrouch);
+                        ImpactFx.Landing(new Vector3(_home.x, _home.y, 0f));
+                        _attackRest = Random.Range(_brain.attackRest.x, _brain.attackRest.y);
+                        _thinkTimer = 0f;
+                    }
+                    break;
+            }
+        }
+
+        /// <summary>The ball came down at <paramref name="ground"/>: the player inside the blast takes the hit (a block
+        /// facing it takes it on the guard).</summary>
+        private void StrikeLanded(Vector3 ground)
+        {
+            _strikeDone = true;
+            _skyTimer = 0f;
+            if (target == null) return;
+            var them = target.Position;
+            if (Mathf.Abs(them.x - ground.x) > _moves.skyStrikeRadius) return;
+            float push = them.x >= ground.x ? 1f : -1f;
+            var result = target.ReceiveHit(_moves.skyStrikeDamage * _brain.damage, push);
+            if (result == HitResult.Hit) HitStop.Trigger(0.12f);
+        }
+
         /// <summary>One hit of the attack: lands if the player is in front, in reach and not above it.</summary>
         private void LandHit(EnemyAttack a)
         {
@@ -654,6 +792,34 @@ namespace RogueProtocol.Gameplay
                 bool heavy = a.damage >= 8f;
                 HitStop.Trigger(heavy ? 0.09f : 0.055f);
                 ImpactFx.Spawn(them + new Vector3(-facing * 0.45f, a.impactHeight, 0f), facing, heavy);
+            }
+        }
+
+        /// <summary>The KO fall: holds its first (standing) frame until he has landed, then plays once and holds the last.</summary>
+        private Sprite DeathFrame(float dt)
+        {
+            if (_grounded && _lift <= 0f) _deathFrame += _deathFps * dt;
+            return _death[Mathf.Clamp((int)_deathFrame, 0, _death.Length - 1)];
+        }
+
+        /// <summary><paramref name="hitDirection"/>: the way the knockout blow pushed (+1 right): he turns to face it
+        /// and falls back, away from it.</summary>
+        private void StartDeath(float hitDirection)
+        {
+            _deathFrame = 0f;
+            if (hitDirection != 0f) _facingRight = hitDirection < 0f;
+            _tilt = 0f;                                 // the fall has its own recoil
+            _tiltVelocity = 0f;
+            _glitch = 0f;
+            var cam = Camera.main;
+            if (cam != null && cam.orthographic && _bodyScale.x > 0f)
+            {
+                float halfWidth = cam.orthographicSize * cam.aspect;
+                var bounds = _death[_death.Length - 1].bounds;             // relative to the feet (the pivot)
+                float behind = -bounds.min.x * _bodyScale.x + 0.3f, ahead = bounds.max.x * _bodyScale.x + 0.3f;
+                float left = cam.transform.position.x - halfWidth, right = cam.transform.position.x + halfWidth;
+                _deathMinX = _facingRight ? left + behind : left + ahead;
+                _deathMaxX = _facingRight ? right - ahead : right - behind;
             }
         }
 
@@ -684,6 +850,8 @@ namespace RogueProtocol.Gameplay
         public HitResult ReceiveHit(float damage, float direction)
         {
             if (_state == State.Resetting) return HitResult.Ignored;
+            if (_sky == Sky.Rise || _sky == Sky.Aim || _sky == Sky.Return) return HitResult.Ignored;   // up off the screen
+            if (_sky == Sky.Windup) { _sky = Sky.None; _crouchFrame = 0f; }   // caught in the crouch: the strike is off
             _health -= damage;
             _flash = 0.08f;
             if (_moves != null)
@@ -702,6 +870,7 @@ namespace RogueProtocol.Gameplay
                 _health = 0f;
                 _state = State.Resetting;
                 _timer = 1.5f;
+                if (_solid && Has(_death)) StartDeath(direction);
                 if (hud != null) hud.Popup("K.O.", HeadPosition() + Vector3.up * 0.6f, new Color(1f, 0.3f, 0.8f), 56);
                 if (koSound != null) RogueProtocol.Audio.UiAudio.Play(koSound, 0.8f);
                 KnockedOut?.Invoke();
@@ -729,6 +898,15 @@ namespace RogueProtocol.Gameplay
         public EnemyAttack jab, elbow, kick;
         [Tooltip("The special: telegraphed, carries him forward (travel), keeps going when hit.")]
         public EnemyAttack special;
+
+        [Header("Sky strike (ELECTRO): replaces the special")]
+        [Tooltip("Leaps off the screen and hurls a ball of lightning at where the player stood.")]
+        public bool skyStrike;
+        public float skyStrikeDamage = 18f;
+        [Tooltip("Half-width of the blast on the floor (arena units).")]
+        public float skyStrikeRadius = 2.4f;
+        [Tooltip("Seconds from the target ring appearing to the ball coming down: the player's time to react.")]
+        public float skyStrikeWarning = 0.5f;
 
         public bool Usable => run != null && run.Length > 0;
     }

@@ -8,13 +8,17 @@ frames keep theirs. Writes Death_NN.png and Death.json:
   fps            playback rate; the game holds the last frame (lying still)
 
 Run:  python Tools/make_death_frames.py <raw_dir> <fighter number 1-4>
+The campaign's GRUNT (Tools/grunt_enemy_frames.py <raw_dir> death):
+      python Tools/make_death_frames.py <raw_dir> grunt
+writes Assets/Art/Campaign/Stages/Stage_1_GRUNT/DeathFrames, flipped to face right like his other frames (he is
+filmed facing left).
 """
 import glob
 import json
 import os
 import sys
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARENA_PPU = 108.0
@@ -27,7 +31,12 @@ FADE = 0.03          # fading out over this many metres (AQUASTAR's hair lies th
 def main(raw_dir, fighter):
     with open(os.path.join(raw_dir, "death.json")) as fh:
         dv = json.load(fh)
-    upm = UNITS_PER_METRE[fighter]
+    if fighter == "grunt":
+        upm, mirror = 2.2, True
+        out_dir = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", "Stage_1_GRUNT", "DeathFrames")
+    else:
+        upm, mirror = UNITS_PER_METRE[fighter], False
+        out_dir = os.path.join(ROOT, "Assets", "Art", "Characters", f"Fighter{fighter}", "DeathFrames")
     paths = sorted(glob.glob(os.path.join(raw_dir, "Death_*.png")))
     cut0 = dv["y"] + SINK * dv["pxPerMetre"]
     cut1 = cut0 + FADE * dv["pxPerMetre"]
@@ -55,7 +64,6 @@ def main(raw_dir, fighter):
     w = round((union[2] - union[0]) * downsample)
     h = round((union[3] - union[1]) * downsample)
 
-    out_dir = os.path.join(ROOT, "Assets", "Art", "Characters", f"Fighter{fighter}", "DeathFrames")
     os.makedirs(out_dir, exist_ok=True)
     for old in glob.glob(os.path.join(out_dir, "Death_*.png")):
         os.remove(old)
@@ -64,15 +72,19 @@ def main(raw_dir, fighter):
             small = under_floor_hidden(im).crop(union).resize((w, h), Image.LANCZOS)
         rgb = small.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.8, percent=80, threshold=1))
         rgb.putalpha(small.getchannel("A"))
+        if mirror:
+            rgb = ImageOps.mirror(rgb)
         rgb.save(os.path.join(out_dir, os.path.basename(p)), optimize=True)
 
     pivot = [(dv["x"] - union[0]) / (union[2] - union[0]), 1 - (dv["y"] - union[1]) / (union[3] - union[1])]
+    if mirror:
+        pivot[0] = 1 - pivot[0]
     ppu = dv["pxPerMetre"] * downsample / upm
     with open(os.path.join(out_dir, "Death.json"), "w") as fh:
         json.dump({"pivot": [round(pivot[0], 4), round(pivot[1], 4)], "pixelsPerUnit": round(ppu, 2),
                    "fps": dv["fps"]}, fh, indent=2)
-    print(f"Fighter{fighter}: {len(paths)} death frames at {w}x{h}, pivot {pivot}, ppu {ppu:.1f}")
+    print(f"{fighter}: {len(paths)} death frames at {w}x{h}, pivot {pivot}, ppu {ppu:.1f}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]))
+    main(sys.argv[1], sys.argv[2] if sys.argv[2] == "grunt" else int(sys.argv[2]))

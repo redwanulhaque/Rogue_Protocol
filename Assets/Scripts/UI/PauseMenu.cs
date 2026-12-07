@@ -15,6 +15,8 @@ namespace RogueProtocol.UI
     /// and a way out (campaign: ABORT MISSION, back to the chain of command; training: QUIT TO MENU). P or Escape
     /// resumes. Only while the fight is on: not during the intro or after a knockout (the fighter's input is locked).
     /// Keys: W/S or Up/Down pick, Enter or Space presses; mouse works too. Builds its overlay in code when opened.
+    /// In a campaign fight a settings (gear) button sits at the top of the screen between the two health bars and opens the
+    /// same menu (shown only while the menu could open: the fight is on).
     /// </summary>
     public class PauseMenu : MonoBehaviour
     {
@@ -45,6 +47,17 @@ namespace RogueProtocol.UI
         private TrainingIntro _intro;
 
         private bool IsOpen => _overlay != null;
+        private GameObject _topButton;            // campaign: SETTINGS between the health bars
+
+        private void Start()
+        {
+            if (GameSession.GameType == GameType.Campaign) BuildTopButton();
+        }
+
+        private void OnDestroy()
+        {
+            if (_topButton != null) Destroy(_topButton);
+        }
 
         private void OnDisable()
         {
@@ -53,6 +66,7 @@ namespace RogueProtocol.UI
 
         private void Update()
         {
+            if (_topButton != null) _topButton.SetActive(!IsOpen && !SettingsPanel.IsOpen && CanPause());
             if (SettingsPanel.IsOpen) return;               // settings handles its own keys; we're back when it closes
             var k = Keyboard.current;
             var pad = Gamepad.current;
@@ -164,6 +178,90 @@ namespace RogueProtocol.UI
             AddButton(panel, "SETTINGS", -70f, OpenSettings);
             AddButton(panel, campaign ? "ABORT MISSION" : "QUIT TO MENU", -180f, Leave);
             Select(0, false);
+        }
+
+        /// <summary>
+        /// The SETTINGS button at the top of the screen, between the two health bars, in the HUD's style: a dark
+        /// panel in a cyan frame with corner brackets around a gear icon.
+        /// </summary>
+        private void BuildTopButton()
+        {
+            _topButton = new GameObject("SettingsButtonCanvas", typeof(RectTransform));
+            var canvas = _topButton.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 60;                         // over the fight's HUD, under the pause menu
+            var scaler = _topButton.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            _topButton.AddComponent<GraphicRaycaster>();
+
+            var root = NewImage(_topButton.transform, "SettingsButton", new Color(0.02f, 0.05f, 0.1f, 0.85f));
+            var rt = root.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -85f);     // centred on the health bars (94-128 from the top)
+            rt.sizeDelta = new Vector2(52f, 52f);
+            AddFrame(root.transform, Cyan, 0.5f);
+            var gear = NewImage(root.transform, "Gear", Cyan);
+            gear.sprite = GearSprite();
+            gear.preserveAspect = true;
+            Stretch(gear.rectTransform);
+            gear.rectTransform.offsetMin = new Vector2(9f, 9f);
+            gear.rectTransform.offsetMax = new Vector2(-9f, -9f);
+            gear.raycastTarget = false;
+
+            var button = root.gameObject.AddComponent<Button>();
+            button.targetGraphic = root;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            var c = button.colors;
+            c.highlightedColor = new Color(0.75f, 1.6f, 1.7f);
+            c.pressedColor = Magenta;
+            c.colorMultiplier = 1.5f;
+            c.fadeDuration = 0.08f;
+            button.colors = c;
+            button.onClick.AddListener(() =>
+            {
+                if (IsOpen || !CanPause()) return;
+                UiAudio.Play(clickSound, 0.6f);
+                if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+                Open();
+            });
+            root.gameObject.AddComponent<PointerHover>().Entered = () =>
+            {
+                gear.rectTransform.localRotation *= Quaternion.Euler(0f, 0f, -22.5f);   // a tooth's turn
+                UiAudio.Play(hoverSound, 0.35f);
+            };
+            _topButton.SetActive(false);
+        }
+
+        private static Sprite _gear;
+
+        /// <summary>A white gear (8 teeth, a hole in the middle), antialiased, drawn once and tinted by the Image.</summary>
+        private static Sprite GearSprite()
+        {
+            if (_gear != null) return _gear;
+            const int n = 128;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[n * n];
+            float c = (n - 1) * 0.5f, outer = n * 0.48f, body = n * 0.36f, hole = n * 0.16f;
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = x - c, dy = y - c, r = Mathf.Sqrt(dx * dx + dy * dy);
+                float ang = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+                float local = Mathf.Repeat(ang + 22.5f, 45f) - 22.5f;            // angle from the nearest tooth's centre
+                float halfTooth = Mathf.Rad2Deg * (n * 0.075f) / Mathf.Max(r, 1f); // teeth keep a steady width
+                float ring = body - r;                                           // inside the gear's body
+                float tooth = Mathf.Min(outer - r, (halfTooth - Mathf.Abs(local)) * Mathf.Deg2Rad * r);
+                float edge = Mathf.Min(Mathf.Max(ring, tooth), r - hole);        // distance in from the nearest edge
+                byte a = (byte)(Mathf.Clamp01(edge + 0.5f) * 255f);
+                px[y * n + x] = new Color32(255, 255, 255, a);
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            _gear = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+            return _gear;
         }
 
         private void AddButton(Transform parent, string label, float y, Action press)

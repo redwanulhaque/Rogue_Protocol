@@ -3,15 +3,22 @@
 #   Model:  Assets/Art/Campaign/Stages/Stage_2_SOLDIER/electrowingsuit.fbx, unrigged: Tools/electro_rig.py gives it a
 #           Mixamo skeleton (GRUNT's, fitted to his body) and skins it, the wings fixed to his upper back.
 # He has no clips of his own: he plays SENTRY's Mixamo clips (SourceArt/Fighter1), the hips' travel scaled to his
-# height, rendered like GRUNT's moves (Tools/grunt_enemy_frames.py). No attacks yet.
-#   Idle_NNN       "Ready Idle" (a fighting stance), every frame, the last few eased back to the first so it loops
+# height, rendered like GRUNT's moves (Tools/grunt_enemy_frames.py).
+# His attacks are GRUNT's (his own Mixamo clips, Stage_1_GRUNT; ELECTRO's rig is GRUNT's skeleton, so they play as
+# they do on GRUNT), with GRUNT's timing: Jab_NN, Elbow_NN, Kick_NN, eased in from the idle stance, trimmed and sped
+# up, eased back out; attacks.json: per attack its frame count, hit frames and playback fps. No special.
+#   Idle_NNN       SENTRY's "Ready Idle" fighting stance (upright, fists up: it suits his slim build better than the
+#                  hunched brawler's "Standing Idle"), every frame (24 fps), the last few eased back to the first so it
+#                  loops
 #   Run_NN         "Running 1", travel removed (the game moves him)        48 fps (SUB = 2)
 #   CrouchWalk_NN  "Crouched Walking", travel removed
 #   Crouch_NN      "Crouched To Standing" backward: standing -> crouched
 #   Jump_NN        the airborne part of "Jumping", its height removed (the game's physics lifts him)
 #   moves.json     runSpeed / crouchWalkSpeed (metres per second, from the clips' travel), subframes
 # Run with Blender:
-#   blender -b --factory-startup -P Tools/electro_enemy_frames.py -- <out_dir> [test | movetest | moves | portrait]
+#   blender -b --factory-startup -P Tools/electro_enemy_frames.py -- <out_dir> [test | movetest | moves | idle | portrait | attacks | attacktest]
+# ("attacks": only the attacks, into a folder that already has his idle and moves; "attacktest": a few of their frames)
+# ("idle": only the idle loop, into a folder that already has his moves)
 # ("portrait": only Portrait.png, his stance three-quarters from the front facing left, for his campaign card and the
 #  VS screen; make_electro_enemy_frames.py crops it into the stage folder)
 # then:  python Tools/make_electro_enemy_frames.py <out_dir>
@@ -24,7 +31,8 @@ import electro_rig
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SENTRY = os.path.join(ROOT, "SourceArt", "Fighter1")
-IDLE_CLIP = "Ready Idle.fbx"
+IDLE_CLIP = os.path.join(SENTRY, "Ready Idle.fbx")
+IDLE_FPS = 24.0     # the idle clip's rate (as SENTRY's)
 MOVE_CLIPS = {"run": "Running 1.fbx", "crouchwalk": "Crouched Walking.fbx", "crouch": "Crouched To Standing.fbx",
               "jump": "Jumping.fbx"}
 MOVE_FPS = 24.0     # the Mixamo clips' rate
@@ -36,6 +44,18 @@ test = len(args) > 1 and args[1] == 'test'
 move_test = len(args) > 1 and args[1] == 'movetest'
 only_moves = len(args) > 1 and args[1] == 'moves'
 portrait = len(args) > 1 and args[1] == 'portrait'
+only_idle = len(args) > 1 and args[1] == 'idle'
+only_attacks = len(args) > 1 and args[1] == 'attacks'
+attack_test = len(args) > 1 and args[1] == 'attacktest'
+GRUNT_DIR = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", "Stage_1_GRUNT")
+ATTACK_CLIPS = {"jabcross": "Jab Cross.fbx", "elbow": "Elbow Punch.fbx", "kick": "Mma Kick.fbx"}
+# As GRUNT's (Tools/grunt_enemy_frames.py): (clip, prefix, first frame, last frame, hit frames, speed x the clip's).
+ATTACKS = [("jabcross", "Jab", 1, 37, (15, 22), 1.6), ("elbow", "Elbow", 1, 45, (23,), 1.5),
+           ("kick", "Kick", 1, 48, (30,), 1.5)]
+ATTACK_PLAY_FPS = 60
+ATTACK_CLIP_FPS = 30.0      # GRUNT's clips' rate
+ATTACK_EASE_IN = 6          # rendered frames from the idle stance into the attack's guard
+ATTACK_EASE_OUT = 8
 os.makedirs(out_dir, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -51,10 +71,10 @@ def fcurves(action):
     return list(action.fcurves)
 
 
-def load_move(name):
+def load_move(name):   # name: one of SENTRY's clips, or a full path
     """One of SENTRY's clips as an action for ELECTRO's rig: the bone rotations carry over as they are (same Mixamo
     skeleton); the hips' movement is scaled from SENTRY's height to his."""
-    objs = electro_rig._import(os.path.join(SENTRY, name))
+    objs = electro_rig._import(os.path.join(SENTRY, name))     # (an absolute path is used as it is)
     src = [o for o in objs if o.type == 'ARMATURE'][0]
     act = src.animation_data.action
     act.use_fake_user = True
@@ -69,8 +89,10 @@ def load_move(name):
 
 
 IDLE = load_move(IDLE_CLIP)
-CLIP_FPS = MOVE_FPS
-ACT = {key: load_move(clip) for key, clip in MOVE_CLIPS.items()} if not (test or portrait) else {}
+CLIP_FPS = IDLE_FPS
+ACT = {key: load_move(clip) for key, clip in MOVE_CLIPS.items()} if not (test or portrait or only_idle or only_attacks or attack_test) else {}
+if only_attacks or attack_test or not (test or portrait or only_idle):
+    ACT.update({key: load_move(os.path.join(GRUNT_DIR, clip)) for key, clip in ATTACK_CLIPS.items()})
 if arm.animation_data is None:
     arm.animation_data_create()
 
@@ -248,6 +270,51 @@ def move_frames():
         set_frame(f, ACT["jump"]); pin_hips(HIPS_STAND, keep_height=False); above_floor(); render(f"Jump_{n:02d}")
 
 
+def attack_frames():
+    """Jab / Elbow / Kick: eased in from the idle stance, the move sampled for ATTACK_PLAY_FPS at its speed, eased
+    out; one footing for the whole move (from its first frame) so a lunge reaches forward in the sprite."""
+    set_frame(i0); pin_feet(); idle_pose, idle_loc = capture(), arm.location.copy()
+    info = {}
+    for key, prefix, a, b, hits, speed in ATTACKS:
+        act = ACT[key]
+        set_frame(a, act); pin_feet(); start_pose, loc = capture(), arm.location.copy()
+        set_frame(b, act); end_pose = capture()
+        n = 0
+        for i in range(ATTACK_EASE_IN):
+            t = ss(i / ATTACK_EASE_IN)
+            apply_blend(idle_pose, start_pose, t); arm.location = idle_loc.lerp(loc, t)
+            bpy.context.view_layer.update(); render(f"{prefix}_{n:02d}"); n += 1
+        step = ATTACK_CLIP_FPS * speed / ATTACK_PLAY_FPS
+        frames, f = [], float(a)
+        while f < b:
+            frames.append(f); f += step
+        frames.append(float(b))
+        hit_index = [n + min(range(len(frames)), key=lambda i: abs(frames[i] - h)) for h in hits]
+        for f in frames:
+            set_frame(f, act); arm.location = loc; bpy.context.view_layer.update()
+            render(f"{prefix}_{n:02d}"); n += 1
+        for i in range(1, ATTACK_EASE_OUT + 1):
+            t = ss(i / ATTACK_EASE_OUT)
+            apply_blend(end_pose, idle_pose, t); arm.location = loc.lerp(idle_loc, t)
+            bpy.context.view_layer.update(); render(f"{prefix}_{n:02d}"); n += 1
+        info[prefix] = {"frames": n, "hits": hit_index, "fps": ATTACK_PLAY_FPS}
+    with open(os.path.join(out_dir, "attacks.json"), "w") as fh:
+        json.dump(info, fh, indent=2)
+    print("attacks:", info)
+
+
+if attack_test:
+    for key, prefix, a, b, hits, speed in ATTACKS:
+        act = ACT[key]
+        set_frame(a, act); pin_feet(); loc = arm.location.copy()
+        for f in (a, hits[0], b):
+            set_frame(f, act); arm.location = loc; bpy.context.view_layer.update(); render(f"at_{prefix}_{f:03d}")
+    sys.exit(0)
+
+if only_attacks:
+    attack_frames()
+    sys.exit(0)
+
 if move_test:
     air = jump_air()
     for key, frames in (("run", (1, 6, 12)), ("crouch", (1, 20)), ("crouchwalk", (1, 15)),
@@ -270,12 +337,10 @@ if only_moves:
     sys.exit(0)
 
 if portrait:
-    # Three-quarters from his front, facing screen left (like GRUNT's card art), lit like the fighters but mirrored.
-    for o in [o for o in sc.objects if o.type == 'LIGHT']:
-        bpy.data.objects.remove(o)
-    light(2.6, (0.95, 0.95, 1.0), (55, 0, 75)); light(3.4, (1.0, 0.25, 0.75), (75, 0, -120)); light(3.0, (0.2, 0.8, 1.0), (70, 0, 160))
+    # From his front: his stance turns his chest to the fighters' side, so he is filmed from there with their lights
+    # (nearly chest-on; not mirrored, which would reverse the RP logo on his suit).
     set_frame(i0); pin_feet()
-    a = math.radians(38)
+    a = math.radians(-40)
     cam.data.ortho_scale = 3.2
     look = Vector((HOME.x, HOME.y, 1.15))
     cam.location = look + Vector((math.sin(a) * 6, -math.cos(a) * 6, 0.6))
@@ -299,4 +364,6 @@ set_frame(i1 - BLEND); end = capture()
 for i in range(1, BLEND):
     apply_blend(end, start, ss(i / BLEND)); pin_feet(); render(f"Idle_{n:03d}"); n += 1
 print(f"rendered {n} idle frames")
-move_frames()
+if not only_idle:
+    move_frames()
+    attack_frames()

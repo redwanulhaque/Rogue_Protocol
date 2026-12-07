@@ -923,6 +923,45 @@ namespace RogueProtocol.EditorTools
             go.AddComponent<RogueProtocol.Audio.MenuMusic>().Configure(clip, 0.6f);
         }
 
+        private const string CampaignMusicFolder = "Assets/Art/Campaign/Music";
+
+        /// <summary>
+        /// The campaign's music (every song in Assets/Art/Campaign/Music): starts on this screen and carries on, in a
+        /// shuffled order, through the VS screen and the campaign's fights (CampaignMusic).
+        /// </summary>
+        private static void AddCampaignMusic()
+        {
+            var clips = new List<AudioClip>();
+            if (AssetDatabase.IsValidFolder(CampaignMusicFolder))
+            {
+                foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { CampaignMusicFolder }))
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    // Long music: stream it from disk, compressed, instead of decoding it all into memory.
+                    if (AssetImporter.GetAtPath(path) is AudioImporter importer &&
+                        importer.defaultSampleSettings.loadType != AudioClipLoadType.Streaming)
+                    {
+                        var settings = importer.defaultSampleSettings;
+                        settings.loadType = AudioClipLoadType.Streaming;
+                        settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                        settings.quality = 0.7f;
+                        importer.defaultSampleSettings = settings;
+                        importer.SaveAndReimport();
+                    }
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                    if (clip != null) clips.Add(clip);
+                }
+            }
+            if (clips.Count == 0)
+            {
+                Debug.LogWarning($"No campaign music found in {CampaignMusicFolder}");
+                return;
+            }
+            clips.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            var go = new GameObject("CampaignMusic", typeof(AudioSource));
+            go.AddComponent<RogueProtocol.Audio.CampaignMusic>().Configure(clips.ToArray(), 0.3f);
+        }
+
         // Area of the intro art covered by NeonSignOff.png, in pixels: x0, y0, x1, y1 (top-down).
         private static readonly Vector4 NeonOffCrop = new Vector4(955, 36, 1012, 352);
 
@@ -2057,6 +2096,20 @@ namespace RogueProtocol.EditorTools
                 .ToArray();
         }
 
+        /// <summary>Where an enemy's body is in their idle frames (Enemy.json "idleBox", made by
+        /// Tools/enemy_card_box.py), for their card; zero if it isn't known.</summary>
+        private static Vector4 EnemyIdleBox(int index)
+        {
+            string path = $"{CampaignArtFolder}Stages/{CampaignRoster.StageScene(index)}/Frames/Enemy.json";
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
+            if (json == null) return Vector4.zero;
+            var m = System.Text.RegularExpressions.Regex.Match(json.text,
+                @"""idleBox""\s*:\s*\[\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)");
+            if (!m.Success) return Vector4.zero;
+            float F(int g) => float.Parse(m.Groups[g].Value, System.Globalization.CultureInfo.InvariantCulture);
+            return new Vector4(F(1), F(2), F(3), F(4));
+        }
+
         /// <summary>
         /// Campaign: the chain of command. The blurred city (dimmed, red underglow) with fog, sparks and scanlines; a
         /// glitching title; and eight dossier cards, GRUNT to GENERAL, joined by a
@@ -2078,6 +2131,7 @@ namespace RogueProtocol.EditorTools
             underglow.sprite = glow;
             underglow.color = new Color(CampaignRed.r, CampaignRed.g, CampaignRed.b, 0.16f);
             var fog = AddMenuAtmosphere(canvas, glow, null);
+            AddCampaignMusic();
 
             // --- header ---
             var header = new GameObject("Header", typeof(RectTransform));
@@ -2178,6 +2232,7 @@ namespace RogueProtocol.EditorTools
                 var idle = EnemyIdleFrames(i, out float idleFps);
                 SetArray(e.FindPropertyRelative("idleFrames"), idle);
                 e.FindPropertyRelative("idleFps").floatValue = idleFps;
+                e.FindPropertyRelative("idleBox").vector4Value = EnemyIdleBox(i);
                 e.FindPropertyRelative("backlight").objectReferenceValue = backlight;
                 e.FindPropertyRelative("nameLabel").objectReferenceValue = nameLabel;
                 SetArray(e.FindPropertyRelative("frame"), frame.ToArray());
