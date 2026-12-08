@@ -129,6 +129,8 @@ namespace RogueProtocol.Gameplay
         private float _vx, _vy, _jumpY, _crouchFrame, _crouchWalkFrame, _runFrame, _landingFrame = -1f;
         private bool _grounded = true;
         private float _thinkTimer;
+        /// <summary>Seconds left reeling from a hit: no attacking or moving (each hit of a combo starts it again).</summary>
+        private float _stun;
         private EnemyAttack _attack;                // the attack playing, or null
         private float _attackFrame, _attackRest, _specialRest, _attackStartX, _pathScale = 1f;
         private int _nextHit;
@@ -163,6 +165,7 @@ namespace RogueProtocol.Gameplay
         {
             float dt = Time.deltaTime;
             _flash = Mathf.Max(0f, _flash - dt);
+            _stun = Mathf.Max(0f, _stun - dt);
             if (_moves != null && _sky != Sky.None)
             {
                 _input = 0f; _crouchHeld = false; _jumpPressed = false;
@@ -260,10 +263,11 @@ namespace RogueProtocol.Gameplay
         // ---------- moving enemy ----------
 
         /// <summary>
-        /// How GRUNT fights at each difficulty (GameSession.Difficulty, picked before the campaign). Easy plays
-        /// like a brawler who walks in and swings (into the guard too); Hard reads the player: it reacts to their
-        /// attacks, makes them miss and punishes the whiff, knocks them out of the air, chains hits, and works their
-        /// guard meter down with heavy hits to break it, then punishes the break.
+        /// How the enemy fights at each difficulty (GameSession.Difficulty, picked before the campaign). Every level reads
+        /// the player: it reacts to their attacks, makes them miss and punishes the whiff, knocks them out of the air,
+        /// chains hits, and works their guard meter down with heavy hits to break it, then punishes the break. Easy does
+        /// all of this sometimes; Medium and Hard react faster, rest less between attacks, take nearly every opening,
+        /// and hit harder.
         /// </summary>
         private struct Brain
         {
@@ -281,23 +285,27 @@ namespace RogueProtocol.Gameplay
             public float combo;             // chance to follow a landed attack straight into another
             public bool readsRange;         // picks the attack that fits the distance (else at random)
             public float damage;            // x the attacks' damage
+            public float hitStun;           // seconds it reels from each hit (the player flinches 0.3): shorter = recovers faster
 
             public static Brain For(RogueProtocol.Core.Difficulty d)
             {
                 switch (d)
                 {
                     case RogueProtocol.Core.Difficulty.Easy:
-                        return new Brain { reaction = 0.5f, think = new Vector2(0.8f, 1.8f), attackRest = new Vector2(1.6f, 2.8f),
-                            specialRest = new Vector2(16f, 22f), aggression = 0.45f, punish = 0f, dodge = 0f, antiAir = 0f,
-                            respectGuard = 0f, guardPressure = 0f, spacing = 0f, combo = 0f, readsRange = false, damage = 0.7f };
-                    case RogueProtocol.Core.Difficulty.Hard:
                         return new Brain { reaction = 0.12f, think = new Vector2(0.3f, 0.8f), attackRest = new Vector2(0.35f, 0.9f),
                             specialRest = new Vector2(7f, 11f), aggression = 0.95f, punish = 0.9f, dodge = 0.6f, antiAir = 0.7f,
-                            respectGuard = 0.3f, guardPressure = 0.85f, spacing = 0.7f, combo = 0.6f, readsRange = true, damage = 1.25f };
-                    default:
-                        return new Brain { reaction = 0.25f, think = new Vector2(0.45f, 1.3f), attackRest = new Vector2(0.8f, 1.6f),
-                            specialRest = new Vector2(10f, 15f), aggression = 0.75f, punish = 0.4f, dodge = 0.25f, antiAir = 0.3f,
-                            respectGuard = 0.4f, guardPressure = 0.5f, spacing = 0.3f, combo = 0.25f, readsRange = true, damage = 1f };
+                            respectGuard = 0.3f, guardPressure = 0.85f, spacing = 0.7f, combo = 0.6f, readsRange = true, damage = 1.25f,
+                            hitStun = 0.2f };
+                    case RogueProtocol.Core.Difficulty.Hard:
+                        return new Brain { reaction = 0.06f, think = new Vector2(0.15f, 0.4f), attackRest = new Vector2(0.15f, 0.45f),
+                            specialRest = new Vector2(4f, 7f), aggression = 1f, punish = 1f, dodge = 0.85f, antiAir = 0.92f,
+                            respectGuard = 0.2f, guardPressure = 0.95f, spacing = 0.88f, combo = 0.9f, readsRange = true, damage = 1.5f,
+                            hitStun = 0.1f };
+                    default:    // Medium
+                        return new Brain { reaction = 0.09f, think = new Vector2(0.22f, 0.6f), attackRest = new Vector2(0.25f, 0.65f),
+                            specialRest = new Vector2(5.5f, 9f), aggression = 0.97f, punish = 0.95f, dodge = 0.72f, antiAir = 0.82f,
+                            respectGuard = 0.25f, guardPressure = 0.9f, spacing = 0.8f, combo = 0.75f, readsRange = true, damage = 1.35f,
+                            hitStun = 0.15f };
                 }
             }
         }
@@ -321,7 +329,7 @@ namespace RogueProtocol.Gameplay
             float dist = Mathf.Abs(toPlayer), towards = Mathf.Sign(toPlayer);
             _attackRest -= dt;
             _specialRest -= dt;
-            if (_attack != null) { _input = 0f; _crouchHeld = false; _jumpPressed = false; return; }
+            if (_attack != null || _stun > 0f) { _input = 0f; _crouchHeld = false; _jumpPressed = false; return; }   // busy or reeling
             if (!_grounded) { _jumpPressed = false; return; }       // committed to the jump
 
             float now = Time.time, react = _brain.reaction * Random.Range(0.8f, 1.25f);
@@ -330,7 +338,7 @@ namespace RogueProtocol.Gameplay
             // --- notice what the player starts doing ---
             if (target.Attacking) { if (_playerAttackAt < 0f) { _playerAttackAt = now; _readAttack = false; } }
             else _playerAttackAt = -1f;
-            if (target.Recovering) { if (_playerRecoverAt < 0f) { _playerRecoverAt = now; _readRecovery = false; } }
+            if (target.Punishable) { if (_playerRecoverAt < 0f) { _playerRecoverAt = now; _readRecovery = false; } }
             else _playerRecoverAt = -1f;
             if (!target.Grounded) { if (_playerJumpAt < 0f) { _playerJumpAt = now; _readJump = false; } }
             else _playerJumpAt = -1f;
@@ -921,13 +929,20 @@ namespace RogueProtocol.Gameplay
             _flash = 0.08f;
             if (_moves != null)
             {
-                // Rocked by the hit: stops what it was doing (a normal attack too; the special keeps spinning)
-                // and thinks again in a moment.
-                if (_attack != null && _attack != _moves.special) _attack = null;
+                // Rocked by the hit: stops what it was doing (a normal attack too; the special keeps going) and
+                // reels for the hit stun, which every further hit of a combo starts again, so a combo that
+                // connects can't be interrupted. Then it thinks again at once.
+                bool armored = _attack != null && _attack == _moves.special;
+                if (!armored)
+                {
+                    _attack = null;
+                    _followUp = null;
+                    _stun = _brain.hitStun;
+                }
                 _input = 0f; _crouchHeld = false;
                 _vx = 0f;
                 _plan = Plan.Wait;
-                _thinkTimer = Random.Range(0.2f, 0.45f);
+                _thinkTimer = 0f;
             }
             if (hud != null) hud.Popup(Mathf.RoundToInt(damage).ToString(), HeadPosition(), Color.white, 36);
             if (_health <= 0f)

@@ -17,8 +17,6 @@ namespace RogueProtocol.Gameplay
         [Header("Identity (set by TrainingSetup for the picked fighter)")]
         [SerializeField] private Text playerNameText;
         [SerializeField] private Text playerTagText;
-        [Tooltip("The frame round the player's health bar (takes the fighter's colour).")]
-        [SerializeField] private Graphic playerHealthFrame;
         [SerializeField] private string specialName = "SPECIAL";
 
         [Header("Bars")]
@@ -47,15 +45,48 @@ namespace RogueProtocol.Gameplay
         private static readonly Color EnergyReady = new Color(0.3f, 0.9f, 1f);
         private static readonly Color EnergyCharging = new Color(0.2f, 0.4f, 0.6f);
         private static readonly Color LowHealth = new Color(1f, 0.15f, 0.2f);
+        /// <summary>The player's name and health bar, whoever they play.</summary>
+        private static readonly Color PlayerGreen = new Color(0.2f, 1f, 0.45f);
+        /// <summary>The opponent's name and health bar (the dummy in training, the enemy in the campaign).</summary>
+        private static readonly Color EnemyRed = new Color(1f, 0.2f, 0.25f);
+        /// <summary>Opacity of the dark box behind each panel (low, so the stage shows through).</summary>
+        private const float PanelAlpha = 0.1f;
 
         private void Awake()
         {
             _camera = Camera.main;
+            PaintPanel(playerHealthFill, playerHealthLag, PlayerGreen);
+            PaintPanel(dummyHealthFill, dummyHealthLag, EnemyRed);
             if (playerEnergyFill != null) _energyImage = playerEnergyFill.GetComponent<Image>();
             if (playerHealthFill != null) _healthImage = playerHealthFill.GetComponent<Image>();
             if (_healthImage != null) _healthColor = _healthImage.color;
             if (playerHealthGlow != null) _glowColor = playerHealthGlow.color;
             if (popupTemplate != null) popupTemplate.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Colours a status panel (built by the scene generator) <paramref name="c"/>: its health fill, the fill's shine,
+        /// the damage trail, and the panel's name, bar frame and glow (alphas kept); and makes the dark box behind the
+        /// panel see-through. The panel is the fill's track's parent.
+        /// </summary>
+        private static void PaintPanel(RectTransform fill, RectTransform lag, Color c)
+        {
+            if (fill == null) return;
+            if (fill.TryGetComponent<Image>(out var bar)) bar.color = c;
+            var shine = fill.Find("Shine");
+            if (shine != null && shine.TryGetComponent<Image>(out var s))
+                s.color = Color.Lerp(c, Color.white, 0.6f) * new Color(1f, 1f, 1f, 0.45f);
+            if (lag != null && lag.TryGetComponent<Image>(out var trail))
+                trail.color = Color.Lerp(c, Color.white, 0.75f) * new Color(1f, 1f, 1f, 0.75f);
+            var panel = fill.parent != null ? fill.parent.parent : null;
+            if (panel == null) return;
+            if (panel.TryGetComponent<Image>(out var box))
+                box.color = new Color(box.color.r, box.color.g, box.color.b, PanelAlpha);
+            foreach (var n in new[] { "Name", "HealthBarFrame", "HealthGlow" })
+            {
+                var part = panel.Find(n);
+                if (part != null && part.TryGetComponent<Graphic>(out var g)) g.color = new Color(c.r, c.g, c.b, g.color.a);
+            }
         }
 
         public void SetPlayer(float health01, float energy01, float specialCost01, float cooldownLeft, bool counterReady)
@@ -103,10 +134,10 @@ namespace RogueProtocol.Gameplay
             }
         }
 
-        /// <summary>The picked fighter's name, unit tag, colour (name, health bar, glow) and special.</summary>
-        public void SetIdentity(string fighterName, string unitTag, Color accent, string special)
+        /// <summary>The picked fighter's name, unit tag and special.</summary>
+        public void SetIdentity(string fighterName, string unitTag, string special)
         {
-            if (playerNameText != null) { playerNameText.text = fighterName; playerNameText.color = accent; }
+            if (playerNameText != null) playerNameText.text = fighterName;
             if (playerTagText != null)
             {
                 playerTagText.text = unitTag;
@@ -120,23 +151,6 @@ namespace RogueProtocol.Gameplay
                 }
             }
             if (!string.IsNullOrEmpty(special)) specialName = special.ToUpperInvariant();
-            if (playerHealthFill != null && playerHealthFill.TryGetComponent<Image>(out var fill))
-            {
-                fill.color = accent;
-                _healthColor = accent;
-                var shine = playerHealthFill.Find("Shine");
-                if (shine != null && shine.TryGetComponent<Image>(out var s))
-                    s.color = Color.Lerp(accent, Color.white, 0.6f) * new Color(1f, 1f, 1f, 0.45f);
-            }
-            if (playerHealthLag != null && playerHealthLag.TryGetComponent<Image>(out var lag))
-                lag.color = Color.Lerp(accent, Color.white, 0.75f) * new Color(1f, 1f, 1f, 0.75f);
-            if (playerHealthGlow != null)
-            {
-                playerHealthGlow.color = new Color(accent.r, accent.g, accent.b, playerHealthGlow.color.a);
-                _glowColor = playerHealthGlow.color;
-            }
-            if (playerHealthFrame != null)
-                playerHealthFrame.color = new Color(accent.r, accent.g, accent.b, playerHealthFrame.color.a);
         }
 
         /// <summary>

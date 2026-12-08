@@ -2100,8 +2100,7 @@ namespace RogueProtocol.EditorTools
         /// Tools/enemy_card_box.py), for their card; zero if it isn't known.</summary>
         private static Vector4 EnemyIdleBox(int index)
         {
-            string path = $"{CampaignArtFolder}Stages/{CampaignRoster.StageScene(index)}/Frames/Enemy.json";
-            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
+            var json = EnemyJson(index);
             if (json == null) return Vector4.zero;
             var m = System.Text.RegularExpressions.Regex.Match(json.text,
                 @"""idleBox""\s*:\s*\[\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)");
@@ -2109,6 +2108,18 @@ namespace RogueProtocol.EditorTools
             float F(int g) => float.Parse(m.Groups[g].Value, System.Globalization.CultureInfo.InvariantCulture);
             return new Vector4(F(1), F(2), F(3), F(4));
         }
+
+        /// <summary>Enemy.json "cardCentre": where the card centres the enemy (their body), 0 if not set.</summary>
+        private static float EnemyCardCentre(int index)
+        {
+            var json = EnemyJson(index);
+            if (json == null) return 0f;
+            var m = System.Text.RegularExpressions.Regex.Match(json.text, @"""cardCentre""\s*:\s*([0-9.]+)");
+            return m.Success ? float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0f;
+        }
+
+        private static TextAsset EnemyJson(int index) => AssetDatabase.LoadAssetAtPath<TextAsset>(
+            $"{CampaignArtFolder}Stages/{CampaignRoster.StageScene(index)}/Frames/Enemy.json");
 
         /// <summary>
         /// Campaign: the chain of command. The blurred city (dimmed, red underglow) with fog, sparks and scanlines; a
@@ -2233,6 +2244,7 @@ namespace RogueProtocol.EditorTools
                 SetArray(e.FindPropertyRelative("idleFrames"), idle);
                 e.FindPropertyRelative("idleFps").floatValue = idleFps;
                 e.FindPropertyRelative("idleBox").vector4Value = EnemyIdleBox(i);
+                e.FindPropertyRelative("cardCentre").floatValue = EnemyCardCentre(i);
                 e.FindPropertyRelative("backlight").objectReferenceValue = backlight;
                 e.FindPropertyRelative("nameLabel").objectReferenceValue = nameLabel;
                 SetArray(e.FindPropertyRelative("frame"), frame.ToArray());
@@ -2944,7 +2956,6 @@ namespace RogueProtocol.EditorTools
             public RectTransform health, lag, energy;
             public Image glow;
             public Text hp, special, name, tag;
-            public Image frame;
         }
 
         /// <summary>
@@ -2957,7 +2968,7 @@ namespace RogueProtocol.EditorTools
             var result = new StatusPanel();
             var panel = new GameObject(name + "Panel", typeof(RectTransform)).AddComponent<Image>();
             panel.transform.SetParent(parent, false);
-            panel.color = new Color(PanelFill.r, PanelFill.g, PanelFill.b, 0.35f);   // see-through: the room shows behind
+            panel.color = new Color(PanelFill.r, PanelFill.g, PanelFill.b, 0.1f);    // see-through: the room shows behind
             panel.raycastTarget = false;
             var prt = panel.rectTransform;
             var corner = right ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
@@ -2990,9 +3001,9 @@ namespace RogueProtocol.EditorTools
             // A track with a solid frame behind it, FrameWidth units wider on every side. (Not an Outline effect:
             // its 1-unit offset copies fall between pixels when the canvas is scaled down, so edges vanish.)
             const float FrameWidth = 2f;
-            RectTransform Track(string n, float y, float height, float width, Color frameColor, out Image frame)
+            RectTransform Track(string n, float y, float height, float width, Color frameColor)
             {
-                frame = new GameObject(n + "Frame", typeof(RectTransform)).AddComponent<Image>();
+                var frame = new GameObject(n + "Frame", typeof(RectTransform)).AddComponent<Image>();
                 frame.transform.SetParent(panel.transform, false);
                 frame.color = frameColor;
                 frame.raycastTarget = false;
@@ -3039,7 +3050,7 @@ namespace RogueProtocol.EditorTools
                 g.anchoredPosition = new Vector2(320f, -75f);
                 g.sizeDelta = new Vector2(586f + 60f, 30f + 44f);
             }
-            var healthTrack = Track("HealthBar", -60f, 30f, 586f, new Color(accent.r, accent.g, accent.b, 0.7f), out result.frame);
+            var healthTrack = Track("HealthBar", -60f, 30f, 586f, new Color(accent.r, accent.g, accent.b, 0.7f));
             result.lag = Fill(healthTrack, "DamageTrail", Color.Lerp(accent, Color.white, 0.75f) * new Color(1f, 1f, 1f, 0.75f), 4f);
             result.health = Fill(healthTrack, "Fill", accent, 4f);
             var shine = Fill(result.health, "Shine", Color.Lerp(accent, Color.white, 0.6f) * new Color(1f, 1f, 1f, 0.45f), 0f);
@@ -3059,7 +3070,7 @@ namespace RogueProtocol.EditorTools
 
             if (withEnergy)
             {
-                var energyTrack = Track("EnergyBar", -100f, 12f, 420f, new Color(Cyan.r, Cyan.g, Cyan.b, 0.5f), out _);
+                var energyTrack = Track("EnergyBar", -100f, 12f, 420f, new Color(Cyan.r, Cyan.g, Cyan.b, 0.5f));
                 result.energy = Fill(energyTrack, "Fill", Cyan, 2f);
                 Label("EnergyTag", "NRG", 16, new Color(0.55f, 0.65f, 0.75f, 0.9f), 460f, -106f, 60f, Near);
                 result.special = Label("SpecialLabel", "", 18, TextLight, 30f, -130f, 420f, Near);
@@ -3071,9 +3082,10 @@ namespace RogueProtocol.EditorTools
         /// Arena HUD: SENTRY's status panel (top left: health, energy, laser status) and, with
         /// <paramref name="withDummy"/>, the test dummy's (top right: health). Popups use the mono font.
         /// </summary>
-        // The player's HUD colour in training (name, health bar, its frame and glow): SENTRY's red for every fighter,
-        // so the HUD looks the same whoever is picked (their own colour stays on character select).
-        private static readonly Color PlayerHudColor = new Color(1f, 0.25f, 0.32f);
+        // The HUD's panel colours (name, health bar, its frame and glow): green for the player whoever is picked, red for
+        // the opponent. TrainingHud paints the same at runtime, so scenes built before this match too.
+        private static readonly Color PlayerHudColor = new Color(0.2f, 1f, 0.45f);
+        private static readonly Color OpponentHudColor = new Color(1f, 0.2f, 0.25f);
 
         private static TrainingHud AddTrainingHud(Transform canvas, bool withDummy)
         {
@@ -3087,7 +3099,7 @@ namespace RogueProtocol.EditorTools
 
             var player = BuildStatusPanel(t, mono, glow, "SENTRY", "// UNIT 01", PlayerHudColor, false, true, 100);
             var dummy = withDummy
-                ? BuildStatusPanel(t, mono, glow, "HOLO DUMMY", "// TARGET", Cyan, true, false, 100)
+                ? BuildStatusPanel(t, mono, glow, "HOLO DUMMY", "// TARGET", OpponentHudColor, true, false, 100)
                 : null;
 
             var popup = MonoText(t, "PopupTemplate", "", 36, Color.white, mono, Vector2.zero, new Vector2(500, 70));
@@ -3096,7 +3108,6 @@ namespace RogueProtocol.EditorTools
             var so = new SerializedObject(hud);
             so.FindProperty("playerNameText").objectReferenceValue = player.name;
             so.FindProperty("playerTagText").objectReferenceValue = player.tag;
-            so.FindProperty("playerHealthFrame").objectReferenceValue = player.frame;
             so.FindProperty("playerHealthFill").objectReferenceValue = player.health;
             so.FindProperty("playerHealthLag").objectReferenceValue = player.lag;
             so.FindProperty("playerHealthGlow").objectReferenceValue = player.glow;
@@ -3209,7 +3220,6 @@ namespace RogueProtocol.EditorTools
                 e.FindPropertyRelative("fighterIndex").intValue = kits[k].index;
                 e.FindPropertyRelative("fighterName").stringValue = kits[k].name;
                 e.FindPropertyRelative("unitTag").stringValue = $"// UNIT {k + 1:00}";   // playable fighters: 01, 02, ...
-                e.FindPropertyRelative("accent").colorValue = PlayerHudColor;   // one HUD look for every fighter
                 e.FindPropertyRelative("specialName").stringValue = kits[k].special;
                 e.FindPropertyRelative("sceneName").stringValue = kits[k].sceneName;
             }

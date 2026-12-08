@@ -17,6 +17,9 @@
 #   moves.json     runSpeed / crouchWalkSpeed (metres per second, from the clips' travel), subframes
 # Run with Blender:
 #   blender -b --factory-startup -P Tools/electro_enemy_frames.py -- <out_dir> [test | movetest | moves | idle | portrait | attacks | attacktest]
+# His KO fall, GRUNT's "Zombie Death" (Tools/death_frames.py; into its own folder, the camera is widened):
+#   blender -b --factory-startup -P Tools/electro_enemy_frames.py -- <death_raw_dir> death [test]
+#   python Tools/make_death_frames.py <death_raw_dir> electro
 # ("attacks": only the attacks, into a folder that already has his idle and moves; "attacktest": a few of their frames)
 # ("idle": only the idle loop, into a folder that already has his moves)
 # ("portrait": only Portrait.png, his stance three-quarters from the front facing left, for his campaign card and the
@@ -47,6 +50,7 @@ portrait = len(args) > 1 and args[1] == 'portrait'
 only_idle = len(args) > 1 and args[1] == 'idle'
 only_attacks = len(args) > 1 and args[1] == 'attacks'
 attack_test = len(args) > 1 and args[1] == 'attacktest'
+death = len(args) > 1 and args[1] == 'death'
 GRUNT_DIR = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", "Stage_1_GRUNT")
 ATTACK_CLIPS = {"jabcross": "Jab Cross.fbx", "elbow": "Elbow Punch.fbx", "kick": "Mma Kick.fbx"}
 # As GRUNT's (Tools/grunt_enemy_frames.py): (clip, prefix, first frame, last frame, hit frames, speed x the clip's).
@@ -62,6 +66,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 
 arm, MESHES = electro_rig.build()
+# His wing vertices (found as the rig found them, in the rest pose): lying on his back, they fold under him into the
+# floor rather than hold him up off it (the KO fall's floor test leaves them out).
+WING_VERTS = {m.name: {v.index for v in m.data.vertices if electro_rig._wing(m.matrix_world @ v.co)} for m in MESHES}
 HIPS = arm.data.bones['mixamorig:Hips'].head_local.length
 
 
@@ -221,6 +228,15 @@ res = sc.render.resolution_x
 with open(os.path.join(out_dir, "pivot.json"), "w") as fh:
     json.dump({"x": p.x * res, "y": (1 - p.y) * res, "pxPerMetre": res / cam.data.ortho_scale,
                "idleFps": CLIP_FPS}, fh)
+
+if death:
+    # GRUNT's KO fall on his rig (GRUNT's skeleton). Filmed facing screen right, he falls backward toward screen left.
+    import death_frames
+    g = dict(arm=arm, sc=sc, cam=cam, capture=capture, apply_blend=apply_blend, pin_feet=pin_feet, ss=ss,
+             out_dir=out_dir, HOME=HOME, ACT={"stance": IDLE}, set_frame=lambda act, f: set_frame(f, act),
+             floor_skip=WING_VERTS)
+    death_frames.run(g, test=len(args) > 2 and args[2] == 'test', **death_frames.ZOMBIE_DEATH, back=-1.0)
+    sys.exit(0)
 
 def travel_speed(action):
     a0, a1 = rng(action)

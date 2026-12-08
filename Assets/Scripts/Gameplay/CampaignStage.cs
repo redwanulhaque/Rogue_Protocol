@@ -100,7 +100,7 @@ namespace RogueProtocol.Gameplay
             _hud = hud;
             if (background != null) ReplaceBackground();
             if (ambience != null) ReplaceAmbience();
-            if (tintStrength > 0f) CreateTint();
+            if (tintStrength > 0f && background == null) CreateTint();     // a placeholder: not over the stage's own art
             if (kitRoot == null) return;
 
             _fighter = kitRoot.GetComponentInChildren<TrainingFighter>(true);

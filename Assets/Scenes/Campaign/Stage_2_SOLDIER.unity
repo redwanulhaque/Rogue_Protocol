@@ -484,6 +484,14 @@ MonoBehaviour:
       impactHeight: 3.7
       travelFrames: {x: 0, y: 0}
       travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
     elbow:
       frames:
       - {fileID: 21300000, guid: 849168feec6012e42b3f2fb760e068ea, type: 3}
@@ -568,6 +576,14 @@ MonoBehaviour:
       impactHeight: 3.5
       travelFrames: {x: 0, y: 0}
       travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
     kick:
       frames:
       - {fileID: 21300000, guid: 28e2588649379d84a9b7c7b9bbd6d6be, type: 3}
@@ -656,6 +672,14 @@ MonoBehaviour:
       impactHeight: 3.8
       travelFrames: {x: 0, y: 0}
       travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
     special:
       frames: []
       fps: 60
@@ -666,11 +690,79 @@ MonoBehaviour:
       impactHeight: 3.5
       travelFrames: {x: 0, y: 0}
       travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
     skyStrike: 1
     skyStrikeDamage: 18
     skyStrikeRadius: 2.4
     skyStrikeWarning: 0.5
-  enemyDeath: []
+  enemyDeath:
+  - {fileID: 21300000, guid: 6534f27fcbe1980428d3ca8ec88a98c0, type: 3}
+  - {fileID: 21300000, guid: d73dea24281451a41b54525dbc749182, type: 3}
+  - {fileID: 21300000, guid: 0dad4f67eae330247bf4d6059642cf18, type: 3}
+  - {fileID: 21300000, guid: c4f8933c01c5db340a829fdccc8b5818, type: 3}
+  - {fileID: 21300000, guid: e4662b837c010354da742be4051a5a48, type: 3}
+  - {fileID: 21300000, guid: f458f09723a5bc140bd8e379f2ab080c, type: 3}
+  - {fileID: 21300000, guid: 9f600313d5061b04490d863cce1c58e0, type: 3}
+  - {fileID: 21300000, guid: eb3c06352b75cd3489b3e4fe730a31be, type: 3}
+  - {fileID: 21300000, guid: 3a6ebe259fc455f49a1d3c6645d127d0, type: 3}
+  - {fileID: 21300000, guid: 3fe545a4a42314a4d87e5ea736b018f5, type: 3}
+  - {fileID: 21300000, guid: ddce02258ef8f3d49b4b21b7d57d47df, type: 3}
+  - {fileID: 21300000, guid: 1a2dfcfade443404db16a1d47ea1752e, type: 3}
+  - {fileID: 21300000, guid: d01ab9e3ded1ea4498a447b670cd1a85, type: 3}
+  - {fileID: 21300000, guid: da7d5e09546fb994295bab95e9752531, type: 3}
+  - {fileID: 21300000, guid: 66957d7d6593d2642975a0b6a217082a, type: 3}
+  - {fileID: 21300000, guid: 8cc8f2e3511ead6478c603485a49c593, type: 3}
+  - {fileID: 21300000, guid: 3ec556bd287d6074ebee7902c3243ca2, type: 3}
+  - {fileID: 21300000, guid: 49ba3866e5548394282749163f420780, type: 3}
+  - {fileID: 21300000, guid: 1bc6af022b5fbcc478d423dd69d436e3, type: 3}
+  - {fileID: 21300000, guid: 9d4f4a074ffb05640ba12a2da00c8649, type: 3}
+  - {fileID: 21300000, guid: bda11dc391cd2324691b50d3bcc6360c, type: 3}
+  - {fileID: 21300000, guid: 0fe838a9f38a767489bbd42994ef111d, type: 3}
+  - {fileID: 21300000, guid: 9b8253a1e70b3e94bb27ce25856c2124, type: 3}
+  - {fileID: 21300000, guid: 27624e190273bc047b1ae9117299b423, type: 3}
+  - {fileID: 21300000, guid: 7f89c8b147c664c4895024fe57f1846a, type: 3}
+  - {fileID: 21300000, guid: 141cae7637992a44fbfdac6b773b6e32, type: 3}
+  - {fileID: 21300000, guid: 10ac7776e9ce1b64c81ea2d06f454869, type: 3}
+  - {fileID: 21300000, guid: 225b8a41b99443c4ea2fc1b05e1c69b7, type: 3}
+  - {fileID: 21300000, guid: f096d62a2aae01d44a3a5c4f4a6be132, type: 3}
+  - {fileID: 21300000, guid: 2152259fdc0369f4993843d1a8d5cf82, type: 3}
+  - {fileID: 21300000, guid: f468e91cdfe70a54e8051113f402f152, type: 3}
+  - {fileID: 21300000, guid: fce56c45c9c966147940472cd080b19a, type: 3}
+  - {fileID: 21300000, guid: 2c887f3db457bfb44aaf2ad3d0f870d3, type: 3}
+  - {fileID: 21300000, guid: ab5fa3bca37cfec44821ef0c15507b02, type: 3}
+  - {fileID: 21300000, guid: 063a7f8dce7428c43b9593d5600dc668, type: 3}
+  - {fileID: 21300000, guid: e33e6c7e676ad514486c9c9a4bc3867d, type: 3}
+  - {fileID: 21300000, guid: db92fdc8dd3f4f540914fef30124069f, type: 3}
+  - {fileID: 21300000, guid: 9df81d4f062b3884ca18960f83d332b5, type: 3}
+  - {fileID: 21300000, guid: 2462c141f1494ee44bc6fe3936f7f526, type: 3}
+  - {fileID: 21300000, guid: 7cb6a5823ea6bae4f9e15b9e303ebb7a, type: 3}
+  - {fileID: 21300000, guid: 658fb7151c360cc4d9933a47d3918fd6, type: 3}
+  - {fileID: 21300000, guid: 4c50e3f6c79e43840988b0abb3ec4fe8, type: 3}
+  - {fileID: 21300000, guid: 9f77d79d4ddf77e419d5dec334f410b3, type: 3}
+  - {fileID: 21300000, guid: c81eecbc7b8daa94b81cdd70a26c3af6, type: 3}
+  - {fileID: 21300000, guid: e262d5539acb0e94abf6f5cfe466c4e7, type: 3}
+  - {fileID: 21300000, guid: 0f3e7a23035f4e543a4e89cd01d8d93c, type: 3}
+  - {fileID: 21300000, guid: b2b49fc3cb78f1d4d9dc175800611304, type: 3}
+  - {fileID: 21300000, guid: bdad4a960704776449c2d8ef035b2590, type: 3}
+  - {fileID: 21300000, guid: 69943493f8d927440acd03a8ea14f9c2, type: 3}
+  - {fileID: 21300000, guid: f25e4122950e2954ca476d9ad9d9cc05, type: 3}
+  - {fileID: 21300000, guid: ba6ad4964ba589549ba3289378f3f4b7, type: 3}
+  - {fileID: 21300000, guid: cbad311b0aa742b4b876e8be8f06788f, type: 3}
+  - {fileID: 21300000, guid: f7ebb573a1a404c4f85bf5756e3d7a8d, type: 3}
+  - {fileID: 21300000, guid: 0c1a1437563103f48a7655394a597096, type: 3}
+  - {fileID: 21300000, guid: 5944ec2dd2350ea43bf221a01539695e, type: 3}
+  - {fileID: 21300000, guid: f66b612f30416f94eacaa29cea467737, type: 3}
+  - {fileID: 21300000, guid: d32b6ed602ee64b48aad4c5564dabafb, type: 3}
+  - {fileID: 21300000, guid: 328cfb766e54fc44fa093403fe1ddf8a, type: 3}
+  - {fileID: 21300000, guid: b4601bc319632f947a845af7ae0a46c5, type: 3}
+  - {fileID: 21300000, guid: 88396a92ca7b3ae449608ffc2bafb8c0, type: 3}
   enemyDeathFps: 30
   tint: {r: 0.2, g: 0.85, b: 0.8, a: 1}
   tintStrength: 0

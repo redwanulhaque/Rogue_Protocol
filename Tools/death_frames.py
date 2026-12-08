@@ -7,7 +7,8 @@ are, the body travels back in the picture), and stops once he lies still (the ga
 A lying body is much wider than a standing one, so the camera is widened for these frames only (same pixels per
 metre); they are cropped on their own by Tools/make_death_frames.py, so the other frames keep their boxes.
 Writes <raw_dir>/death.json: the feet point in render pixels, pxPerMetre, playback fps and frame count.
-The campaign's GRUNT uses it too (Tools/grunt_enemy_frames.py <raw_dir> death), with his own clip ("Zombie Death"):
+The campaign's enemies use it too, all with GRUNT's own clip (ZOMBIE_DEATH): GRUNT (Tools/grunt_enemy_frames.py
+<raw_dir> death), ELECTRO (electro_enemy_frames.py) and the enemies of Tools/enemy_frames.py (VEKTOR, AEGIS, ...).
 run() takes the clip, its frames and speed, and which way he falls on screen.
 """
 import json
@@ -23,6 +24,9 @@ CLIP_FPS = 30.0
 FIRST, LAST = 14, 90            # clip frames: still standing (before the fall starts) .. lying still
 SPEED = 1.25                    # x the clip's own speed (the fall reads better a little quicker)
 PLAY_FPS = 30
+# The campaign enemies' fall: GRUNT's Mixamo "Zombie Death", clip frames the hit .. lying still.
+ZOMBIE_DEATH = dict(clip=os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", "Stage_1_GRUNT", "Zombie Death.fbx"),
+                    first=1, last=68, speed=1.25)
 EASE_IN = 5                     # rendered frames blending from the stance into the clip
 WIDE_ORTHO = 4.6                # metres the widened camera sees (the standard ones see 2.6 - 3.4)
 BACK_SHIFT = 0.9                # metres the widened camera moves back (screen left): he falls that way
@@ -75,14 +79,18 @@ class _Floor:
     """Lifts a pose that would sink into the floor: lying down, these bodies are thicker than the clip's (and the
     floor is where the soles stand in the stance)."""
 
-    def __init__(self):
+    def __init__(self, skip_verts=None):
+        """skip_verts: {mesh name: vertex indices} also left out (ELECTRO's wings, which fold under him)."""
         self.parts = []
         for o in bpy.data.objects:
             if o.type != 'MESH' or o.hide_render or _skip(o.name):
                 continue
             names = {vg.index: vg.name for vg in o.vertex_groups}
+            skip = (skip_verts or {}).get(o.name, ())
             keep = []
             for v in o.data.vertices:
+                if v.index in skip:
+                    continue
                 top = max(v.groups, key=lambda e: e.weight, default=None)
                 if top is None or not _skip(names.get(top.group, "")):
                     keep.append(v.index)
@@ -141,7 +149,7 @@ def run(g, test=False, clip=CLIP, first=FIRST, last=LAST, speed=SPEED, back=-1.0
 
     s0 = int(ACT["stance"].frame_range[0])
     set_frame(ACT["stance"], s0); pin_feet(); stance, stance_loc = capture(), arm.location.copy()
-    floor = _Floor(); floor.settle(arm)          # the stance's soles set the floor
+    floor = _Floor(g.get("floor_skip")); floor.settle(arm)          # the stance's soles set the floor
     set_frame(act, first); pin_feet(); start, loc = capture(), arm.location.copy()
 
     frames, f = [], float(first)

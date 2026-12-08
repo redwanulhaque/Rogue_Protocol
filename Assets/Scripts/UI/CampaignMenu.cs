@@ -30,6 +30,9 @@ namespace RogueProtocol.UI
             [Tooltip("Where the body is in the idle frames (x0, y0, x1, y1, fractions from the bottom-left; Enemy.json " +
                      "idleBox): the card scales the frames so the body fills it. Zero: the frames keep the card's own fit.")]
             public Vector4 idleBox;
+            [Tooltip("Centre the card on this x of the idle frames (a fraction; Enemy.json cardCentre) instead of the " +
+                     "middle of idleBox: the body, when a wide part (wings) spreads to one side and gets trimmed. Zero: idleBox's middle.")]
+            public float cardCentre;
             [Tooltip("The light behind the silhouette.")]
             public Image backlight;
             public Text status;

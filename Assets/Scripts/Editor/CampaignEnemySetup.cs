@@ -17,6 +17,8 @@ namespace RogueProtocol.EditorTools
     /// The attacks' damage, reach and hit heights are GRUNT's (read from his stage), since they share his normal
     /// attacks. Only stages whose Enemy.json says it was made by enemy_frames are touched (GRUNT's stage, set up by
     /// hand, is left alone). Run it again after re-rendering an enemy.
+    /// Rogue Protocol > Set Up Campaign Death Falls: every stage whose enemy has a KO fall (Stage_N_RANK/DeathFrames, from
+    /// Tools/make_death_frames.py) gets it, GRUNT's and ELECTRO's included; the stage setup above does it for its own.
     /// </summary>
     public static class CampaignEnemySetup
     {
@@ -71,6 +73,8 @@ namespace RogueProtocol.EditorTools
             public Attacks attacks;
         }
 
+        [System.Serializable] private class DeathInfo { public float[] pivot; public float pixelsPerUnit = 108f, fps = 30f; }
+
         /// <summary>An attack's tuning (damage, reach, hit heights) as on GRUNT's stage.</summary>
         private struct Tuning { public float damage, reach, maxHeight, impactHeight; }
 
@@ -93,6 +97,65 @@ namespace RogueProtocol.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log(done > 0 ? $"Rogue Protocol: set up {done} campaign stage enem{(done == 1 ? "y" : "ies")}."
                               : "Rogue Protocol: no enemy frames from Tools/make_enemy_frames.py found.");
+        }
+
+        [MenuItem("Rogue Protocol/Set Up Campaign Death Falls", priority = 22)]
+        public static void SetUpDeathFalls()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            int done = 0;
+            for (int i = 0; i < CampaignRoster.Count; i++)
+            {
+                string stage = CampaignRoster.StageScene(i);
+                string scenePath = $"{StageScenes}/{stage}.unity";
+                if (!File.Exists($"{StageArt}/{stage}/DeathFrames/Death.json") || !File.Exists(scenePath)) continue;
+                bool wasOpen = SceneManager.GetSceneByPath(scenePath).isLoaded;
+                var scene = wasOpen ? SceneManager.GetSceneByPath(scenePath)
+                                    : EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+                var stageComponent = scene.GetRootGameObjects()
+                    .Select(g => g.GetComponentInChildren<CampaignStage>(true)).FirstOrDefault(c => c != null);
+                if (stageComponent != null)
+                {
+                    var so = new SerializedObject(stageComponent);
+                    if (SetDeath(so, stage))
+                    {
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                        EditorSceneManager.MarkSceneDirty(scene);
+                        EditorSceneManager.SaveScene(scene);
+                        done++;
+                    }
+                }
+                if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
+            }
+            Debug.Log($"Rogue Protocol: {done} campaign stage{(done == 1 ? "" : "s")} given their enemy's KO fall.");
+        }
+
+        /// <summary>
+        /// The stage's KO fall (Stage_N_RANK/DeathFrames: Death_NN.png and Death.json), imported as sprites at its
+        /// own size and pivot, into the CampaignStage's enemyDeath. False if the enemy has none.
+        /// </summary>
+        private static bool SetDeath(SerializedObject stage, string stageName)
+        {
+            string folder = $"{StageArt}/{stageName}/DeathFrames";
+            if (!File.Exists(folder + "/Death.json")) return false;
+            var info = JsonUtility.FromJson<DeathInfo>(File.ReadAllText(folder + "/Death.json"));
+            var pivot = info.pivot?.Length == 2 ? new Vector2(info.pivot[0], info.pivot[1]) : new Vector2(0.5f, 0f);
+            var paths = Directory.GetFiles(folder, "Death_*.png").Select(p => p.Replace('\\', '/'))
+                .OrderBy(FrameNumber).ToArray();
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var p in paths) ImportSprite(p, info.pixelsPerUnit, pivot);
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+            }
+            var frames = paths.Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(s => s != null).ToArray();
+            if (frames.Length == 0) return false;
+            SetArray(stage.FindProperty("enemyDeath"), frames);
+            stage.FindProperty("enemyDeathFps").floatValue = info.fps;
+            return true;
         }
 
         private static bool SetUp(int rankIndex, string stage, string framesFolder, EnemyInfo info,
@@ -213,13 +276,15 @@ namespace RogueProtocol.EditorTools
                     }
                 }
             }
+            bool death = SetDeath(so, stage);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
             Debug.Log($"Rogue Protocol: {stage}: {paths.Length} frames, idle / moves / " +
-                      $"{(info.attacks?.Special != null ? "jab, elbow, kick and special" : "jab, elbow and kick (no special yet)")}.");
+                      $"{(info.attacks?.Special != null ? "jab, elbow, kick and special" : "jab, elbow and kick (no special yet)")}" +
+                      (death ? ", KO fall." : "."));
             return true;
         }
 

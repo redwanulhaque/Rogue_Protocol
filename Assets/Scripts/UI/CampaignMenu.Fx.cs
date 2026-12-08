@@ -60,6 +60,12 @@ namespace RogueProtocol.UI
             _silhouetteColor = new Color[n];
             _scanLines = new Image[n];
 
+            // Every enemy's body is drawn the same height: the tallest that lets each one fit whole inside its card.
+            float bodyHeight = float.MaxValue;
+            foreach (var c in cards)
+                if (c.idleFrames != null && c.idleFrames.Length > 0 && c.idleFrames[0] != null && c.silhouette != null)
+                    bodyHeight = Mathf.Min(bodyHeight, FittingBodyHeight(c));
+
             for (int i = 0; i < n; i++)
             {
                 var card = cards[i];
@@ -80,11 +86,14 @@ namespace RogueProtocol.UI
                 if (card.idleFrames != null && card.idleFrames.Length > 0 && card.idleFrames[0] != null && card.silhouette != null)
                 {
                     if (!open) card.silhouette.sprite = card.idleFrames[0];
-                    FitIdle(card);
+                    FitIdle(card, bodyHeight);
                     card.silhouette.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
                 }
                 if (!open)
                 {
+                    // Who they are stays secret until they're unlocked.
+                    var fighterName = rt.Find("FighterName");
+                    if (fighterName != null) fighterName.gameObject.SetActive(false);
                     // CLASSIFIED decrypts as its card lands.
                     _scrambleStart[i] = _openedAt + CardEntranceStart + i * CardEntranceStep + 0.1f;
                     _scrambleLength[i] = 0.55f;
@@ -118,17 +127,34 @@ namespace RogueProtocol.UI
             _nextRescramble = _openedAt + 3.5f;
         }
 
+        private const float FigureFill = 0.94f;     // of the figure area's height: a little headroom under the name row
+        private const float FigureSides = 0.98f;    // of its width: a hair of room at the sides, nothing cut off
+
+        private static bool HasBox(Vector4 box) => box.z > box.x && box.w > box.y;
+
+        /// <summary>The tallest the card's body (card.idleBox) can be drawn and still fit whole in the figure area, in
+        /// its units; MaxValue when the body isn't known.</summary>
+        private static float FittingBodyHeight(Card card)
+        {
+            var box = card.idleBox;
+            if (!HasBox(box)) return float.MaxValue;
+            var area = card.silhouette.rectTransform.rect.size;
+            var body = new Vector2((box.z - box.x) * card.idleFrames[0].rect.width, (box.w - box.y) * card.idleFrames[0].rect.height);
+            float scale = Mathf.Min(area.y * FigureFill / body.y, area.x * FigureSides / body.x);
+            return body.y * scale;
+        }
+
         /// <summary>
         /// The idle frames are cropped for every move (a stride, a jump), so the standing body is only part of each
-        /// frame. Scales the frames so the body (card.idleBox) is as big as the card's figure area allows: as tall as
-        /// it, or as wide (a wide stance, spread wings), whichever comes first; feet on the name plate, centred. The
-        /// mask only trims a fingertip or wing tip that just reaches past the card's sides.
+        /// frame. Scales the frames so the body (card.idleBox) is <paramref name="bodyHeight"/> tall (the same for every
+        /// card, so the enemies match), feet on the name plate, centred, all of it inside the card (unless the card is
+        /// centred on the body, card.cardCentre: then a wide part on one side, like wings, is trimmed).
         /// </summary>
-        private static void FitIdle(Card card)
+        private static void FitIdle(Card card, float bodyHeight)
         {
             var box = card.idleBox;
             var sprite = card.idleFrames[0];
-            if (box.z <= box.x || box.w <= box.y || sprite == null) return;
+            if (!HasBox(box) || sprite == null) return;
             var rt = card.silhouette.rectTransform;
             var area = rt.rect.size;
             var areaCentre = rt.anchoredPosition;
@@ -144,13 +170,12 @@ namespace RogueProtocol.UI
             mask.anchoredPosition = areaCentre;
             rt.SetParent(mask, false);
 
-            const float fill = 0.94f;                                   // a little headroom under the name row
-            const float sides = 1.06f;                                  // may just touch the card's sides
             var px = sprite.rect.size;
-            float scale = Mathf.Min(area.y * fill / ((box.w - box.y) * px.y), area.x * sides / ((box.z - box.x) * px.x));
+            float scale = Mathf.Min(bodyHeight, FittingBodyHeight(card)) / ((box.w - box.y) * px.y);
             card.silhouette.preserveAspect = false;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2((box.x + box.z) * 0.5f, box.y);      // the body's bottom centre (the flip keeps it there)
+            float centre = card.cardCentre > 0f ? card.cardCentre : (box.x + box.z) * 0.5f;
+            rt.pivot = new Vector2(centre, box.y);                      // the body's bottom centre (the flip keeps it there)
             rt.sizeDelta = px * scale;
             rt.anchoredPosition = new Vector2(0f, -area.y * 0.5f);
         }

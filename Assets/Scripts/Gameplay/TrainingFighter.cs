@@ -165,7 +165,7 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float maxEnergy = 100f;
         [Tooltip("Energy the special uses. 100 = it needs a full bar and empties it.")]
         [SerializeField] private float specialCost = 100f;
-        [Tooltip("Energy per second that charges by itself (hits charge it much faster).")]
+        [Tooltip("Energy per second that charges by itself (hits charge it much faster). Not on Hard: there only attacks charge it.")]
         [SerializeField] private float energyRegen = 4f;
         [Tooltip("Energy gained per point of damage a normal attack deals.")]
         [SerializeField] private float energyPerDamage = 1.5f;
@@ -247,6 +247,8 @@ namespace RogueProtocol.Gameplay
         public bool Attacking => _action != Action.None && _action != Action.Backflip;
         /// <summary>The attack's hit has gone out: he is in its recovery, open to a counter.</summary>
         public bool Recovering => Attacking && _hitsDone > 0 && !_comboQueued;
+        /// <summary>Recovering from an attack that missed or was blocked: the only kind an AI should punish.</summary>
+        public bool Punishable => Recovering && !_landed;
         /// <summary>Mid-backflip: hits pass through him.</summary>
         public bool Evading => _action == Action.Backflip;
         public bool Blocking => _blocking;
@@ -341,6 +343,7 @@ namespace RogueProtocol.Gameplay
         private Action _action;
         private float _actionFrame;
         private int _hitsDone;
+        private bool _landed;           // this attack's hit connected (not blocked, parried or missed)
         private bool _blocking;
         private float _jumpPressedAt = -10f;
         private float _blockPressedAt = -10f, _hurt, _counter, _flash, _afterimageTimer;
@@ -352,7 +355,8 @@ namespace RogueProtocol.Gameplay
         private void Start()
         {
             _health = maxHealth;
-            _energy = maxEnergy;
+            // Training starts with the special ready to try; a campaign fight starts with it empty (earned by fighting).
+            _energy = RogueProtocol.Core.GameSession.GameType == RogueProtocol.Core.GameType.Campaign ? 0f : maxEnergy;
             _guard = maxGuard;
             if (shadow != null) _shadowScale = shadow.localScale;
             if (body != null)
@@ -410,7 +414,8 @@ namespace RogueProtocol.Gameplay
             _hurt = Mathf.Max(0f, _hurt - dt);
             _counter = Mathf.Max(0f, _counter - dt);
             _specialCooldown = Mathf.Max(0f, _specialCooldown - dt);
-            _energy = Mathf.Min(maxEnergy, _energy + energyRegen * dt);
+            if (PassiveCharge && IntroOver())                                              // no charging during the intro
+                _energy = Mathf.Min(maxEnergy, _energy + energyRegen * dt);
             bool canAct = _hurt <= 0f;
 
             // --- block (ground only, not mid-attack) ---
@@ -734,6 +739,7 @@ namespace RogueProtocol.Gameplay
             _action = action;
             _actionFrame = 0f;
             _hitsDone = 0;
+            _landed = false;
             _landingFrame = -1f;
             _whooshDone = false;
             _flipLanded = false;
@@ -899,6 +905,19 @@ namespace RogueProtocol.Gameplay
             return (them.x - transform.position.x) * facing > -0.2f ? 0f : float.PositiveInfinity;
         }
 
+        private TrainingIntro _intro;
+        private bool _introLooked;
+
+        /// <summary>The special bar charges over time and on a parry, except on Hard: there only landing attacks charge it.</summary>
+        private static bool PassiveCharge => RogueProtocol.Core.GameSession.Difficulty != RogueProtocol.Core.Difficulty.Hard;
+
+        /// <summary>The arena's intro has played (or there is none): the fight is on.</summary>
+        private bool IntroOver()
+        {
+            if (!_introLooked) { _intro = FindAnyObjectByType<TrainingIntro>(); _introLooked = true; }
+            return _intro == null || _intro.Finished;
+        }
+
         /// <summary>Lands a hit if the target is in reach; true if it connected (hit, blocked or parried).</summary>
         private bool TryHit(float damage, float reach, bool isSpecial)
         {
@@ -927,6 +946,7 @@ namespace RogueProtocol.Gameplay
             if (result == HitResult.Ignored) return false;
             if (result == HitResult.Hit)
             {
+                _landed = true;
                 Sfx(damage >= 9f || isSpecial ? hitHeavy : hitLight, 0.85f);
                 if (opponent is TrainingDummy) Sfx(holoHit, 0.45f);
             }
@@ -999,7 +1019,7 @@ namespace RogueProtocol.Gameplay
                 if (Time.time - _blockPressedAt <= parryWindow)
                 {
                     _counter = counterWindow;
-                    _energy = Mathf.Min(maxEnergy, _energy + 20f);
+                    if (PassiveCharge) _energy = Mathf.Min(maxEnergy, _energy + 20f);
                     _guard = Mathf.Min(maxGuard, _guard + parryGuardRefund);
                     if (hud != null) hud.Popup("PARRY!", head, new Color(0.3f, 1f, 1f), 48);
                     Sfx(blockImpact, 0.8f, 1.3f);

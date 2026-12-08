@@ -46,8 +46,6 @@ only_moves = len(args) > 1 and args[1] == 'moves'
 only_attacks = len(args) > 1 and args[1] == 'attacks'
 attack_test = len(args) > 1 and args[1] == 'attacktest'     # sample frames of his own attack clips + their reach
 death = len(args) > 1 and args[1] == 'death'
-DEATH_CLIP = os.path.join(STAGE_DIR, "Zombie Death.fbx")
-DEATH_FIRST, DEATH_LAST, DEATH_SPEED = 1, 68, 1.25        # clip frames: the hit .. lying still
 ATTACK_CLIPS = {"jabcross": "Jab Cross.fbx", "elbow": "Elbow Punch.fbx", "kick": "Mma Kick.fbx",
                 "hurricane": "Hurricane Kick.fbx"}   # in STAGE_DIR (hurricane: his special)
 # (clip, prefix, first frame, last frame, hit frames, speed x the clip's). Trimmed where he is back in his guard.
@@ -263,8 +261,7 @@ if death:
     import death_frames
     g = dict(arm=arm, sc=sc, cam=cam, capture=capture, apply_blend=apply_blend, pin_feet=pin_feet, ss=ss,
              out_dir=out_dir, HOME=HOME, ACT={"stance": IDLE}, set_frame=lambda act, f: set_frame(f, act))
-    death_frames.run(g, test=len(args) > 2 and args[2] == 'test', clip=DEATH_CLIP, first=DEATH_FIRST,
-                     last=DEATH_LAST, speed=DEATH_SPEED, back=1.0)
+    death_frames.run(g, test=len(args) > 2 and args[2] == 'test', **death_frames.ZOMBIE_DEATH, back=1.0)
     sys.exit(0)
 
 

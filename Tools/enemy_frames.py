@@ -13,6 +13,9 @@
 # Run with Blender:
 #   blender -b --factory-startup -P Tools/enemy_frames.py -- <RANK> <out_dir> [test | movetest | moves | attacks | portrait]
 # ("portrait": only the campaign portrait, Portrait.png, from three-quarters front)
+# His KO fall, GRUNT's "Zombie Death" (Tools/death_frames.py; into its own folder, the camera is widened):
+#   blender -b --factory-startup -P Tools/enemy_frames.py -- <RANK> <death_raw_dir> death [test]
+#   python Tools/make_death_frames.py <death_raw_dir> <rank>
 import bpy, sys, math, os, json
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
@@ -293,6 +296,15 @@ res = sc.render.resolution_x
 with open(os.path.join(out_dir, "pivot.json"), "w") as fh:
     json.dump({"x": p.x * res, "y": (1 - p.y) * res, "pxPerMetre": res / cam.data.ortho_scale,
                "idleFps": CLIP_FPS}, fh)
+
+if len(args) > 1 and args[1] == 'death':
+    # GRUNT's KO fall. Filmed facing screen left (as GRUNT), he falls backward toward screen right.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import death_frames
+    g = dict(arm=arm, sc=sc, cam=cam, capture=capture, apply_blend=apply_blend, pin_feet=pin_feet, ss=ss,
+             out_dir=out_dir, HOME=HOME, ACT={"stance": IDLE}, set_frame=lambda act, f: set_frame(f, act))
+    death_frames.run(g, test=len(args) > 2 and args[2] == 'test', **death_frames.ZOMBIE_DEATH, back=1.0)
+    sys.exit(0)
 
 def travel_speed(action):
     a0, a1 = rng(action)

@@ -73,7 +73,7 @@ def main(raw_dir):
         json.dump(info, fh, indent=2)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import enemy_card_box
-    enemy_card_box.add_idle_box(OUT_DIR)          # where his body is in the idle frames, for his campaign card
+    enemy_card_box.add_idle_box(OUT_DIR, centre_on_body=True)   # his body in the idle frames, for his card (wings trimmed)
     print(f"{len(paths)} frames at {w}x{h}, pivot {pivot}, ppu {ppu:.1f}")
 
 

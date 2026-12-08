@@ -8,10 +8,10 @@ frames keep theirs. Writes Death_NN.png and Death.json:
   fps            playback rate; the game holds the last frame (lying still)
 
 Run:  python Tools/make_death_frames.py <raw_dir> <fighter number 1-4>
-The campaign's GRUNT (Tools/grunt_enemy_frames.py <raw_dir> death):
-      python Tools/make_death_frames.py <raw_dir> grunt
-writes Assets/Art/Campaign/Stages/Stage_1_GRUNT/DeathFrames, flipped to face right like his other frames (he is
-filmed facing left).
+A campaign enemy (Tools/grunt_enemy_frames.py, electro_enemy_frames.py or enemy_frames.py ... death):
+      python Tools/make_death_frames.py <raw_dir> grunt | electro | corporal | sergeant
+writes Assets/Art/Campaign/Stages/Stage_N_RANK/DeathFrames, facing right like their other frames (GRUNT and the
+enemy_frames.py enemies are filmed facing left and flipped; ELECTRO is filmed facing right).
 """
 import glob
 import json
@@ -28,12 +28,18 @@ SINK = 0.02          # metres below the floor that may still show (soles); below
 FADE = 0.03          # fading out over this many metres (AQUASTAR's hair lies thicker than her head)
 
 
+# Campaign enemies: their stage folder and whether their renders face left (and are flipped to face right).
+ENEMIES = {"grunt": ("Stage_1_GRUNT", True), "electro": ("Stage_2_SOLDIER", False),
+           "corporal": ("Stage_3_CORPORAL", True), "sergeant": ("Stage_4_SERGEANT", True)}
+
+
 def main(raw_dir, fighter):
     with open(os.path.join(raw_dir, "death.json")) as fh:
         dv = json.load(fh)
-    if fighter == "grunt":
-        upm, mirror = 2.2, True
-        out_dir = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", "Stage_1_GRUNT", "DeathFrames")
+    if fighter in ENEMIES:
+        stage, mirror = ENEMIES[fighter]
+        upm = 2.2
+        out_dir = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", stage, "DeathFrames")
     else:
         upm, mirror = UNITS_PER_METRE[fighter], False
         out_dir = os.path.join(ROOT, "Assets", "Art", "Characters", f"Fighter{fighter}", "DeathFrames")
@@ -87,4 +93,5 @@ def main(raw_dir, fighter):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2] if sys.argv[2] == "grunt" else int(sys.argv[2]))
+    who = sys.argv[2].lower()
+    main(sys.argv[1], who if who in ENEMIES else int(who))

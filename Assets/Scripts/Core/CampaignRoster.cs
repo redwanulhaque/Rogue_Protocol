@@ -4,9 +4,10 @@ namespace RogueProtocol.Core
 {
     /// <summary>
     /// The campaign's chain of command: the eight enemies in the order they are fought, and how far the player has
-    /// got. Each enemy unlocks when the one before it is beaten. Progress lasts only while the game runs: quitting the
-    /// game (or leaving Play in the editor) resets it, so each run starts with only the first enemy open. Defeat an
-    /// enemy with <see cref="MarkDefeated"/> when their fight is won.
+    /// got. Each enemy unlocks when the one before it is beaten. Each difficulty keeps its own progress, so beating enemies
+    /// on Easy opens nothing on Hard. Progress lasts only while the game runs: quitting the game (or leaving Play in
+    /// the editor) resets it, so each run starts with only the first enemy open. Defeat an enemy with
+    /// <see cref="MarkDefeated"/> when their fight is won.
     /// </summary>
     public static class CampaignRoster
     {
@@ -36,8 +37,8 @@ namespace RogueProtocol.Core
         {
             new Rank("GRUNT", Insignia.Dot, 1, "ARNOLD"),
             new Rank("SOLDIER", Insignia.Chevrons, 1, "ELECTRO"),
-            new Rank("CORPORAL", Insignia.Chevrons, 2),
-            new Rank("SERGEANT", Insignia.Chevrons, 3),
+            new Rank("CORPORAL", Insignia.Chevrons, 2, "VEKTOR"),
+            new Rank("SERGEANT", Insignia.Chevrons, 3, "AEGIS"),
             new Rank("LIEUTENANT", Insignia.Bars, 1),
             new Rank("CAPTAIN", Insignia.Bars, 2),
             new Rank("COMMANDER", Insignia.Stars, 1),
@@ -52,13 +53,17 @@ namespace RogueProtocol.Core
         /// <summary>Where older builds saved progress; cleared at start-up so it no longer carries over.</summary>
         private const string DefeatedKey = "RogueProtocol.Campaign.Defeated";
 
-        private static int _defeated;
+        /// <summary>Enemies beaten, one count per difficulty (Easy, Medium, Hard).</summary>
+        private static readonly int[] _defeated = new int[3];
+
+        /// <summary>The picked difficulty's slot in <see cref="_defeated"/>.</summary>
+        private static int Slot => Mathf.Clamp((int)GameSession.Difficulty, 0, _defeated.Length - 1);
 
         /// <summary>Every start of the game (and of Play in the editor, even with domain reload off): back to the start.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnStart()
         {
-            _defeated = 0;
+            ResetProgress();
             if (PlayerPrefs.HasKey(DefeatedKey))
             {
                 PlayerPrefs.DeleteKey(DefeatedKey);
@@ -66,8 +71,8 @@ namespace RogueProtocol.Core
             }
         }
 
-        /// <summary>How many enemies have been beaten, in order (0: only the first is open).</summary>
-        public static int DefeatedCount => Mathf.Clamp(_defeated, 0, Count);
+        /// <summary>How many enemies have been beaten on the picked difficulty, in order (0: only the first is open).</summary>
+        public static int DefeatedCount => Mathf.Clamp(_defeated[Slot], 0, Count);
 
         public static bool IsDefeated(int index) => index < DefeatedCount;
 
@@ -81,13 +86,13 @@ namespace RogueProtocol.Core
         public static void MarkDefeated(int index)
         {
             if (index < 0 || index < DefeatedCount) return;
-            _defeated = Mathf.Min(Count, index + 1);
+            _defeated[Slot] = Mathf.Min(Count, index + 1);
         }
 
-        /// <summary>Back to the start: only the first enemy open.</summary>
+        /// <summary>Back to the start on every difficulty: only the first enemy open.</summary>
         public static void ResetProgress()
         {
-            _defeated = 0;
+            System.Array.Clear(_defeated, 0, _defeated.Length);
         }
     }
 }

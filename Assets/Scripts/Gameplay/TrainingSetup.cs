@@ -24,8 +24,6 @@ namespace RogueProtocol.Gameplay
             public int fighterIndex;
             public string fighterName;
             public string unitTag = "// UNIT 01";
-            [Tooltip("The HUD's player colour (name, health bar). The same for every fighter: set by the scene generator.")]
-            public Color accent = new Color(1f, 0.25f, 0.32f);
             [Tooltip("Shown on the HUD's special status line, e.g. LASER.")]
             public string specialName = "SPECIAL";
             [Tooltip("The kit's scene (in Build Settings), e.g. Kit_SENTRY. Its root object is saved switched off.")]
@@ -46,7 +44,7 @@ namespace RogueProtocol.Gameplay
         {
             Active = Pick();
             if (Active != null && hud != null)
-                hud.SetIdentity(Active.fighterName, Active.unitTag, Active.accent, Active.specialName);
+                hud.SetIdentity(Active.fighterName, Active.unitTag, Active.specialName);
             if (Active == null) Ready = true;
             else StartCoroutine(LoadKit(Active));
         }

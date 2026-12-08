@@ -509,6 +509,14 @@ MonoBehaviour:
       impactHeight: 3.7
       travelFrames: {x: 0, y: 0}
       travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
     elbow:
       frames:
       - {fileID: 21300000, guid: 995a4794984040b4dacdc337e99d06cb, type: 3}
@@ -593,6 +601,14 @@ MonoBehaviour:
       impactHeight: 3.5
       travelFrames: {x: 0, y: 0}
       travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
     kick:
       frames:
       - {fileID: 21300000, guid: 5757682d3ce94e44db97306134b2efc8, type: 3}
@@ -681,6 +697,14 @@ MonoBehaviour:
       impactHeight: 3.8
       travelFrames: {x: 0, y: 0}
       travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
     special:
       frames:
       - {fileID: 21300000, guid: 1f04d46c67d96c5499d66ac7fe012cd9, type: 3}
@@ -783,6 +807,18 @@ MonoBehaviour:
       impactHeight: 3
       travelFrames: {x: 17, y: 78}
       travel: 5.59
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
+    skyStrike: 0
+    skyStrikeDamage: 18
+    skyStrikeRadius: 2.4
+    skyStrikeWarning: 0.5
   enemyDeath:
   - {fileID: 21300000, guid: 4a9a87837ac06374ca1e741b53889357, type: 3}
   - {fileID: 21300000, guid: 20347392520c14c468c031c1ae25897a, type: 3}

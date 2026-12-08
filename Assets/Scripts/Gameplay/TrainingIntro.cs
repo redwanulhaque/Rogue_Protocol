@@ -385,10 +385,13 @@ namespace RogueProtocol.Gameplay
             if (ambienceRoot != null)
                 foreach (Transform child in ambienceRoot) child.gameObject.SetActive(true);
             if (_dummy != null) _dummy.SetMaterialized(1f);
-            // A campaign fight keeps the screen clear: no controls bar and no CAMPAIGN button (training shows them).
+            // A campaign fight keeps the screen clear: no CAMPAIGN button, and the controls bar only in the first fight
+            // (to learn them); training shows both.
             bool campaign = RogueProtocol.Core.GameSession.GameType == RogueProtocol.Core.GameType.Campaign;
+            bool firstFight = RogueProtocol.Core.GameSession.EnemyIndex == 0;
             foreach (var go in revealAfter)
-                if (go != null) go.SetActive(!(campaign && (go.name == "Controls" || go.name == "QuitButton")));
+                if (go != null)
+                    go.SetActive(!campaign || (go.name != "QuitButton" && (go.name != "Controls" || firstFight)));
             if (_fighter != null)
             {
                 if (!_fighter.Grounded || _fighter.WalkingIn) _fighter.LandNow();
