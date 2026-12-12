@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: b342bfae420ef1b4aa145f943d8d5ace
+guid: 88b917fbf039e684b86a7f9a92f52694
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 9
-  spritePivot: {x: 0.4172, y: 0.0452}
+  spritePivot: {x: 0.3679, y: 0.0452}
   spritePixelsToUnits: 108
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -118,10 +118,10 @@ TextureImporter:
       name: BlockHit_28_0
       rect:
         serializedVersion: 2
-        x: 72
+        x: 64
         y: 18
         width: 251
-        height: 417
+        height: 418
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

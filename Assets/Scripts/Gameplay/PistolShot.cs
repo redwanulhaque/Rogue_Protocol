@@ -27,7 +27,7 @@ namespace RogueProtocol.Gameplay
 
         [Header("Shot")]
         [Tooltip("Raise the pistol: from pressing L until the bullet leaves. Match it to her shooting pose.")]
-        [SerializeField] private float windupSeconds = 0.25f;
+        [SerializeField] private float windupSeconds = 0.12f;
         [Tooltip("How far past the muzzle the bullet flies if nothing is in the way.")]
         [SerializeField] private float range = 14f;
         [SerializeField] private float bulletSpeed = 48f;

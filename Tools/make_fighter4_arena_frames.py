@@ -31,6 +31,8 @@ from PIL import Image, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIGHTER_DIR = os.path.join(ROOT, "Assets", "Art", "Characters", "Fighter4")
 OUT_DIR = os.path.join(FIGHTER_DIR, "ArenaFrames")
+# Her crouch runs at twice the other fighters' rate (60 * sub): her kneel reads as slow and deliberate at
+# theirs, and she needs to drop into cover quickly.
 ARENA_PPU = 108.0
 PAD = 12
 # ("Piston", the last group, is the pose held while her special's bullet flies)
@@ -115,7 +117,7 @@ def main(raw_dir):
     special = atk.get("Piston", {})
     layout = {
         "pivot": [round(pivot[0], 4), round(pivot[1], 4)], "pixelsPerUnit": round(ppu, 2),
-        "idleFps": 24, "runFps": 24 * sub, "crouchFps": 60 * sub, "blockFps": 60 * sub, "subframes": sub,
+        "idleFps": 24, "runFps": 24 * sub, "crouchFps": 120 * sub, "blockFps": 60 * sub, "subframes": sub,
         "attackFps": a("Kick1", "fps", 60), "uppercutFps": a("UpKick", "fps", 60), "kickFps": a("ForwardKick", "fps", 60),
         "sweepFps": a("DownKick", "fps", 60), "specialFps": special.get("fps", 60),
         "punchHit": a("Kick1", "hit"), "chain2Hit": a("Kick2", "hit"), "chain3Hit": a("Kick3", "hit"),
