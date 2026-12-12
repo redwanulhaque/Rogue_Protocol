@@ -414,7 +414,8 @@ namespace RogueProtocol.Gameplay
             _hurt = Mathf.Max(0f, _hurt - dt);
             _counter = Mathf.Max(0f, _counter - dt);
             _specialCooldown = Mathf.Max(0f, _specialCooldown - dt);
-            if (PassiveCharge && IntroOver())                                              // no charging during the intro
+            // The pistol reloads by itself on every difficulty (that is her gun-heavy playstyle); no charging during the intro.
+            if ((PassiveCharge || pistolShot != null) && IntroOver())
                 _energy = Mathf.Min(maxEnergy, _energy + energyRegen * dt);
             bool canAct = _hurt <= 0f;
 

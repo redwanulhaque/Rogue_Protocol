@@ -2,16 +2,21 @@
 # Based on Tools/fighter2_arena_frames.py (LANKYLEGS); the differences:
 #   - The body is AquaStar's own Mixamo-rigged FBX: SourceArt/Fighter4/AquaStar.fbx (download her from Mixamo "With
 #     Skin" in T-pose / any one clip, once). Tools/fighter4_body.py sizes and textures her.
-#   - Her own clips are the pistol set in SourceArt/Fighter4 (downloaded "Without Skin", 30 fps): Pistol Idle / Run /
-#     Jump / Kneel To Stand, Pistol Whip, Shooting Pistol. Every clip is rescaled to her hip height (load_borrowed).
-#   - Melee she doesn't have is borrowed like LANKYLEGS borrows SENTRY's movement: Punching, Uppercut, Mma Kick,
-#     Crouched Walking and Body Block from SourceArt/Fighter1; down kick from SourceArt/Fighter2.
+#   - Every clip but the block is her own, in SourceArt/Fighter4, downloaded from Mixamo on her character
+#     ("Without Skin", 30 fps), so the only motion she still shares with SENTRY, SOUL or LANKYLEGS is the block:
+#     SENTRY's Body Block, from SourceArt/Fighter1. Each clip is run through load_borrowed (a no-op scale on her
+#     own rig, and it keeps one code path for all clips).
 #   - Attack slots keep Fighter2's names so the importer and make_fighter4_arena_frames.py work unchanged:
-#       Kick1 Pistol Whip (J) -> Kick2 Punching (J,J) -> Kick3 Mma Kick (J,J,J, finisher)
-#       UpKick Uppercut (W+J), ForwardKick Shooting Pistol (A/D+J), DownKick down kick (S+J)
+#       Kick1 Pistol Whip (K) -> Kick2 Jab To Elbow Punch (K,K) -> Kick3 Roundhouse Kick (K,K,K, finisher)
+#       UpKick Elbow Uppercut Combo (W+K), ForwardKick Shooting Pistol (A/D+K),
+#       DownKick Side Kick (S+K). A gun pose does not work in this slot: reach is measured from the midpoint
+#                between her feet, and the wide braced stance of a hand cannon clip plants a foot ahead of her gun
+#                hand, which measures as no reach. A kick measures reliably: the kicking foot is what reaches.
 #       Piston = the Shooting Pistol pose held at full extension while her bullet flies (L, the special). The
 #                shared importer calls the special's pose group "Piston"; she has no piston, the bullet is PistolShot.
 #     The hit frame is where the striking limb ("foot" or "hand", see ATTACKS) reaches furthest forward / highest.
+#     Every attack clip has to keep a foot down: each frame is stood on the floor, so an airborne clip (a flying
+#     knee, a jump kick) is pulled to the ground and reads as her lying down. Grounded clips only.
 #     Shooting Pistol aims upward; AIM_LEVEL puts her arm straight out, so the pistol (and her bullet) points straight ahead.
 # Frames are written to <out_dir> with pivot.json and attacks.json; then:
 #   python Tools/make_fighter4_arena_frames.py <out_dir>
@@ -34,18 +39,18 @@ F2 = os.path.join(ROOT, "SourceArt", "Fighter2")        # LANKYLEGS' down kick
 BODY_CLIP = "AquaStar.fbx"                              # her Mixamo-rigged mesh, downloaded With Skin
 # Movement clips: key -> (folder, file, clip fps).
 MOVES = {"stance": (OWN, "Pistol Idle.fbx", 30), "run": (OWN, "Pistol Run.fbx", 30),
-         "crouchwalk": (F1, "Crouched Walking.fbx", 24), "crouch": (OWN, "Pistol Kneel To Stand.fbx", 30),
+         "crouchwalk": (OWN, "Crouch Walk Forward.fbx", 30), "crouch": (OWN, "Pistol Kneel To Stand.fbx", 30),
          "jump": (OWN, "Pistol Jump.fbx", 30), "block": (F1, "Body Block.fbx", 24)}
 # Attacks: (frame prefix, folder, file, how the hit frame is found, clip frames kept before / after the hit, speed x
 # the clip's own, the clip's fps). "how" is "forward" (the striking limb is furthest
 # forward) or "up" (highest), then optionally ":Left" / ":Right" to look at one side only, then ":hand" for a hand
 # strike (default is the foot), e.g. "forward::hand" = either hand, "forward:Right:hand" = the right hand only.
-ATTACKS = [("Kick1", OWN, "Pistol Whip.fbx", "forward::hand", 12, 16, 2.0, 30),
-           ("Kick2", F1, "Punching.fbx", "forward::hand", 10, 14, 1.6, 24),
-           ("Kick3", F1, "Mma Kick.fbx", "forward", 12, 18, 1.6, 24),
-           ("UpKick", F1, "Uppercut.fbx", "up::hand", 10, 14, 1.6, 24),
-           ("ForwardKick", OWN, "Shooting Pistol.fbx", "forward::hand", 14, 18, 2.0, 30),
-           ("DownKick", F2, "down kick.fbx", "forward", 14, 22, 1.8, 30)]
+ATTACKS = [("Kick1", OWN, "Pistol Whip.fbx", "forward::hand", 8, 16, 2.0, 30),
+           ("Kick2", OWN, "Jab To Elbow Punch.fbx", "forward::hand", 10, 16, 2.0, 30),
+           ("Kick3", OWN, "Roundhouse Kick.fbx", "forward", 12, 20, 1.8, 30),
+           ("UpKick", OWN, "Elbow Uppercut Combo.fbx", "up::hand", 10, 18, 2.0, 30),
+           ("ForwardKick", OWN, "Shooting Pistol.fbx", "forward::hand", 10, 18, 2.0, 30),
+           ("DownKick", OWN, "Side Kick.fbx", "forward", 11, 20, 1.8, 30)]
 LOCK_YAW = ("ForwardKick",)    # clips in which she pivots toward her target (Shooting Pistol): the pivot is taken out
 AIM_LEVEL = ("ForwardKick",)   # clips in which the pistol points upward (Shooting Pistol raises it about 55 degrees): as the hit
                                # nears, her right arm is put straight out ahead at shoulder height, the barrel level (the way the

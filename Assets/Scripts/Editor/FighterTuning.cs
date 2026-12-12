@@ -146,12 +146,14 @@ namespace RogueProtocol.EditorTools
             // S + J: down kick.
             Vector(f, "sweepKnock", new Vector2(5f, 4.5f));
 
-            // L: Pistol Shot, a bullet (see PistolShot): the damage when it lands and its knockback.
-            Float(f, "specialDamage", 24f);
-            Vector(f, "laserKnock", new Vector2(13f, 2.5f));
-            // Pistol testing: a shot costs less than a full bar and recharges quicker than SENTRY's laser (tune later).
-            Float(f, "specialCost", 40f);
-            Float(f, "specialCooldown", 0.8f);
+            // L: Pistol Shot, a bullet (see PistolShot). Gun-heavy playstyle: light, fast shots off a bar that is
+            // always reloading. A shot costs a tenth of the bar and it refills at 20 / s (full in 5 s, so about two
+            // shots a second sustained, or a ten-shot burst from full); the short cooldown sets the fire rate.
+            Float(f, "specialDamage", 5f);
+            Vector(f, "laserKnock", new Vector2(3f, 0.5f));
+            Float(f, "specialCost", 10f);
+            Float(f, "specialCooldown", 0.25f);
+            Float(f, "energyRegen", 20f);
 
             Float(f, "bodySpacing", 1.2f);
             Float(f, "jumpVelocity", 14f);
