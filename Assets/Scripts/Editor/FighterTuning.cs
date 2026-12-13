@@ -24,22 +24,19 @@ namespace RogueProtocol.EditorTools
         /// <summary>The HUD's name for a fighter's special, or null for the default (named after the special).</summary>
         public static string SpecialName(string fighterName) => fighterName switch
         {
-            "SOUL" => "SOUL BEAM",
+            "SOUL" => "SOUL RUSH",
             _ => null,
         };
 
-        /// <summary>Per-fighter look of the eye laser special (L). Unset values keep EyeLaser's (SENTRY's blue).</summary>
-        public static void ApplyEyeLaser(string fighterName, SerializedObject laser)
+        /// <summary>Fighters whose special (L) is Soul Rush (a dash through the target) instead of the eye laser.</summary>
+        public static bool UsesSoulRush(string fighterName) => fighterName == "SOUL";
+
+        /// <summary>Soul Rush's timing and reach (see SoulRush). Unset values keep the component's defaults.</summary>
+        public static void ApplySoulRush(string fighterName, SerializedObject rush)
         {
             if (fighterName != "SOUL") return;
-            // A thinner, quicker spectral beam: half a bar, so it can be fired twice in a row.
-            Colour(laser, "beamColor", new Color(0.35f, 1f, 0.7f, 0.9f));
-            Colour(laser, "coreColor", new Color(0.9f, 1f, 0.95f, 1f));
-            Colour(laser, "auraColor", new Color(0.4f, 1f, 0.75f, 0.3f));
-            Colour(laser, "arcColor", new Color(0.85f, 1f, 0.92f, 0.9f));
-            Float(laser, "beamWidth", 0.55f);
-            Float(laser, "chargeSeconds", 0.22f);
-            Float(laser, "fireSeconds", 0.4f);
+            // SOUL is 0.85 x SENTRY's height: his chest (the wind-up glow) sits lower than the component's default.
+            Float(rush, "chestHeight", 2.4f * 0.85f + 0.2f);
         }
 
         /// <summary>Per-fighter colour of the lightning crackling off the eye. Unset values keep SENTRY's blue.</summary>
@@ -53,40 +50,57 @@ namespace RogueProtocol.EditorTools
         }
 
         /// <summary>
-        /// SOUL: a streetwear duelist with a green visor (Tools/fighter3_arena_frames.py: SOUL's model playing SENTRY's
-        /// clips, so the same moves: punch chain, uppercut, kick, backflip, block / parry). Lighter hits than SENTRY,
-        /// but a wider parry window, a longer counter, faster energy and a cheap half-bar beam from the visor: plays
-        /// around parries and pressure.
+        /// SOUL: a streetwear street brawler with a green visor. Movement, stance and block are SENTRY's clips on his
+        /// model; his attacks are his own (Tools/fighter3_arena_frames.py ATTACKS): K, K, K jab / cross / hook,
+        /// W + K a flying knee (launcher), A / D + K a hurricane kick, S + K a leg sweep (trips), L Soul Rush (a dash
+        /// through the target). Lighter jabs than SENTRY, but a wider parry window, a longer counter, faster energy and
+        /// a cheap half-bar rush: plays around pressure and switching sides.
+        /// Each move's reach and contact height are measured from his frames (Arena.json); set them here only to
+        /// override the measurement.
         /// </summary>
         private static void Soul(SerializedObject f)
         {
-            // SOUL is about 0.85 x SENTRY's height (1.7 m against 2 m): reach and where hits land scale with him (the
-            // defaults are SENTRY's). The sparring dummy is SOUL's own hologram, so the contact heights shrink too.
+            // SOUL is about 0.85 x SENTRY's height (1.7 m against 2 m). The sparring dummy is his own hologram, so its
+            // body (for where the special's burst lands) and the spacing between them shrink with him.
             const float Size = 0.85f;
-            Float(f, "attackReach", 1.9f * Size);
-            Float(f, "uppercutReach", 1.6f * Size);
-            Float(f, "kickReach", 2.8f * Size);
-            Prop(f, "impactHeights").vector4Value = new Vector4(3.7f, 4.1f, 2.9f, 2.6f) * Size;
             Vector(f, "laserBody", new Vector2(0.45f, 4.8f * Size));
             Float(f, "bodySpacing", 1.0f * Size);
 
             Colour(f, "strikeTrailColor", new Color(0.45f, 1f, 0.75f, 0.4f));
             Int(f, "strikeTrailFrames", 8);
 
+            // K, K, K: jab, cross, hook (the hook finishes the chain: heavier, and it shoves).
             Float(f, "attackDamage", 5f);
-            Float(f, "uppercutDamage", 8f);
-            Float(f, "kickDamage", 9f);
+            Float(f, "comboFinisherBonus", 1.5f);
+            Vector(f, "finisherKnock", new Vector2(8f, 2.5f));
+
+            // W + K: flying knee, the launcher. Its clip leaps well forward (rendered in place, so the measured knee
+            // sits almost over his feet): give it the reach of the leap.
+            Float(f, "uppercutDamage", 9f);
+            Float(f, "uppercutReach", 1.6f);
+            Vector(f, "uppercutKnock", new Vector2(1.5f, 10f));
+
+            // A / D + K: hurricane kick. The spin drives forward too (also rendered in place): a longer reach than the
+            // measured foot, like SENTRY's MMA kick.
+            Float(f, "kickDamage", 10f);
+            Float(f, "kickReach", 2.2f);
+            Vector(f, "kickKnock", new Vector2(11f, 1f));
+
+            // S + K: leg sweep, low along the floor: trips the target up.
+            Float(f, "sweepDamage", 8f);
+            Vector(f, "sweepKnock", new Vector2(3f, 7f));
 
             // Reads the opponent: easier parries, and the counter stays ready longer.
             Float(f, "parryWindow", 0.24f);
             Float(f, "counterWindow", 2.2f);
 
-            // L: Soul Beam. Half a bar per shot, quicker to recharge.
+            // L: Soul Rush (SoulRush), a dash through the target. Half a bar, so two rushes back to back can cross the
+            // stage and back. The hit staggers the target back the way he came (he ends up behind them).
             Float(f, "specialCost", 50f);
-            Float(f, "specialDamage", 16f);
-            Float(f, "specialCooldown", 1.6f);
+            Float(f, "specialDamage", 18f);
+            Float(f, "specialCooldown", 2f);
             Float(f, "energyRegen", 6f);
-            Vector(f, "laserKnock", new Vector2(6f, 1.5f));
+            Vector(f, "laserKnock", new Vector2(-4f, 3f));      // the special's knockback (named for SENTRY's laser)
         }
 
         /// <summary>

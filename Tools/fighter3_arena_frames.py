@@ -7,7 +7,10 @@
 #   Clips:  SourceArt/Fighter1/*.fbx  SENTRY's clips; only their animation is used (their mesh is discarded)
 # Retargeting: both rigs are Mixamo skeletons with the same bone names and T-pose rest, so the clips' rotations apply
 # directly. The clips' hip movement (crouching, jumping, the stance's bob) is in metres for SENTRY's longer legs, so
-# it is scaled by SOUL's hip height / SENTRY's (HIP_RATIO, measured from the two rigs).
+# it is scaled by SOUL's hip height / the clip rig's (measured per clip; SOUL's own clips need none).
+# His attacks and special are his own Mixamo clips (a street brawler's set, in SourceArt/Fighter3: see ATTACKS and RUSH):
+#   Punch / Chain2 / Chain3 (jab, cross, hook), Uppercut (flying knee), Kick (hurricane kick), Sweep (leg sweep),
+#   Rush (Soul Rush's palm-thrust lunge). attacks.json gets each one's frame count, hit frame, reach and contact height.
 # Run with Blender:
 #   blender -b --factory-startup -P Tools/fighter3_arena_frames.py -- <out_dir> [test | stancetest | crouchwalk | cycles | block | attacks | eyetrack]
 # then:  python Tools/make_fighter3_arena_frames.py <out_dir>
@@ -21,17 +24,32 @@ SOUL_DIR = os.path.join(ROOT, "SourceArt", "Fighter3")
 MODEL = os.path.join(SOUL_DIR, "soul_rigged.fbx")
 TEXTURED = os.path.join(SOUL_DIR, "soul_textured.fbx")
 # "idle" (Idle 1) only fixes the camera and the floor spot; the fighter's arena stance is "stance" (Ready Idle).
+# Movement, stance and block are SENTRY's clips (CLIP_DIR); the attacks and the special are SOUL's own (SOUL_DIR),
+# downloaded from Mixamo on his rig: a street brawler's set.
 CLIPS = {"idle": "Idle 1.fbx", "stance": "Ready Idle.fbx", "run": "Running 1.fbx", "crouchwalk": "Crouched Walking.fbx",
          "crouch": "Crouched To Standing.fbx", "jump": "Jumping.fbx", "block": "Body Block.fbx",
-         "punch": "Punching.fbx", "uppercut": "Uppercut.fbx", "kick": "Mma Kick.fbx", "backflip": "Backflip.fbx"}
-# Attacks: (clip, frame prefix, first clip frame, last clip frame, hit frame). Trimmed to the wind-up, the strike and
-# the recovery; the hit frame is where the fist / foot is fully out. The backflip has no hit: it is a dodge, and its
-# "hit" pair is the airborne span instead (he travels backward between them).
-ATTACKS = [("punch", "Punch", 7, 27, 18), ("uppercut", "Uppercut", 7, 37, 19), ("kick", "Kick", 4, 43, 19),
-           ("backflip", "Backflip", 4, 64, (20, 41))]
+         "jab": os.path.join(SOUL_DIR, "Lead Jab.fbx"), "cross": os.path.join(SOUL_DIR, "Cross Punch.fbx"),
+         "hook": os.path.join(SOUL_DIR, "Hook Punch.fbx"), "knee": os.path.join(SOUL_DIR, "Flying Knee Punch Combo.fbx"),
+         "hurricane": os.path.join(SOUL_DIR, "Hurricane Kick.fbx"), "sweep": os.path.join(SOUL_DIR, "Leg Sweep.fbx"),
+         "thrust": os.path.join(SOUL_DIR, "Upward Thrust.fbx")}
+# Attacks: (clip, frame prefix, first clip frame, last clip frame, hit frame, striking limb, in place). Trimmed to the
+# wind-up, the strike and the recovery; the hit frame is where the fist / foot is fully out (found by measuring each
+# clip). The limb's furthest-forward point at the hit is recorded (reach and contact height). "In place": the clip
+# travels forward (the knee leaps, the hurricane kick spins along), so its hips are held over the starting spot each
+# frame (the game moves him); the others keep one footing for the whole clip.
+#   K, K, K   Punch (lead jab) -> Chain2 (cross) -> Chain3 (hook, the finisher)
+#   W + K     Uppercut: the flying knee (a leaping knee, the launcher)
+#   A / D + K Kick: the hurricane kick (a spinning kick)
+#   S + K     Sweep: the leg sweep (trips the target up)
+ATTACKS = [("jab", "Punch", 3, 26, 13, "LeftHand", False), ("cross", "Chain2", 18, 40, 28, "RightHand", False),
+           ("hook", "Chain3", 18, 44, 28, "RightHand", False), ("knee", "Uppercut", 3, 40, 21, "knee", True),
+           ("hurricane", "Kick", 3, 25, 12, "LeftFoot", True), ("sweep", "Sweep", 8, 40, 26, "RightFoot", False)]
 ATTACK_PLAY_FPS = 60           # attacks are rendered for exactly this playback rate, so every frame shows for the
                                # same time on a 60 Hz screen (no skipped or doubled frames)
-ATTACK_SPEED = {"punch": 3.0, "uppercut": 2.5, "kick": 2.5, "backflip": 2.8}    # x the clip's own speed
+ATTACK_SPEED = {"jab": 2.6, "cross": 2.4, "hook": 2.2, "knee": 2.0, "hurricane": 1.6, "sweep": 2.0}   # x the clip's speed
+# Soul Rush's pose (L), from "Upward Thrust": (first clip frame, last clip frame, seconds) per phase, timed to
+# SoulRush: the draw-back over its wind-up, the deep palm-thrust lunge held through the dash, then back to the stance.
+RUSH = [(12, 21, 0.14), (21, 30, 0.26), (30, 44, 0.2)]
 RECOVERY_SPEED = 0.9           # after the hit, the recovery runs a little slower than the strike (weight)
 ATTACK_EASE_IN = 2             # rendered frames easing in from the stance
 ATTACK_EASE_OUT = 5            # rendered frames easing back to the stance
@@ -94,7 +112,6 @@ def rest_hips_height(a):
 
 bpy.context.view_layer.update()
 SOUL_HIPS = rest_hips_height(arm)
-HIP_RATIO = None
 HIPS_LOCATION = 'pose.bones["mixamorig:Hips"].location'
 
 
@@ -113,24 +130,23 @@ def fcurves(action):
 
 
 def load_action(name, keep=False):
-    """One of SENTRY's clips as an action for SOUL's rig: the clip's armature and mesh are discarded, and the hips'
-    movement is scaled to SOUL's leg length."""
-    global HIP_RATIO
+    """A clip as an action for SOUL's rig: the clip's armature (and mesh, if any) is discarded, and the hips' movement
+    is scaled by SOUL's hip height / the clip rig's, so clips made on another rig (SENTRY's) fit his leg length. Each
+    clip gets its own ratio: SOUL's own Mixamo clips come out at 1."""
     objs = import_fbx(name)
     clip_arm = [o for o in objs if o.type == 'ARMATURE'][0]
     act = clip_arm.animation_data.action
     clip_arm.animation_data.action = None
     clip_arm.scale = (1, 1, 1)
     bpy.context.view_layer.update()
-    if HIP_RATIO is None:
-        HIP_RATIO = SOUL_HIPS / rest_hips_height(clip_arm)
-        print(f"hip ratio {HIP_RATIO:.3f} (SOUL {SOUL_HIPS:.3f} m, SENTRY {rest_hips_height(clip_arm):.3f} m)")
+    ratio = SOUL_HIPS / rest_hips_height(clip_arm)
+    print(f"{os.path.basename(name)}: hip ratio {ratio:.3f} (SOUL {SOUL_HIPS:.3f} m, clip rig {rest_hips_height(clip_arm):.3f} m)")
     for fc in fcurves(act):
-        if fc.data_path == HIPS_LOCATION:
+        if fc.data_path == HIPS_LOCATION and abs(ratio - 1.0) > 1e-3:
             for k in fc.keyframe_points:
-                k.co.y *= HIP_RATIO
-                k.handle_left.y *= HIP_RATIO
-                k.handle_right.y *= HIP_RATIO
+                k.co.y *= ratio
+                k.handle_left.y *= ratio
+                k.handle_right.y *= ratio
     act.use_fake_user = True
     for o in objs:
         bpy.data.objects.remove(o)
@@ -138,7 +154,7 @@ def load_action(name, keep=False):
 
 
 ACT = {}
-for key in ("idle", "stance", "run", "crouchwalk", "crouch", "jump", "block", "punch", "uppercut", "kick", "backflip"):
+for key in CLIPS:
     ACT[key] = load_action(CLIPS[key])[1]
 
 
@@ -423,22 +439,52 @@ def block_frames():
         set_frame(ACT["block"], f); pin_feet(); render(f"BlockHit_{n:02d}")
 
 
+def arena_point(p):
+    """A world point as arena units from the sprite pivot (the feet point HOME): x forward (facing right), y up."""
+    pe, ph = world_to_camera_view(sc, cam, p), world_to_camera_view(sc, cam, HOME)
+    k = cam.data.ortho_scale * ARENA_UNITS_PER_METRE        # square render: both axes span ortho_scale metres
+    return (pe.x - ph.x) * k, (pe.y - ph.y) * k
+
+
+LIMB_POINTS = {
+    "LeftHand": [("LeftHand", True)], "RightHand": [("RightHand", True)],
+    "LeftFoot": [("LeftToeBase", True), ("LeftFoot", True)], "RightFoot": [("RightToeBase", True), ("RightFoot", True)],
+    "knee": [("LeftLeg", False), ("RightLeg", False)],      # the knee joints (head of the shin bones)
+}
+
+
+def strike_point(limb):
+    """The striking limb's furthest-forward point now: (reach, height) in arena units from the pivot."""
+    return max((arena_point(world(bone, tail)) for bone, tail in LIMB_POINTS[limb]), key=lambda v: v[0])
+
+
 def attack_frames():
-    """Attacks (key 2), each eased in from the idle stance and back out to it. The clips are in place, so each keeps
-    ONE footing for the whole clip (the offset that plants the feet on its first frame) instead of re-centring every
-    frame: re-centring would slide his body back when a kicking leg reaches forward. Writes attacks.json with each
-    attack's frame count and hit frame (the backflip's airborne span instead) in rendered frames, and the playback
-    rate. The speed-up is rendered in (clip frames per rendered frame) rather than played faster in the game."""
+    """Attacks (key K), each eased in from the idle stance and back out to it. A clip that stays in place keeps ONE
+    footing for the whole clip (the offset that plants the feet on its first frame) instead of re-centring every
+    frame: re-centring would slide his body back when a kicking leg reaches forward. A clip that travels ("in place")
+    has its hips held over the starting spot instead (its own height kept: the knee still leaps). Writes attacks.json
+    with each attack's frame count, hit frame (rendered frames), playback rate, and the striking limb's reach and
+    height at the hit. The speed-up is rendered in (clip frames per rendered frame) rather than played faster."""
     i0 = rng(ACT["stance"])[0]
     set_frame(ACT["stance"], i0); pin_feet(); idle_pose, idle_loc = capture(), arm.location.copy()
     info = {}
-    only = [k for k in os.environ.get("ATTACKS_ONLY", "").split(",") if k]   # e.g. ATTACKS_ONLY=backflip
-    for key, prefix, a, b, hit in ATTACKS:
+    only = [k for k in os.environ.get("ATTACKS_ONLY", "").split(",") if k]   # e.g. ATTACKS_ONLY=hook,sweep
+    for key, prefix, a, b, hit, limb, in_place in ATTACKS:
         if only and key not in only:
             continue
         act = ACT[key]
-        set_frame(act, a); pin_feet(); start_pose, loc = capture(), arm.location.copy()
-        set_frame(act, b); arm.location = loc; bpy.context.view_layer.update(); end_pose = capture()
+        set_frame(act, a); pin_feet(); start_pose, loc, hips0 = capture(), arm.location.copy(), world('Hips')
+
+        def place(f):
+            set_frame(act, f)
+            if in_place:                                     # hold the hips over the starting spot
+                d = hips0 - world('Hips'); d.z = 0.0
+                arm.location = loc + d
+            else:
+                arm.location = loc
+            bpy.context.view_layer.update()
+
+        place(b); end_pose, end_loc = capture(), arm.location.copy()
         n = 0
         for i in range(ATTACK_EASE_IN):                              # ease in from the stance
             t = ss(i / ATTACK_EASE_IN)
@@ -446,28 +492,68 @@ def attack_frames():
             bpy.context.view_layer.update(); render(f"{prefix}_{n:02d}"); n += 1
         # The move, sampled so it plays at ATTACK_SPEED x the clip's speed at ATTACK_PLAY_FPS; slower after the hit.
         step = FPS * ATTACK_SPEED[key] / ATTACK_PLAY_FPS
-        first_hit = hit[0] if isinstance(hit, tuple) else hit
         frames, f = [], float(a)
         while f < b:
             frames.append(f)
-            f += step if (isinstance(hit, tuple) or f < first_hit) else step * RECOVERY_SPEED
+            f += step if f < hit else step * RECOVERY_SPEED
         frames.append(float(b))
-        index_of = lambda clip_frame: n + min(range(len(frames)), key=lambda i: abs(frames[i] - clip_frame))
-        hit_index = [index_of(h) for h in hit] if isinstance(hit, tuple) else index_of(hit)
+        hit_index = n + min(range(len(frames)), key=lambda i: abs(frames[i] - hit))
+        reach = None
         for f in frames:
-            set_frame(act, f); arm.location = loc; bpy.context.view_layer.update()
+            place(f)
+            if n == hit_index:
+                reach = strike_point(limb)
             render(f"{prefix}_{n:02d}"); n += 1
         for i in range(1, ATTACK_EASE_OUT + 1):                      # ease back to the stance
             t = ss(i / ATTACK_EASE_OUT)
-            apply_blend(end_pose, idle_pose, t); arm.location = loc.lerp(idle_loc, t)
+            apply_blend(end_pose, idle_pose, t); arm.location = end_loc.lerp(idle_loc, t)
             bpy.context.view_layer.update(); render(f"{prefix}_{n:02d}"); n += 1
-        info[prefix] = {"frames": n, "hit": hit_index, "fps": ATTACK_PLAY_FPS}
+        info[prefix] = {"frames": n, "hit": hit_index, "fps": ATTACK_PLAY_FPS,
+                        "reach": round(reach[0], 3), "height": round(reach[1], 3)}
+        print(f"{prefix}: {n} frames, hit {hit_index}, reach {reach[0]:.2f}, height {reach[1]:.2f} (arena units)")
     path = os.path.join(out_dir, "attacks.json")
-    if only and os.path.exists(path):                       # keep the other attacks' entries
+    if os.path.exists(path):                                # keep the other entries (the special's, other attacks')
         with open(path) as fh:
-            info = {**json.load(fh), **info}
+            old = json.load(fh)
+        info = {**{k: v for k, v in old.items() if only or k == "Rush"}, **info}
     with open(path, "w") as fh:
         json.dump(info, fh, indent=2)
+
+
+def rush_frames():
+    """Rush_NN: Soul Rush's pose (L), from "Upward Thrust": eased in from the stance, then each RUSH phase over its
+    seconds at ATTACK_PLAY_FPS (the draw-back over SoulRush's wind-up, the palm-thrust lunge held through the dash,
+    the way back), then eased out to the stance. One footing (the clip stays in place). attacks.json "Rush": frame
+    count, playback rate, and the lead hand's height in the lunge (where the hit's burst goes)."""
+    act = ACT["thrust"]
+    i0 = rng(ACT["stance"])[0]
+    set_frame(ACT["stance"], i0); pin_feet(); idle_pose, idle_loc = capture(), arm.location.copy()
+    set_frame(act, RUSH[0][0]); pin_feet(); start_pose, loc = capture(), arm.location.copy()
+    n = 0
+    for i in range(ATTACK_EASE_IN):
+        t = ss(i / ATTACK_EASE_IN)
+        apply_blend(idle_pose, start_pose, t); arm.location = idle_loc.lerp(loc, t)
+        bpy.context.view_layer.update(); render(f"Rush_{n:02d}"); n += 1
+    height, reach = None, None
+    for p, (c0, c1, secs) in enumerate(RUSH):
+        count = max(1, round(secs * ATTACK_PLAY_FPS))
+        last = p == len(RUSH) - 1
+        for i in range(count + (1 if last else 0)):
+            set_frame(act, c0 + (c1 - c0) * i / count); arm.location = loc; bpy.context.view_layer.update()
+            if p == 1 and i == count // 2:                   # mid-lunge: where the hit lands
+                reach, height = max(strike_point("LeftHand"), strike_point("RightHand"), key=lambda v: v[0])
+            render(f"Rush_{n:02d}"); n += 1
+    end_pose = capture()
+    for i in range(1, ATTACK_EASE_OUT + 1):
+        t = ss(i / ATTACK_EASE_OUT)
+        apply_blend(end_pose, idle_pose, t); arm.location = loc.lerp(idle_loc, t)
+        bpy.context.view_layer.update(); render(f"Rush_{n:02d}"); n += 1
+    path = os.path.join(out_dir, "attacks.json")
+    info = json.load(open(path)) if os.path.exists(path) else {}
+    info["Rush"] = {"frames": n, "fps": ATTACK_PLAY_FPS, "reach": round(reach, 3), "height": round(height, 3)}
+    with open(path, "w") as fh:
+        json.dump(info, fh, indent=2)
+    print(f"Rush: {n} frames ({n / ATTACK_PLAY_FPS:.2f} s), lunge hand reach {reach:.2f}, height {height:.2f}")
 
 
 def stance_frames():
@@ -486,11 +572,13 @@ def stance_frames():
 
 if only_attacks:
     attack_frames()
+    rush_frames()
     sys.exit(0)
-if only_stance:                 # the stance changed: its loop, the block and the attacks all blend from it
+if only_stance:                 # the stance changed: its loop, the block, the attacks and the rush all blend from it
     stance_frames()
     block_frames()
     attack_frames()
+    rush_frames()
     sys.exit(0)
 
 if only_block:
@@ -506,6 +594,7 @@ if only_crouchwalk:
 
 block_frames()
 attack_frames()
+rush_frames()
 
 stance_frames()
 

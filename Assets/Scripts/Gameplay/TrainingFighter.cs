@@ -85,6 +85,8 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private PistonStrike pistonStrike;
         [Tooltip("The fighter's special (key L), if it is AQUASTAR's Pistol Shot (a bullet).")]
         [SerializeField] private PistolShot pistolShot;
+        [Tooltip("The fighter's special (key L), if it is SOUL's Soul Rush (a dash through the target).")]
+        [SerializeField] private SoulRush soulRush;
 
         [Header("Running")]
         [Tooltip("Running speed. Matches the run frames' stride.")]
@@ -250,7 +252,7 @@ namespace RogueProtocol.Gameplay
         /// <summary>Recovering from an attack that missed or was blocked: the only kind an AI should punish.</summary>
         public bool Punishable => Recovering && !_landed;
         /// <summary>Mid-backflip: hits pass through him.</summary>
-        public bool Evading => _action == Action.Backflip;
+        public bool Evading => _action == Action.Backflip || (soulRush != null && soulRush.Dashing);
         public bool Blocking => _blocking;
         /// <summary>The guard meter, 0..1 (blocked hits and holding block wear it down; empty breaks the guard).</summary>
         public float Guard01 => maxGuard > 0f ? _guard / maxGuard : 1f;
@@ -262,7 +264,7 @@ namespace RogueProtocol.Gameplay
         /// <summary>His longest normal attack's reach.</summary>
         public float Reach => Mathf.Max(attackReach, Has(kick) ? kickReach : 0f, Has(sweep) ? sweepReach : 0f);
 
-        private bool _held, _entrance;
+        private bool _held, _entrance, _wasRushing;
 
         private void Awake() => _groundY = transform.position.y;   // the floor; set before anything can move him
 
@@ -407,7 +409,7 @@ namespace RogueProtocol.Gameplay
                 else input = _walkDir * _walkPace;
             }
             if (!Has(attack)) attackPressed = false;      // no attack frames yet: blocking still works
-            if (eyeLaser == null && pistonStrike == null && pistolShot == null) specialPressed = false;
+            if (eyeLaser == null && pistonStrike == null && pistolShot == null && soulRush == null) specialPressed = false;
             if (jumpPressed) _jumpPressedAt = Time.time;
             bool upHeld = !InputLocked && ControlBindings.UpHeld();
 
@@ -467,6 +469,13 @@ namespace RogueProtocol.Gameplay
                             pistonStrike.Fire(_facingRight, () => TryHit(specialDamage, pistonStrike.Reach, true), PistonRoom);
                         else if (pistolShot != null)
                             pistolShot.Fire(_facingRight, () => TryHit(specialDamage, pistolShot.Reach, true), PistonRoom);
+                        else if (soulRush != null)
+                        {
+                            float rushFacing = _facingRight ? 1f : -1f;
+                            soulRush.Fire(_facingRight, () => TryHit(specialDamage, soulRush.Reach, true, reached: true),
+                                () => opponent == null ? float.PositiveInfinity
+                                                       : (opponent.Position.x - transform.position.x) * rushFacing);
+                        }
                     }
                     else if (hud != null)
                     {
@@ -516,6 +525,11 @@ namespace RogueProtocol.Gameplay
                 float airSeconds = Mathf.Max(1, backflipAirFrames.y - backflipAirFrames.x) / Mathf.Max(1f, backflipFps);
                 _vx = airborne ? -facing * backflipDistance / airSeconds : 0f;
             }
+            bool rushing = soulRush != null && soulRush.Dashing;
+            if (rushing) _vx = soulRush.Velocity;                 // Soul Rush: the dash carries him (through the target)
+            else if (_wasRushing) _vx = 0f;                       // and stops dead where it ends (no sliding on)
+            _wasRushing = rushing;
+            if (soulRush != null && soulRush.TakeTurnAround()) _facingRight = !_facingRight;   // out the far side
 
             // --- jump ---
             _jumpBuffer = jumpPressed ? jumpBufferSeconds : Mathf.Max(0f, _jumpBuffer - dt);
@@ -541,7 +555,7 @@ namespace RogueProtocol.Gameplay
             {
                 pos.x = Mathf.Clamp(pos.x + _vx * dt, arenaBounds.x, arenaBounds.y);
                 if (pos.x <= arenaBounds.x || pos.x >= arenaBounds.y) _vx = 0f;
-                pos.x = KeepSpacing(pos.x, pos.y);
+                if (!rushing) pos.x = KeepSpacing(pos.x, pos.y);   // mid-rush he passes through the target
             }
             if (!_grounded && !_held)
             {
@@ -843,7 +857,7 @@ namespace RogueProtocol.Gameplay
                 // The special runs itself (and lands its hit when it fires); he holds his stance (or plays the
                 // special's own pose) until both are done.
                 bool busy = (eyeLaser != null && eyeLaser.Busy) || (pistonStrike != null && pistonStrike.Busy) ||
-                           (pistolShot != null && pistolShot.Busy);
+                           (pistolShot != null && pistolShot.Busy) || (soulRush != null && soulRush.Busy);
                 if (!busy && (!Has(special) || _actionFrame >= special.Length)) _action = Action.None;
                 return;
             }
@@ -919,8 +933,10 @@ namespace RogueProtocol.Gameplay
             return _intro == null || _intro.Finished;
         }
 
-        /// <summary>Lands a hit if the target is in reach; true if it connected (hit, blocked or parried).</summary>
-        private bool TryHit(float damage, float reach, bool isSpecial)
+        /// <summary>Lands a hit if the target is in reach; true if it connected (hit, blocked or parried).
+        /// <paramref name="reached"/>: the move has already reached the target (Soul Rush passing through it), so only
+        /// check that they are level.</summary>
+        private bool TryHit(float damage, float reach, bool isSpecial, bool reached = false)
         {
             if (opponent == null) return false;
             float facing = _facingRight ? 1f : -1f;
@@ -933,7 +949,8 @@ namespace RogueProtocol.Gameplay
             float laserAt = laserSpecial ? LaserBodyDistance(eyeLaser.EyePosition, eyeLaser.Direction)
                                          : float.PositiveInfinity;
             bool inReach = laserSpecial ? laserAt <= eyeLaser.Range + 0.05f
-                                        : ahead > -0.2f && ahead < reach && Mathf.Abs(me.y - them.y) < 2.6f;
+                         : reached ? Mathf.Abs(me.y - them.y) < 2.6f
+                         : ahead > -0.2f && ahead < reach && Mathf.Abs(me.y - them.y) < 2.6f;
             if (!inReach) return false;
 
             if (_comboStep >= 2) damage *= comboFinisherBonus;               // the combo's finishing hit
@@ -1012,6 +1029,7 @@ namespace RogueProtocol.Gameplay
         {
             if (Dying) return HitResult.Ignored;                          // already down
             if (_action == Action.Backflip) return HitResult.Ignored;     // flipping out of the way
+            if (soulRush != null && soulRush.Dashing) return HitResult.Ignored;   // rushing through
             var head = HeadPosition();
             // Blocking only works facing the hit.
             bool facingHit = (_facingRight ? 1f : -1f) == -Mathf.Sign(direction);
@@ -1044,6 +1062,7 @@ namespace RogueProtocol.Gameplay
             _action = Action.None;             // a hit interrupts attacks
             if (pistonStrike != null) pistonStrike.Cancel();
             if (pistolShot != null) pistolShot.Cancel();
+            if (soulRush != null) soulRush.Cancel();
             _hurt = Mathf.Max(_hurt, hurtSeconds);    // (a guard break's stun outlasts the flinch)
             _flash = 0.15f;
             _vx = direction * 6f;
