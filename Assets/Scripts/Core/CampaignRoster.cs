@@ -39,7 +39,7 @@ namespace RogueProtocol.Core
             new Rank("SOLDIER", Insignia.Chevrons, 1, "ELECTRO"),
             new Rank("CORPORAL", Insignia.Chevrons, 2, "VEKTOR"),
             new Rank("SERGEANT", Insignia.Chevrons, 3, "AEGIS"),
-            new Rank("LIEUTENANT", Insignia.Bars, 1),
+            new Rank("LIEUTENANT", Insignia.Bars, 1, "DESTRUDO"),
             new Rank("CAPTAIN", Insignia.Bars, 2),
             new Rank("COMMANDER", Insignia.Stars, 1),
             new Rank("GENERAL", Insignia.Stars, 3),

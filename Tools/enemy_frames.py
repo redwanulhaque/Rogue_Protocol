@@ -6,7 +6,8 @@
 #           every frame, eased back to loop. The attacks ease in from and out to it, and the portrait shows it.
 #   Moves:  SENTRY's run / crouch-walk / crouch / jump clips (SourceArt/Fighter1)
 #   Attacks: GRUNT's Jab Cross, Elbow Punch and Mma Kick (Jab_NN, Elbow_NN, Kick_NN), the same trims and speeds.
-#            No special yet: each enemy's own special is added here when it is designed.
+#   Special: his own Mixamo clip (SourceArt/Enemies/<RANK>/<rank> special.fbx), see SPECIALS: CORPORAL's shot,
+#            SERGEANT's slam, LIEUTENANT's double kick.
 # Every clip's hip movement is scaled from its own skeleton's height to this enemy's.
 # Writes <out_dir>/*.png, pivot.json, moves.json, attacks.json; then:
 #   python Tools/make_enemy_frames.py <RANK> <out_dir>
@@ -55,8 +56,13 @@ HURRICANE = None            # GRUNT's spin is his alone
 # he has no special.
 # "clip": the clip frames kept (Gunplay goes on to twirl the gun by his head; the Mutant Jump Attack is up again by 90);
 # "gun": a pistol in his right hand while he fires (the clip has none).
+# "kick": a close hit that travels (LIEUTENANT's Inverted Double Kick To Kip Up: a run-up, a handspring, both feet
+# driven forward at chest height, down on his back and a kip-up). It lands when both feet are furthest in front of
+# him while up high; the run-up's path goes to attacks.json like a slam's leap (the game carries him over it).
+# Trimmed at 70, crouched after the kip-up (the clip walks on from there); "ease_out": a longer rise to his guard.
 SPECIALS = {"CORPORAL": {"kind": "projectile", "speed": 1.2, "clip": (1, 40), "gun": True},
-            "SERGEANT": {"kind": "slam", "speed": 1.3, "clip": (5, 92), "ease_in": 12}}   # from 5: arms already up, as his guard
+            "SERGEANT": {"kind": "slam", "speed": 1.3, "clip": (5, 92), "ease_in": 12},   # from 5: arms already up, as his guard
+            "LIEUTENANT": {"kind": "kick", "speed": 1.3, "clip": (1, 70), "ease_out": 14}}
 SPECIAL = SPECIALS.get(RANK)
 SPECIAL_CLIP = os.path.join(ROOT, "SourceArt", "Enemies", RANK, f"{RANK.lower()} special.fbx")
 if SPECIAL is not None and not os.path.exists(SPECIAL_CLIP):
@@ -478,7 +484,8 @@ def special_frames(idle_pose, idle_loc):
         hands = [(ahead_x(world(h) - HOME), world(h)) for h in ("LeftHand", "RightHand")]
         feet = [ahead_x(world(t) - HOME) for t in ("LeftToeBase", "RightToeBase")]
         rows.append({"f": f, "hips": world('Hips').z, "hand": max(hands, key=lambda t: t[0]),
-                     "front": max([h[0] for h in hands] + feet), "fists": min(h[1].z for h in hands) - FLOOR})
+                     "front": max([h[0] for h in hands] + feet), "fists": min(h[1].z for h in hands) - FLOOR,
+                     "feet": min(feet), "feetZ": min(world(t).z for t in ("LeftToeBase", "RightToeBase")) - FLOOR})
     gun = make_gun(act, a, b, place) if SPECIAL.get("gun") else None
     if SPECIAL["kind"] == "projectile":
         fire = max(rows, key=lambda r: r["hand"][0])
@@ -487,6 +494,11 @@ def special_frames(idle_pose, idle_loc):
             place(fire["f"])
             muzzle = gun.matrix_world @ GUN_MUZZLE
         origin = [round(ahead_x(muzzle - HOME), 3), round(muzzle.z - FLOOR, 3)]
+    elif SPECIAL["kind"] == "kick":
+        # Both feet up high (off the floor, past knee height) and driven furthest forward: the double kick.
+        high = [r for r in rows if r["feetZ"] > 0.6] or rows
+        fire = max(high, key=lambda r: r["feet"])
+        origin = [round(fire["feet"], 3), round(fire["feetZ"], 3)]      # the feet at the hit (reach, height)
     else:
         # The slam: the first frame after the top of the leap where his fists reach the floor.
         apex = max(rows, key=lambda r: r["hips"])
@@ -512,7 +524,8 @@ def special_frames(idle_pose, idle_loc):
     frames.append(float(b))
     hit = n + min(range(len(frames)), key=lambda i: abs(frames[i] - fire["f"]))
     travel = None
-    if SPECIAL["kind"] == "slam":
+    ease_out = SPECIAL.get("ease_out", ATTACK_EASE_OUT)
+    if SPECIAL["kind"] in ("slam", "kick"):
         # His path: how far forward the clip has carried his hips at every rendered frame (the frames are rendered
         # with it taken out; the game puts it back). 0 through the wind-up blend, the last value through the recovery.
         def forward(f):
@@ -520,7 +533,7 @@ def special_frames(idle_pose, idle_loc):
             return ahead_x(world('Hips') - HOME)
         f_start = forward(frames[0])
         path = [0.0] * n + [round(max(0.0, forward(f) - f_start), 4) for f in frames]
-        path += [path[-1]] * ATTACK_EASE_OUT
+        path += [path[-1]] * ease_out
         lift = next((i for i, v in enumerate(path) if v > 0.05), n)
         travel = {"travelCurve": path, "travelFrames": [lift, hit], "travel": round(path[-1], 3)}
     for f in frames:
@@ -528,8 +541,8 @@ def special_frames(idle_pose, idle_loc):
     end_loc = arm.location.copy()
     if gun is not None:
         gun.hide_render = True
-    for i in range(1, ATTACK_EASE_OUT + 1):
-        t = ss(i / ATTACK_EASE_OUT)
+    for i in range(1, ease_out + 1):
+        t = ss(i / ease_out)
         apply_blend(end_pose, idle_pose, t); arm.location = end_loc.lerp(idle_loc, t)
         bpy.context.view_layer.update(); render(f"Special_{n:02d}"); n += 1
     if gun is not None:
