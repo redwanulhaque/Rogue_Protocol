@@ -61,6 +61,12 @@ namespace RogueProtocol.EditorTools
                 // of range, block, or be in the air. travelScale: the leap's distance (1 = the animation's own).
                 ["SERGEANT"] = new SpecialTuning { callout = "GROUND POUND!", damage = 16f, range = 2.2f,
                     useRange = new Vector2(3f, 9f), color = new Color(1f, 0.6f, 0.2f), travelScale = 1f, clearHeight = 1.6f },
+                // DESTRUDO: a run-up, a handspring and both feet into the player's chest, then down on his back and a
+                // kip-up. A close hit (range: its reach) at the end of his run, which follows the clip's own path
+                // (stretched to land him in front of the player). Block it, or jump it (clearHeight); the long kip-up
+                // after it is the time to punish him.
+                ["LIEUTENANT"] = new SpecialTuning { callout = "HANDSPRING KICK!", damage = 18f, range = 3f,
+                    useRange = new Vector2(4f, 10f), color = new Color(1f, 0.8f, 0.2f), travelScale = 1f, clearHeight = 2.0f },
             };
         [System.Serializable] private class Attacks { public AttackInfo Jab, Elbow, Kick, Special; }
         [System.Serializable]
@@ -244,20 +250,22 @@ namespace RogueProtocol.EditorTools
             if (special != null && !string.IsNullOrEmpty(special.effect))
             {
                 bool slam = special.effect == "slam";
-                sp.FindPropertyRelative("effect").enumValueIndex = slam ? (int)EnemyAttack.Effect.Slam : (int)EnemyAttack.Effect.Projectile;
+                bool kick = special.effect == "kick";            // a close hit that travels (LIEUTENANT's)
+                sp.FindPropertyRelative("effect").enumValueIndex = slam ? (int)EnemyAttack.Effect.Slam
+                    : kick ? (int)EnemyAttack.Effect.None : (int)EnemyAttack.Effect.Projectile;
                 if (special.origin?.Length == 2)
                     sp.FindPropertyRelative("effectOrigin").vector2Value = new Vector2(special.origin[0], special.origin[1]);
                 // The telegraph (orange glow) lasts until he fires, or until he takes off; a slam's leap carries him
                 // forward (travelFrames, travel), a shot doesn't move him.
                 Specials.TryGetValue(CampaignRoster.Ranks[rankIndex].Name, out var t);
-                bool leaps = slam && special.travelFrames?.Length == 2 && special.travel > 0f;
+                bool leaps = (slam || kick) && special.travelFrames?.Length == 2 && special.travel > 0f;
                 sp.FindPropertyRelative("travelFrames").vector2IntValue = leaps
                     ? new Vector2Int(special.travelFrames[0], special.travelFrames[1])
                     : new Vector2Int(special.telegraph, special.telegraph);
                 float scale = t.travelScale > 0f ? t.travelScale : 1f;
                 sp.FindPropertyRelative("travel").floatValue = leaps ? special.travel * scale : 0f;
                 var curveProp = sp.FindPropertyRelative("travelCurve");
-                var curve = slam ? special.travelCurve : null;
+                var curve = slam || kick ? special.travelCurve : null;
                 curveProp.arraySize = curve?.Length ?? 0;
                 for (int k = 0; k < curveProp.arraySize; k++) curveProp.GetArrayElementAtIndex(k).floatValue = curve[k] * scale;
                 if (t.callout != null)
@@ -273,6 +281,13 @@ namespace RogueProtocol.EditorTools
                     {
                         sp.FindPropertyRelative("maxHeight").floatValue = t.clearHeight;
                         sp.FindPropertyRelative("impactHeight").floatValue = 1.4f;
+                    }
+                    if (kick)
+                    {
+                        // The spark goes where his feet are at the hit (origin: reach, height, arena units).
+                        sp.FindPropertyRelative("maxHeight").floatValue = t.clearHeight;
+                        if (special.origin?.Length == 2)
+                            sp.FindPropertyRelative("impactHeight").floatValue = special.origin[1];
                     }
                 }
             }

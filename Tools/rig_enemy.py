@@ -34,6 +34,9 @@ RIGS = {
         "LeftUpLeg": (0.15, 0, 0.88), "LeftLeg": (0.185, 0, 0.45), "LeftFoot": (0.22, 0.03, 0.12),
         "LeftToeBase": (0.24, -0.09, 0.03), "LeftToe_End": (0.24, -0.20, 0.01)}),
 }
+# Models already rigged by Mixamo (its skeleton is the clips' own): (rigged, untextured file; textured, unrigged file
+# of the same mesh). Their skeleton and weights are kept; only the texture is brought over (see from_mixamo).
+PREMADE = {"LIEUTENANT": ("armoredrobot.fbx", "armoredrobot_textured.fbx")}
 FALLBACK_BLEND = 0.05    # metres: nearest-bone skinning shares a vertex between bones this close to a joint
 P = "mixamorig:"
 
@@ -44,7 +47,52 @@ def import_fbx(path):
     return [o for o in bpy.data.objects if o not in before]
 
 
+def from_mixamo(rank):
+    """A model that comes already rigged by Mixamo (its skeleton and skin weights kept as they are) but untextured, plus
+    the same mesh textured but unrigged: the textured one's materials go onto the rigged mesh (the same vertices and
+    UVs). Saved like rig()'s output: the armature named <Rank>Rig at the clips' own scale, images packed."""
+    rigged_file, textured_file = PREMADE[rank]
+    folder = os.path.join(ROOT, "SourceArt", "Enemies", rank)
+    out = os.path.join(folder, f"{rank.lower()}_rigged.blend")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    tex = [o for o in import_fbx(os.path.join(folder, textured_file)) if o.type == 'MESH']
+    materials = [s.material for o in tex for s in o.material_slots if s.material]
+    objs = import_fbx(os.path.join(folder, rigged_file))
+    arm = [o for o in objs if o.type == 'ARMATURE'][0]
+    mesh = [o for o in objs if o.type == 'MESH'][0]
+    if len(mesh.data.vertices) != sum(len(o.data.vertices) for o in tex):
+        raise SystemExit(f"{rank}: the rigged and textured meshes differ ({len(mesh.data.vertices)} vertices against "
+                         f"{sum(len(o.data.vertices) for o in tex)}): the texture would not line up")
+    for o in tex:
+        bpy.data.objects.remove(o)
+    arm.animation_data_clear()                    # the rig's own one-frame T-pose action
+    # Some exports keep the skeleton in metres but still at Mixamo's 1/100 scale: he would stand 1.6 cm tall. Bring
+    # him to full size (enemy_frames.py scales every clip's hip movement to his skeleton, so either unit works).
+    bpy.context.view_layer.update()
+    hips = (arm.matrix_world @ arm.data.bones[P + "Hips"].head_local).z
+    if hips < 0.1:
+        arm.scale = arm.scale * 100.0
+        bpy.context.view_layer.update()
+        print(f"{rank}: skeleton in metres at 1/100 scale (hips {hips:.4f} m): scaled to "
+              f"{(arm.matrix_world @ arm.data.bones[P + 'Hips'].head_local).z:.3f} m")
+    arm.name = f"{rank.title()}Rig"
+    mesh.name = rank.title()
+    mesh.data.materials.clear()
+    for m in materials:
+        mesh.data.materials.append(m)
+    for img in bpy.data.images:
+        if not img.packed_file:
+            try:
+                img.pack()
+            except Exception:
+                pass
+    bpy.ops.wm.save_as_mainfile(filepath=out)
+    print(f"saved {out} (Mixamo's rig, {len(materials)} material(s) from {textured_file})")
+
+
 def rig(rank):
+    if rank in PREMADE:
+        return from_mixamo(rank)
     model_file, joints = RIGS[rank]
     folder = os.path.join(ROOT, "SourceArt", "Enemies", rank)
     out = os.path.join(folder, f"{rank.lower()}_rigged.blend")
