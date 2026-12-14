@@ -2663,15 +2663,16 @@ namespace RogueProtocol.EditorTools
             var crouch = Group("Crouch");
             var crouchWalk = Group("CrouchWalk");
             Sprite[] GroupOr(string prefix, string fallback) => Group(prefix) is var g && g.Length > 0 ? g : Group(fallback);
-            // SENTRY's frames are named Punch / Uppercut / Kick; a kicker's are Kick1 / UpKick / ForwardKick.
+            // SENTRY's frames are named Punch / Uppercut / Kick; a kicker's are Kick1 / UpKick / ForwardKick. SOUL's
+            // own chain and sweep are Chain2 / Chain3 / Sweep.
             var attack = GroupOr("Punch", "Kick1");          // K (the first hit of the chain)
-            var chain2 = Group("Kick2");
-            var chain3 = Group("Kick3");
+            var chain2 = GroupOr("Kick2", "Chain2");
+            var chain3 = GroupOr("Kick3", "Chain3");
             var uppercut = GroupOr("Uppercut", "UpKick");    // W + K
             var kick = GroupOr("Kick", "ForwardKick");       // A / D + K
             var backflip = Group("Backflip");                // S + K
-            var sweep = Group("DownKick");                   // S + K for fighters without a backflip
-            var special = Group("Piston");                   // the pose while the special runs
+            var sweep = GroupOr("DownKick", "Sweep");        // S + K for fighters without a backflip
+            var special = GroupOr("Piston", "Rush");         // the pose while the special runs (Piston Strike / Soul Rush)
             var block = Group("Block");
             var blockHit = Group("BlockHit");
             var holoIdle = Group("HoloIdle");          // bright scanlined copies for the sparring dummy
@@ -2818,7 +2819,8 @@ namespace RogueProtocol.EditorTools
 
             // Special (L): the eye laser, from the eye position found by Tools/fighter1_arena_frames.py.
             var beam = ImportCharacterSprite(FxFolder + "LaserBeam.png", 100f, new Vector2(0.5f, 0.5f));
-            if (beam != null && shadowSprite != null && idle.Length > 0 && layout.eye?.Length == 2)
+            if (beam != null && shadowSprite != null && idle.Length > 0 && layout.eye?.Length == 2 &&
+                !FighterTuning.UsesSoulRush(fighterName))         // SOUL's eye (visor) only crackles: his special is the rush
             {
                 var frameSize = idle[0].rect.size;
                 var eye = new Vector2((layout.eye[0] - pivot.x) * frameSize.x / layout.pixelsPerUnit,
@@ -2835,7 +2837,6 @@ namespace RogueProtocol.EditorTools
                 lso.FindProperty("eyeOffset").vector2Value = eye;
                 lso.FindProperty("chargeSound").objectReferenceValue = CombatClip("LaserCharge");
                 lso.FindProperty("fireSound").objectReferenceValue = CombatClip("LaserBeam");
-                FighterTuning.ApplyEyeLaser(fighterName, lso);
                 lso.ApplyModifiedPropertiesWithoutUndo();
                 so.FindProperty("eyeLaser").objectReferenceValue = laser;
             }
@@ -2892,6 +2893,24 @@ namespace RogueProtocol.EditorTools
                 sho.FindProperty("impactSound").objectReferenceValue = CombatClip("HoloHit");
                 sho.ApplyModifiedPropertiesWithoutUndo();
                 so.FindProperty("pistolShot").objectReferenceValue = shot;
+            }
+
+            // Special (L): SOUL's Soul Rush, a dash through the target leaving afterimages (see SoulRush).
+            if (FighterTuning.UsesSoulRush(fighterName))
+            {
+                var rushGo = new GameObject("SoulRush");
+                rushGo.transform.SetParent(fighter.transform, false);
+                var rush = rushGo.AddComponent<SoulRush>();
+                var rso = new SerializedObject(rush);
+                rso.FindProperty("body").objectReferenceValue = body;
+                rso.FindProperty("square").objectReferenceValue = LoadSprite(FxFolder + "WhiteSquare.png");
+                rso.FindProperty("glow").objectReferenceValue = shadowSprite;
+                rso.FindProperty("material").objectReferenceValue = unlit;
+                rso.FindProperty("chargeSound").objectReferenceValue = CombatClip("BlockRaise");
+                rso.FindProperty("dashSound").objectReferenceValue = CombatClip("WhooshHeavy");
+                FighterTuning.ApplySoulRush(fighterName, rso);
+                rso.ApplyModifiedPropertiesWithoutUndo();
+                so.FindProperty("soulRush").objectReferenceValue = rush;
             }
 
             // The fighter's own stats (reach, damage, knockback...): Assets/Scripts/Editor/FighterTuning.cs.
@@ -3151,7 +3170,8 @@ namespace RogueProtocol.EditorTools
                 string special = FighterTuning.SpecialName(f.name) ??
                     (kitRoot.GetComponentInChildren<EyeLaser>(true) != null ? "LASER"
                     : kitRoot.GetComponentInChildren<PistonStrike>(true) != null ? "PISTON"
-                    : kitRoot.GetComponentInChildren<PistolShot>(true) != null ? "PISTOL" : "SPECIAL");
+                    : kitRoot.GetComponentInChildren<PistolShot>(true) != null ? "PISTOL"
+                    : kitRoot.GetComponentInChildren<SoulRush>(true) != null ? "RUSH" : "SPECIAL");
                 kitRoot.SetActive(false);             // TrainingSetup switches it on once it's connected
                 string sceneName = $"Kit_{f.name}";
                 string path = $"{KitFolder}/{sceneName}.unity";
