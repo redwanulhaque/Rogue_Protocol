@@ -53,6 +53,8 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private float continuePause = 0.5f;
 
         public int RankIndex => rankIndex;
+        /// <summary>The stage has its own sound: the training room's hum stays off.</summary>
+        public bool HasAmbience => ambience != null;
         private string RankName =>
             rankIndex >= 0 && rankIndex < CampaignRoster.Count ? CampaignRoster.Ranks[rankIndex].Name : "TARGET";
 
@@ -74,6 +76,7 @@ namespace RogueProtocol.Gameplay
         private TrainingFighter _fighter;
         private TrainingDummy _enemy;
         private bool _over, _leaving;
+        private int _livesLeft = -1;        // after losing a fight (-1: not played with lives)
 
         /// <summary>
         /// Play pressed with a stage scene open: it has no camera or fighters of its own (the arena loads it), so
@@ -99,8 +102,9 @@ namespace RogueProtocol.Gameplay
         {
             _hud = hud;
             if (background != null) ReplaceBackground();
-            if (ambience != null) ReplaceAmbience();
+            if (HasAmbience) StartAmbience();
             if (tintStrength > 0f && background == null) CreateTint();     // a placeholder: not over the stage's own art
+            if (hud != null && CampaignRoster.UsesLives) hud.SetLives(CampaignRoster.Lives, CampaignRoster.MaxLives);
             if (kitRoot == null) return;
 
             _fighter = kitRoot.GetComponentInChildren<TrainingFighter>(true);
@@ -122,6 +126,12 @@ namespace RogueProtocol.Gameplay
             if (!won)
             {
                 if (_fighter != null) _fighter.InputLocked = true;
+                // Taken at the knockout, so leaving early doesn't save it.
+                if (CampaignRoster.UsesLives)
+                {
+                    _livesLeft = CampaignRoster.LoseLife();
+                    if (_hud != null) _hud.SetLives(_livesLeft, CampaignRoster.MaxLives);
+                }
                 StartCoroutine(Defeated());
                 return;
             }
@@ -163,8 +173,19 @@ namespace RogueProtocol.Gameplay
             float wait = 0f;
             while (_fighter != null && !_fighter.Grounded && wait < 2f) { wait += Time.deltaTime; yield return null; }
             yield return new WaitForSeconds(fall + defeatedPause);
-            if (_hud != null) _hud.Banner("DEFEATED", new Color(1f, 0.22f, 0.3f));
+            if (_hud != null)
+                _hud.Banner(_livesLeft == 0 ? "GAME OVER" : "DEFEATED", new Color(1f, 0.22f, 0.3f), under: LivesMessage());
             yield return ReturnToCampaign();
+        }
+
+        /// <summary>Under DEFEATED: the lives left and who comes next (null when played without lives).</summary>
+        private string LivesMessage()
+        {
+            if (_livesLeft < 0) return null;
+            if (_livesLeft == 0) return $"NO LIVES LEFT  //  START AGAIN FROM {CampaignRoster.Ranks[0].Name}";
+            // On Hard the loss goes back one enemy; otherwise it's this one again.
+            string next = CampaignRoster.LossGoesBack ? CampaignRoster.Ranks[CampaignRoster.NextTarget].Name : RankName;
+            return $"{_livesLeft} {(_livesLeft == 1 ? "LIFE" : "LIVES")} LEFT  //  NEXT FIGHT: {next}";
         }
 
         private IEnumerator ReturnToCampaign()
@@ -195,11 +216,8 @@ namespace RogueProtocol.Gameplay
             if (material != null) sr.sharedMaterial = material;
         }
 
-        private void ReplaceAmbience()
+        private void StartAmbience()
         {
-            var roomTone = GameObject.Find("TrainingRoomAmbience");
-            if (roomTone != null) roomTone.SetActive(false);
-
             var go = new GameObject("StageAmbience");
             go.SetActive(false);                        // configure before its Awake reads the clip
             go.transform.SetParent(transform, false);

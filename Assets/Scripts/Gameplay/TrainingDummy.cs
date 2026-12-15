@@ -285,7 +285,7 @@ namespace RogueProtocol.Gameplay
             public float combo;             // chance to follow a landed attack straight into another
             public bool readsRange;         // picks the attack that fits the distance (else at random)
             public float damage;            // x the attacks' damage
-            public float hitStun;           // seconds it reels from each hit (the player flinches 0.3): shorter = recovers faster
+            public float hitStun;           // seconds it reels from each hit (the player flinches 0.3); 0: none, it acts at once
 
             public static Brain For(RogueProtocol.Core.Difficulty d)
             {
@@ -300,12 +300,12 @@ namespace RogueProtocol.Gameplay
                         return new Brain { reaction = 0.06f, think = new Vector2(0.15f, 0.4f), attackRest = new Vector2(0.15f, 0.45f),
                             specialRest = new Vector2(4f, 7f), aggression = 1f, punish = 1f, dodge = 0.85f, antiAir = 0.92f,
                             respectGuard = 0.2f, guardPressure = 0.95f, spacing = 0.88f, combo = 0.9f, readsRange = true, damage = 1.5f,
-                            hitStun = 0.1f };
+                            hitStun = 0f };
                     default:    // Medium
                         return new Brain { reaction = 0.09f, think = new Vector2(0.22f, 0.6f), attackRest = new Vector2(0.25f, 0.65f),
                             specialRest = new Vector2(5.5f, 9f), aggression = 0.97f, punish = 0.95f, dodge = 0.72f, antiAir = 0.82f,
                             respectGuard = 0.25f, guardPressure = 0.9f, spacing = 0.8f, combo = 0.75f, readsRange = true, damage = 1.35f,
-                            hitStun = 0.15f };
+                            hitStun = 0f };
                 }
             }
         }
@@ -930,8 +930,8 @@ namespace RogueProtocol.Gameplay
             if (_moves != null)
             {
                 // Rocked by the hit: stops what it was doing (a normal attack too; the special keeps going) and
-                // reels for the hit stun, which every further hit of a combo starts again, so a combo that
-                // connects can't be interrupted. Then it thinks again at once.
+                // reels for its difficulty's hit stun (Easy only), which every further hit of a combo starts again.
+                // Then it thinks again at once.
                 bool armored = _attack != null && _attack == _moves.special;
                 if (!armored)
                 {

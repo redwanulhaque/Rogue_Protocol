@@ -208,9 +208,17 @@ namespace RogueProtocol.EditorTools
         [MenuItem("Rogue Protocol/Force Rebuild All Scenes", priority = 1)]
         public static void GenerateAll() => GenerateScenes(force: true);
 
+        /// <summary>Scenes can't be built (or saved) while the game runs: says so and refuses in Play mode.</summary>
+        private static bool CanBuild()
+        {
+            if (!EditorApplication.isPlayingOrWillChangePlaymode) return true;
+            EditorUtility.DisplayDialog("Rogue Protocol", "Stop Play mode first: scenes can't be rebuilt while the game is running.", "OK");
+            return false;
+        }
+
         private static void GenerateScenes(bool force)
         {
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!CanBuild() || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             CreateMissingStages();
 
             var todo = Builders.Where(b => force || !SceneFingerprint.IsUpToDate(b.scene, PathFor(b.scene), b.method))
@@ -369,7 +377,7 @@ namespace RogueProtocol.EditorTools
         /// <summary>Always rebuilds the one scene (changed or not).</summary>
         private static void RegenerateOne(string sceneName)
         {
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!CanBuild() || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var b = Builders.First(x => x.scene == sceneName);
             Directory.CreateDirectory(SceneFolder);
             BuildAndRecord(b.scene, b.method, b.build);
@@ -2708,7 +2716,7 @@ namespace RogueProtocol.EditorTools
 
             // His look: blue lightning crackling off his eye, following the eye through every frame.
             string trackPath = framesFolder + "/EyeTrack.json";
-            if (SceneFingerprint.Exists(trackPath) && shadowSprite != null)
+            if (FighterTuning.HasEyeLightning(fighterName) && SceneFingerprint.Exists(trackPath) && shadowSprite != null)
             {
                 var track = JsonUtility.FromJson<EyeTrackFile>(SceneFingerprint.Read(trackPath));
                 if (track?.frames != null && track.frames.Length > 0)
@@ -2721,9 +2729,6 @@ namespace RogueProtocol.EditorTools
                         track.frames.Select(f => f.name).ToArray(),
                         track.frames.Select(f => new Vector3(f.x, f.y, f.depth)).ToArray(),
                         new Vector2(stance.x, stance.y));
-                    var elso = new SerializedObject(eyeLightning);
-                    FighterTuning.ApplyEyeLightning(fighterName, elso);
-                    elso.ApplyModifiedPropertiesWithoutUndo();
                 }
             }
 
@@ -2820,7 +2825,7 @@ namespace RogueProtocol.EditorTools
             // Special (L): the eye laser, from the eye position found by Tools/fighter1_arena_frames.py.
             var beam = ImportCharacterSprite(FxFolder + "LaserBeam.png", 100f, new Vector2(0.5f, 0.5f));
             if (beam != null && shadowSprite != null && idle.Length > 0 && layout.eye?.Length == 2 &&
-                !FighterTuning.UsesSoulRush(fighterName))         // SOUL's eye (visor) only crackles: his special is the rush
+                !FighterTuning.UsesSoulRush(fighterName))         // SOUL's special is the rush
             {
                 var frameSize = idle[0].rect.size;
                 var eye = new Vector2((layout.eye[0] - pivot.x) * frameSize.x / layout.pixelsPerUnit,

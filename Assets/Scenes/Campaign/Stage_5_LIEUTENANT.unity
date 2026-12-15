@@ -149,8 +149,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RogueProtocol.Gameplay.CampaignStage
   rankIndex: 4
-  background: {fileID: 0}
-  ambience: {fileID: 0}
+  background: {fileID: 21300000, guid: b8b2e0ed28c24c3d90bf656f4aae658d, type: 3}
+  ambience: {fileID: 8300000, guid: bace4fe5bdb81df42a5e7c8ca1f9606a, type: 3}
   ambienceVolume: 0.35
   enemyName: LIEUTENANT
   enemyIdle:

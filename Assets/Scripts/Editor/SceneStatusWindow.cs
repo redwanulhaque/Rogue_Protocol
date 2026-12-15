@@ -82,6 +82,8 @@ namespace RogueProtocol.EditorTools
         {
             EditorGUILayout.Space(4);
             EditorGUILayout.LabelField("Generated scenes", EditorStyles.boldLabel);
+            bool playing = EditorApplication.isPlayingOrWillChangePlaymode;
+            if (playing) EditorGUILayout.HelpBox("Stop Play mode to rebuild scenes.", MessageType.Info);
             if (_rows.Count == 0)
             {
                 EditorGUILayout.HelpBox("Checking...", MessageType.None);
@@ -99,7 +101,7 @@ namespace RogueProtocol.EditorTools
             EditorGUILayout.Space(6);
             using (new EditorGUILayout.HorizontalScope())
             {
-                using (new EditorGUI.DisabledScope(changed == 0))
+                using (new EditorGUI.DisabledScope(changed == 0 || playing))
                 {
                     if (GUILayout.Button(changed == 0 ? "Rebuild changed" : $"Rebuild changed ({changed})", GUILayout.Height(26)))
                     {
@@ -128,7 +130,10 @@ namespace RogueProtocol.EditorTools
                         normal = { textColor = row.UpToDate ? new Color(0.45f, 0.8f, 0.45f) : row.Missing ? new Color(1f, 0.45f, 0.4f) : new Color(1f, 0.75f, 0.3f) },
                     };
                     GUILayout.Label(row.UpToDate ? "Up to date" : row.Missing ? "Not generated" : "Needs rebuild", status);
-                    if (GUILayout.Button("Rebuild", EditorStyles.miniButton, GUILayout.Width(58)))
+                    bool rebuild;
+                    using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+                        rebuild = GUILayout.Button("Rebuild", EditorStyles.miniButton, GUILayout.Width(58));
+                    if (rebuild)
                     {
                         string scene = row.scene;
                         EditorApplication.delayCall += () => { MenuSceneGenerator.RebuildScene(scene); MarkDirty(); };

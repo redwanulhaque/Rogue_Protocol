@@ -40,8 +40,17 @@ namespace RogueProtocol.Gameplay
         /// <summary>True once the kit is loaded, connected and switched on (or there is none).</summary>
         public bool Ready { get; private set; }
 
+        private GameObject _roomTone;       // the training room's hum: off in the campaign unless the stage has no sound
+        private CampaignStage _stage;
+
         private void Awake()
         {
+            if (GameSession.GameType == GameType.Campaign)
+            {
+                // Off from the start, or it would play while the stage loads.
+                _roomTone = GameObject.Find("TrainingRoomAmbience");
+                if (_roomTone != null) _roomTone.SetActive(false);
+            }
             Active = Pick();
             if (Active != null && hud != null)
                 hud.SetIdentity(Active.fighterName, Active.unitTag, Active.specialName);
@@ -103,7 +112,11 @@ namespace RogueProtocol.Gameplay
             }
             else Debug.LogError($"Training kit scene '{kit.sceneName}' has no Kit_ root object.");
 
-            if (GameSession.GameType == GameType.Campaign) yield return LoadStage(GameSession.EnemyIndex);
+            if (GameSession.GameType == GameType.Campaign)
+            {
+                yield return LoadStage(GameSession.EnemyIndex);
+                if (_roomTone != null && (_stage == null || !_stage.HasAmbience)) _roomTone.SetActive(true);
+            }
             Ready = true;
         }
 
@@ -121,15 +134,15 @@ namespace RogueProtocol.Gameplay
             }
             while (!op.isDone) yield return null;
 
-            var stage = SceneManager.GetSceneByName(stageName).GetRootGameObjects()
+            _stage = SceneManager.GetSceneByName(stageName).GetRootGameObjects()
                 .Select(g => g.GetComponentInChildren<CampaignStage>(true)).FirstOrDefault(s => s != null);
-            if (stage == null)
+            if (_stage == null)
             {
                 Debug.LogError($"Campaign stage scene '{stageName}' has no CampaignStage.");
                 yield break;
             }
-            stage.Begin(Root, hud);
-            stage.gameObject.SetActive(true);   // saved switched off, like the kits
+            _stage.Begin(Root, hud);
+            _stage.gameObject.SetActive(true);   // saved switched off, like the kits
         }
     }
 }

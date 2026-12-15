@@ -39,15 +39,8 @@ namespace RogueProtocol.EditorTools
             Float(rush, "chestHeight", 2.4f * 0.85f + 0.2f);
         }
 
-        /// <summary>Per-fighter colour of the lightning crackling off the eye. Unset values keep SENTRY's blue.</summary>
-        public static void ApplyEyeLightning(string fighterName, SerializedObject lightning)
-        {
-            if (fighterName != "SOUL") return;
-            Colour(lightning, "boltColor", new Color(0.35f, 1f, 0.7f, 1f));
-            Colour(lightning, "coreColor", new Color(0.9f, 1f, 0.95f, 1f));
-            Colour(lightning, "glowColor", new Color(0.35f, 1f, 0.7f, 0.3f));
-            Colour(lightning, "haloColor", new Color(0.4f, 1f, 0.75f, 0.6f));
-        }
+        /// <summary>Whether lightning crackles off the fighter's eye (given an EyeTrack.json). Not SOUL: his visor stays plain.</summary>
+        public static bool HasEyeLightning(string fighterName) => fighterName != "SOUL";
 
         /// <summary>
         /// SOUL: a streetwear street brawler with a green visor. Movement, stance and block are SENTRY's clips on his

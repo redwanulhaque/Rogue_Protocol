@@ -205,9 +205,9 @@ namespace RogueProtocol.Gameplay
 
         /// <summary>
         /// A big word across the middle of the screen (DEFEATED) on a dark band: slams in and stays until the scene
-        /// ends.
+        /// ends. <paramref name="under"/>: an optional smaller line below it.
         /// </summary>
-        public void Banner(string text, Color color, int size = 130)
+        public void Banner(string text, Color color, int size = 130, string under = null)
         {
             if (popupTemplate == null) return;
             var parent = popupTemplate.transform.parent;
@@ -235,7 +235,100 @@ namespace RogueProtocol.Gameplay
             r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
             r.anchoredPosition = new Vector2(0f, 40f);
             r.sizeDelta = new Vector2(1600f, size * 1.4f);
+            if (!string.IsNullOrEmpty(under))
+            {
+                // Room for the second line: a taller band, with the word moved up in it.
+                bandRect.sizeDelta = new Vector2(0f, size * 2.1f);
+                r.anchoredPosition += new Vector2(0f, size * 0.25f);
+                NewText((RectTransform)parent, under, 34, Color.white, new Vector2(0f, 40f - size * 0.62f))
+                    .rectTransform.sizeDelta = new Vector2(1600f, 50f);
+            }
             StartCoroutine(Slam(t, color, bandImage));
+        }
+
+        private static readonly Color LifeColor = new Color(1f, 0f, 0.55f);      // neon pink
+        private static readonly Color LostLifeColor = new Color(0.35f, 0.4f, 0.5f, 0.45f);
+        private Image[] _lives, _lifeGlows;
+
+        /// <summary>Campaign (Medium and Hard): the lives as hearts under the special's status. One that was just lost flashes out.</summary>
+        public void SetLives(int left, int max)
+        {
+            if (specialLabel == null) return;
+            bool first = _lives == null;
+            if (first)
+            {
+                _lives = new Image[max];
+                _lifeGlows = new Image[max];
+                var label = specialLabel.rectTransform;
+                for (int i = 0; i < max; i++)
+                {
+                    var at = new Vector2(15f + i * 38f, -18f);
+                    var glow = _lifeGlows[i] = NewImage("LifeGlow", label, new Color(LifeColor.r, LifeColor.g, LifeColor.b, 0.16f));
+                    if (playerHealthGlow != null) glow.sprite = playerHealthGlow.sprite;
+                    else glow.enabled = false;
+                    glow.rectTransform.anchorMin = glow.rectTransform.anchorMax = Vector2.zero;
+                    glow.rectTransform.sizeDelta = new Vector2(62f, 62f);
+                    glow.rectTransform.anchoredPosition = at;
+                    var heart = NewImage("Life", label, LifeColor);
+                    heart.sprite = HeartSprite();
+                    var r = heart.rectTransform;
+                    r.anchorMin = r.anchorMax = Vector2.zero;
+                    r.sizeDelta = new Vector2(30f, 30f);
+                    r.anchoredPosition = at;
+                    _lives[i] = heart;
+                }
+            }
+            for (int i = 0; i < _lives.Length; i++)
+            {
+                bool had = _lives[i].color == LifeColor;
+                _lifeGlows[i].gameObject.SetActive(i < left);
+                if (i < left) _lives[i].color = LifeColor;
+                else if (first || !had) _lives[i].color = LostLifeColor;
+                else StartCoroutine(LoseHeart(_lives[i]));
+            }
+        }
+
+        private static IEnumerator LoseHeart(Image heart)
+        {
+            const float life = 0.9f;
+            for (float age = 0f; age < life; age += Time.unscaledDeltaTime)
+            {
+                float k = age / life;
+                heart.color = Mathf.Repeat(age * 8f, 1f) < 0.5f ? Color.white : LifeColor;
+                heart.transform.localScale = Vector3.one * (1f + 0.6f * Mathf.Sin(k * Mathf.PI));
+                yield return null;
+            }
+            heart.color = LostLifeColor;
+            heart.transform.localScale = Vector3.one;
+        }
+
+        private static Sprite _heart;
+
+        /// <summary>A white heart, antialiased, drawn once and tinted by the Image.</summary>
+        private static Sprite HeartSprite()
+        {
+            if (_heart != null) return _heart;
+            const int n = 64, sub = 4;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                int inside = 0;
+                for (int s = 0; s < sub * sub; s++)
+                {
+                    // The heart curve (x2 + y2 - 1)^3 = x2 y3, which spans about -1.2 .. 1.25.
+                    float u = ((x + (s % sub + 0.5f) / sub) / n - 0.5f) * 2.5f;
+                    float v = ((y + (s / sub + 0.5f) / sub) / n - 0.5f) * 2.5f + 0.1f;
+                    float q = u * u + v * v - 1f;
+                    if (q * q * q <= u * u * v * v * v) inside++;
+                }
+                px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * inside / (sub * sub)));
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            _heart = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+            return _heart;
         }
 
         private static IEnumerator Slam(Text t, Color color, Image band)

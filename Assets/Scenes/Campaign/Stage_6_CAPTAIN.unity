@@ -149,8 +149,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RogueProtocol.Gameplay.CampaignStage
   rankIndex: 5
-  background: {fileID: 0}
-  ambience: {fileID: 0}
+  background: {fileID: 21300000, guid: 7e441a5d69c346ea9173ce6a7b038d5f, type: 3}
+  ambience: {fileID: 8300000, guid: c1a258e2f158f6e45b71e66333d69e9c, type: 3}
   ambienceVolume: 0.35
   enemyName: CAPTAIN
   enemyIdle:
