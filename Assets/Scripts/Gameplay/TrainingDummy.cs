@@ -229,7 +229,122 @@ namespace RogueProtocol.Gameplay
                 if (_glitch > 0f && !_solid && Random.value < 0.35f) c.a *= 0.4f;
                 body.color = c;
             }
+            UpdateAura(dt);
             if (hud != null) hud.SetDummy(Health01);
+        }
+
+        // ---------- special aura (VOID CAESAR's Psycho Crusher) ----------
+
+        private SpriteRenderer _auraHalo, _auraCore;
+        private float _ghostTimer;
+        private readonly System.Collections.Generic.List<AuraGhost> _ghosts = new System.Collections.Generic.List<AuraGhost>();
+
+        private sealed class AuraGhost { public SpriteRenderer renderer; public float life, maxLife; public Color color; }
+
+        private SpriteRenderer MakeAuraRenderer(string objectName, int orderOffset)
+        {
+            var go = new GameObject(objectName);
+            go.transform.SetParent(body.transform, false);
+            var r = go.AddComponent<SpriteRenderer>();
+            r.sprite = ImpactFx.GlowSprite;
+            if (ImpactFx.SpriteMaterial != null) r.sharedMaterial = ImpactFx.SpriteMaterial;
+            r.sortingLayerID = body.sortingLayerID;
+            r.sortingOrder = body.sortingOrder + orderOffset;
+            r.enabled = false;
+            return r;
+        }
+
+        /// <summary>The last frame of the attack's path where he is still travelling (the charge's end).</summary>
+        private static float PathEnd(EnemyAttack a)
+        {
+            var c = a.travelCurve;
+            if (c == null || c.Length < 2) return a.frames.Length;
+            for (int i = c.Length - 2; i >= 0; i--)
+                if (c[i + 1] - c[i] > 0.01f) return i + 1;
+            return a.travelFrames.x;
+        }
+
+        /// <summary>
+        /// A special with <see cref="EnemyAttack.aura"/>: a glowing halo around him that builds through the wind-up,
+        /// flares and flickers through the charge with purple afterimages trailing behind him, and fades as he lands.
+        /// </summary>
+        private void UpdateAura(float dt)
+        {
+            for (int i = _ghosts.Count - 1; i >= 0; i--)
+            {
+                var g = _ghosts[i];
+                g.life -= dt;
+                if (g.life <= 0f || g.renderer == null)
+                {
+                    if (g.renderer != null) Destroy(g.renderer.gameObject);
+                    _ghosts.RemoveAt(i);
+                    continue;
+                }
+                var c = g.color; c.a *= g.life / g.maxLife; g.renderer.color = c;
+            }
+            var a = _attack;
+            bool on = body != null && body.sprite != null && ImpactFx.GlowSprite != null && a != null && a.aura &&
+                      _moves != null && _state == State.Idle && a.Usable;
+            float power = 0f;
+            if (on)
+            {
+                float f = _attackFrame;
+                if (a == _moves.special)
+                {
+                    float lift = a.travelFrames.x, end = PathEnd(a);
+                    power = f < lift ? Mathf.Clamp01((f - (lift - 16f)) / 16f) * 0.6f
+                          : f <= end ? 1f
+                          : Mathf.Clamp01(1f - (f - end) / 10f);
+                }
+                else        // every other attack: the aura flares as it starts and dies away as he recovers
+                    power = Mathf.Clamp01(f / 8f) * Mathf.Clamp01((a.frames.Length - f) / 12f) * 0.85f;
+            }
+            if (power <= 0.01f)
+            {
+                if (_auraHalo != null) _auraHalo.enabled = false;
+                if (_auraCore != null) _auraCore.enabled = false;
+                _ghostTimer = 0f;
+                return;
+            }
+            if (_auraHalo == null) { _auraHalo = MakeAuraRenderer("AuraHalo", -1); _auraCore = MakeAuraRenderer("AuraCore", -1); }
+            var b = body.sprite.bounds;
+            var glowSize = ImpactFx.GlowSprite.bounds.size;
+            float flicker = 1f + 0.10f * Mathf.Sin(Time.time * 45f) + Random.Range(-0.06f, 0.06f);
+            void Place(SpriteRenderer r, float scale, Color color)
+            {
+                r.enabled = true;
+                r.transform.localPosition = b.center;
+                r.transform.localScale = new Vector3(b.size.x * scale * flicker / glowSize.x,
+                                                     b.size.y * scale * flicker / glowSize.y, 1f);
+                r.color = color;
+            }
+            var halo = a.auraColor; halo.a = Mathf.Clamp01(0.75f * power);
+            Place(_auraHalo, 1.55f, halo);
+            var core = Color.Lerp(a.auraColor, Color.white, 0.55f); core.a = Mathf.Clamp01(0.55f * power);
+            Place(_auraCore, 0.95f, core);
+            // Afterimages: a purple copy of the sprite left behind every few hundredths of a second while he charges.
+            _ghostTimer -= dt;
+            if ((power > 0.9f || (a != _moves.special && power > 0.45f)) && _ghostTimer <= 0f)
+            {
+                _ghostTimer = 0.035f;
+                var go = new GameObject("AuraGhost");
+                go.transform.SetPositionAndRotation(body.transform.position, body.transform.rotation);
+                go.transform.localScale = body.transform.lossyScale;
+                var r = go.AddComponent<SpriteRenderer>();
+                r.sprite = body.sprite;
+                if (body.sharedMaterial != null) r.sharedMaterial = body.sharedMaterial;
+                r.sortingLayerID = body.sortingLayerID;
+                r.sortingOrder = body.sortingOrder - 2;
+                var gc = Color.Lerp(a.auraColor, Color.white, 0.25f); gc.a = 0.5f;
+                r.color = gc;
+                _ghosts.Add(new AuraGhost { renderer = r, life = 0.28f, maxLife = 0.28f, color = gc });
+            }
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var g in _ghosts) if (g.renderer != null) Destroy(g.renderer.gameObject);
+            _ghosts.Clear();
         }
 
         private Color CurrentColor()
@@ -244,11 +359,12 @@ namespace RogueProtocol.Gameplay
                     float pulse = Random.value < 0.25f ? 1f : 0.5f + 0.5f * Mathf.Sin(Time.time * 50f);
                     return Color.Lerp(SolidColor, new Color(0.35f, 0.85f, 1f, 1f), 0.3f + 0.45f * pulse);
                 }
-                // The special's wind-up: an orange glow pulses while he crouches to spring.
+                // The special's wind-up: an orange glow pulses while he crouches to spring (purple for an aura special).
                 if (_attack != null && _moves != null && _attack == _moves.special && _attackFrame < _attack.travelFrames.x)
                 {
                     float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 40f);
-                    return Color.Lerp(SolidColor, new Color(1f, 0.6f, 0.25f, 1f), 0.35f + 0.35f * pulse);
+                    var glow = _attack.aura ? _attack.auraColor : new Color(1f, 0.6f, 0.25f, 1f);
+                    return Color.Lerp(SolidColor, glow, 0.35f + 0.35f * pulse);
                 }
                 return SolidColor;
             }
@@ -316,6 +432,7 @@ namespace RogueProtocol.Gameplay
         private bool _readAttack, _readRecovery, _readJump, _readGuard, _holdingOff, _pressing, _readBreak;
         private bool _lastAttackLanded;
         private EnemyAttack _followUp;
+        private float _guardTimer, _guardFrame, _scissorRest;
 
         /// <summary>
         /// The AI. First it reads the player (with its difficulty's reaction time): steps out of an incoming attack,
@@ -329,7 +446,9 @@ namespace RogueProtocol.Gameplay
             float dist = Mathf.Abs(toPlayer), towards = Mathf.Sign(toPlayer);
             _attackRest -= dt;
             _specialRest -= dt;
-            if (_attack != null || _stun > 0f) { _input = 0f; _crouchHeld = false; _jumpPressed = false; return; }   // busy or reeling
+            _scissorRest -= dt;
+            if (_attack != null || _stun > 0f) { _guardTimer = 0f; _input = 0f; _crouchHeld = false; _jumpPressed = false; return; }   // busy or reeling
+            if (_guardTimer > 0f) { _guardTimer -= dt; _input = 0f; _crouchHeld = false; _jumpPressed = false; return; }   // guarding
             if (!_grounded) { _jumpPressed = false; return; }       // committed to the jump
 
             float now = Time.time, react = _brain.reaction * Random.Range(0.8f, 1.25f);
@@ -377,6 +496,11 @@ namespace RogueProtocol.Gameplay
                 _readAttack = true;
                 if (facesMe && !target.Recovering && dist < target.Reach + 0.4f && Random.value < _brain.dodge && RoomBehind(towards))
                     SetPlan(Plan.BackOff, -towards, 0.3f);
+                else if (Has(_moves.guard) && facesMe && dist < target.Reach + 0.8f && Random.value < 0.45f)
+                {
+                    _guardTimer = 0.6f; _guardFrame = 0f;           // raises his guard: blocks some of what lands
+                    _input = 0f; _plan = Plan.Wait;
+                }
             }
             // Jumping in at it: the head-high kick catches them in the air.
             if (_playerJumpAt >= 0f && !_readJump && now - _playerJumpAt >= react)
@@ -415,6 +539,19 @@ namespace RogueProtocol.Gameplay
                 {
                     StartSpecial(towards);
                     return;
+                }
+                var sc = _moves.scissor;
+                if (sc != null && sc.Usable && _scissorRest <= 0f && Random.value < 0.015f + dt * 0.5f)
+                {
+                    var range = sc.useRange.y > 0f ? sc.useRange : new Vector2(2.2f, 5.5f);
+                    if (dist > range.x && dist < range.y)
+                    {
+                        _scissorRest = Random.Range(3.5f, 6f);
+                        StartAttack(sc, towards);
+                        if (hud != null) hud.Popup(string.IsNullOrEmpty(sc.callout) ? "SCISSOR KICK!" : sc.callout,
+                                                   HeadPosition() + Vector3.up * 0.5f, new Color(0.8f, 0.5f, 1f), 38);
+                        return;
+                    }
                 }
                 var pick = pressing ? PickHeavy(dist) : PickAttack(dist, false);
                 if (pick != null)
@@ -593,6 +730,12 @@ namespace RogueProtocol.Gameplay
                 _landingFrame = -1f;
                 return _attack.frames[Mathf.Clamp((int)_attackFrame, 0, _attack.frames.Length - 1)];
             }
+            if (_guardTimer > 0f && Has(m.guard))
+            {
+                _landingFrame = -1f;
+                _guardFrame = Mathf.MoveTowards(_guardFrame, Mathf.Min(m.guardHold, m.guard.Length - 1), m.guardFps * dt);
+                return m.guard[Mathf.Clamp((int)_guardFrame, 0, m.guard.Length - 1)];
+            }
             if (!_grounded && Has(m.jump))
             {
                 float t = Mathf.InverseLerp(jumpVelocity, -jumpVelocity * 0.9f, _vy);
@@ -656,7 +799,8 @@ namespace RogueProtocol.Gameplay
             StartAttack(sp, towards);
             _specialRest = Random.Range(_brain.specialRest.x, _brain.specialRest.y);
             string callout = string.IsNullOrEmpty(sp.callout) ? "HURRICANE KICK!" : sp.callout;
-            if (hud != null) hud.Popup(callout, HeadPosition() + Vector3.up * 0.5f, new Color(1f, 0.55f, 0.15f), 40);
+            if (hud != null) hud.Popup(callout, HeadPosition() + Vector3.up * 0.5f,
+                sp.aura ? sp.auraColor : new Color(1f, 0.55f, 0.15f), 40);
         }
 
         /// <summary>
@@ -668,7 +812,7 @@ namespace RogueProtocol.Gameplay
         private EnemyAttack PickHeavy(float dist)
         {
             EnemyAttack best = null;
-            foreach (var a in new[] { _moves.kick, _moves.elbow, _moves.jab })
+            foreach (var a in new[] { _moves.heavy, _moves.uppercut, _moves.kick, _moves.elbow, _moves.jab })
                 if (a != null && a.Usable && dist <= a.reach * 0.95f && (best == null || a.damage * (a.hits?.Length ?? 1) > best.damage * (best.hits?.Length ?? 1)))
                     best = a;
             return best;
@@ -678,6 +822,14 @@ namespace RogueProtocol.Gameplay
         {
             var m = _moves;
             bool Fits(EnemyAttack a) => a != null && a.Usable && dist <= a.reach * 0.95f;
+            if (!fastest && (Fits(m.uppercut) || Fits(m.heavy) || Fits(m.crouchKick)) && Random.value < 0.4f)
+            {
+                var pool = new System.Collections.Generic.List<EnemyAttack>();
+                if (Fits(m.uppercut)) pool.Add(m.uppercut);
+                if (Fits(m.heavy)) pool.Add(m.heavy);
+                if (Fits(m.crouchKick)) pool.Add(m.crouchKick);
+                return pool[Random.Range(0, pool.Count)];
+            }
             if (_brain.readsRange)
             {
                 if (fastest) return Fits(m.jab) ? m.jab : Fits(m.elbow) ? m.elbow : Fits(m.kick) ? m.kick : null;
@@ -731,7 +883,10 @@ namespace RogueProtocol.Gameplay
                 // A hit that landed: follow straight up with another (jab into the kick or elbow) while they reel.
                 if (_lastAttackLanded && done != _moves.special && Random.value < _brain.combo)
                 {
-                    _followUp = done == _moves.jab ? (Random.value < 0.5f ? _moves.kick : _moves.elbow) : _moves.jab;
+                    if (_moves.chain)              // jab, elbow, kick: a 3-hit string
+                        _followUp = done == _moves.jab ? _moves.elbow : done == _moves.elbow ? _moves.kick : null;
+                    else
+                        _followUp = done == _moves.jab ? (Random.value < 0.5f ? _moves.kick : _moves.elbow) : _moves.jab;
                     if (_followUp != null && !_followUp.Usable) _followUp = null;
                     if (_followUp != null) _attackRest = 0.05f;
                 }
@@ -925,6 +1080,18 @@ namespace RogueProtocol.Gameplay
             if (_state == State.Resetting) return HitResult.Ignored;
             if (_sky == Sky.Rise || _sky == Sky.Aim || _sky == Sky.Return) return HitResult.Ignored;   // up off the screen
             if (_sky == Sky.Windup) { _sky = Sky.None; _crouchFrame = 0f; }   // caught in the crouch: the strike is off
+            // Guarding: faces the blow, and blocks most of what lands (reduced damage, no reel).
+            if (_moves != null && _guardTimer > 0f && _attack == null && _facingRight == (direction < 0f) && Random.value < 0.7f)
+            {
+                _health -= damage * 0.1f;
+                _flash = 0.04f;
+                _guardTimer = Mathf.Max(_guardTimer, 0.3f);
+                _shoveVelocity += Mathf.Sign(direction) * 1.5f;
+                if (hud != null) hud.Popup("BLOCK", HeadPosition(), new Color(0.6f, 0.8f, 1f), 30);
+                if (_health <= 0f) _health = 1f;
+                return HitResult.Blocked;
+            }
+            _guardTimer = 0f;
             _health -= damage;
             _flash = 0.08f;
             if (_moves != null)
@@ -976,6 +1143,15 @@ namespace RogueProtocol.Gameplay
 
         [Header("Attacks (optional)")]
         public EnemyAttack jab, elbow, kick;
+        [Header("Extra attacks (VOID CAESAR; optional)")]
+        [Tooltip("Close-range: uppercut, heavy forward punch, crouching low kick. Scissor Kick: a flipping kick with its own range (useRange).")]
+        public EnemyAttack uppercut, heavy, crouchKick, scissor;
+        [Tooltip("Jab, elbow and kick chain into each other (a 3-hit string) when the first lands.")]
+        public bool chain;
+        [Tooltip("His guard: raises into frame guardHold and holds there while he blocks some hits.")]
+        public Sprite[] guard;
+        public int guardHold = 10;
+        public float guardFps = 60f;
         [Tooltip("The special: telegraphed, carries him forward (travel), keeps going when hit.")]
         public EnemyAttack special;
 
@@ -1031,6 +1207,12 @@ namespace RogueProtocol.Gameplay
         public Vector2 useRange;
         [Tooltip("Shown over him when he starts it. Empty: HURRICANE KICK!")]
         public string callout;
+
+        [Header("Special: aura (optional)")]
+        [Tooltip("A glowing halo and afterimages around him through the charge, and this colour as the wind-up glow " +
+                 "(VOID CAESAR's Psycho Crusher).")]
+        public bool aura;
+        public Color auraColor = new Color(0.7f, 0.25f, 1f, 1f);
 
         public bool Usable => frames != null && frames.Length > 0;
     }

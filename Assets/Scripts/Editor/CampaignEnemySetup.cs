@@ -49,6 +49,8 @@ namespace RogueProtocol.EditorTools
             public Color color;
             public float travelScale;       // slam: how far the leap carries him, x the animation's own distance
             public float clearHeight;       // slam: a player whose feet are this high is jumping clear of it
+            public bool aura;               // a glowing halo and afterimages through the special (Psycho Crusher)
+            public Color auraColor;
         }
 
         private static readonly System.Collections.Generic.Dictionary<string, SpecialTuning> Specials =
@@ -72,8 +74,20 @@ namespace RogueProtocol.EditorTools
                 // it hits harder. Block it or jump it; punish him while he gets up.
                 ["CAPTAIN"] = new SpecialTuning { callout = "DROP KICK!", damage = 20f, range = 3f,
                     useRange = new Vector2(3f, 7.5f), color = new Color(1f, 0.35f, 0.25f), travelScale = 1f, clearHeight = 2.0f },
+                // SPIRAL-X: a run-up and a backflip with a kick, a close hit like DESTRUDO's and DOMINUS's but harder
+                // (20 x the 1.1 damage scale below = 22, the next rung after DOMINUS's 20), in his stage's orange. Block it,
+                // or jump it (clearHeight).
+                ["COMMANDER"] = new SpecialTuning { callout = "SPIRAL KICK!", damage = 20f, range = 3.2f,
+                    useRange = new Vector2(4f, 10f), color = new Color(1f, 0.35f, 0.15f), travelScale = 1f, clearHeight = 2.2f },
+                // VOID CAESAR's Psycho Crusher: a spinning charge across the stage in a purple aura. Three hits as he
+                // barrels through (damage is per hit: 6.7 x the 1.2 damage scale = 8, so 24 if all three land, the next rung
+                // above SPIRAL-X's 22); block it, or jump it. Used from mid range, far enough to run up.
+                ["GENERAL"] = new SpecialTuning { callout = "PSYCHO CRUSHER!", damage = 6.7f, range = 3.8f,
+                    useRange = new Vector2(3.5f, 10f), color = new Color(0.7f, 0.25f, 1f), travelScale = 1f,
+                    clearHeight = 2.4f, aura = true, auraColor = new Color(0.7f, 0.25f, 1f) },
             };
-        [System.Serializable] private class Attacks { public AttackInfo Jab, Elbow, Kick, Special; }
+        [System.Serializable] private class Attacks { public AttackInfo Jab, Elbow, Kick, Special, Scissor, Uppercut, Heavy, LowKick; public GuardInfo Guard; }
+        [System.Serializable] private class GuardInfo { public int frames, hold; public float fps; }
         [System.Serializable]
         private class EnemyInfo
         {
@@ -85,6 +99,15 @@ namespace RogueProtocol.EditorTools
         }
 
         [System.Serializable] private class DeathInfo { public float[] pivot; public float pixelsPerUnit = 108f, fps = 30f; }
+
+        // The shared enemy moves (jab, elbow, kick, ...) hit for GRUNT's damage on every stage, and each rank's special
+        // goes up by 2 (CORPORAL 14 ... CAPTAIN 20). The last two ranks hit harder than the one before them: SPIRAL-X
+        // 1.1x the shared moves (his special tuning is scaled too: 22), VOID CAESAR 1.2x (24 over his three hits).
+        private const float CommanderDamageScale = 1.1f;
+        private const float GeneralDamageScale = 1.2f;
+        private static float DamageScale(int rankIndex) =>
+            CampaignRoster.Ranks[rankIndex].Name == "COMMANDER" ? CommanderDamageScale
+            : CampaignRoster.Ranks[rankIndex].Name == "GENERAL" ? GeneralDamageScale : 1f;
 
         /// <summary>An attack's tuning (damage, reach, hit heights) as on GRUNT's stage.</summary>
         private struct Tuning { public float damage, reach, maxHeight, impactHeight; }
@@ -240,7 +263,7 @@ namespace RogueProtocol.EditorTools
                 for (int k = 0; k < hits.arraySize; k++) hits.GetArrayElementAtIndex(k).intValue = a.hits[k];
                 if (grunt.TryGetValue(field, out var t))
                 {
-                    p.FindPropertyRelative("damage").floatValue = t.damage;
+                    p.FindPropertyRelative("damage").floatValue = t.damage * DamageScale(rankIndex);
                     p.FindPropertyRelative("reach").floatValue = t.reach;
                     p.FindPropertyRelative("maxHeight").floatValue = t.maxHeight;
                     p.FindPropertyRelative("impactHeight").floatValue = t.impactHeight;
@@ -250,6 +273,7 @@ namespace RogueProtocol.EditorTools
             Attack("elbow", "Elbow", info.attacks?.Elbow);
             Attack("kick", "Kick", info.attacks?.Kick);
             Attack("special", "Special", info.attacks?.Special);       // none until the enemy's special is made
+            ExtraAttacks(moves, info, rankIndex, Group);
             var special = info.attacks?.Special;
             var sp = moves.FindPropertyRelative("special");
             if (special != null && !string.IsNullOrEmpty(special.effect))
@@ -276,12 +300,14 @@ namespace RogueProtocol.EditorTools
                 if (t.callout != null)
                 {
                     sp.FindPropertyRelative("callout").stringValue = t.callout;
-                    sp.FindPropertyRelative("damage").floatValue = t.damage;
+                    sp.FindPropertyRelative("damage").floatValue = t.damage * DamageScale(rankIndex);
                     sp.FindPropertyRelative("effectSpeed").floatValue = t.speed;
                     sp.FindPropertyRelative("effectRange").floatValue = t.range;
                     sp.FindPropertyRelative("useRange").vector2Value = t.useRange;
                     sp.FindPropertyRelative("effectColor").colorValue = t.color;
                     sp.FindPropertyRelative("reach").floatValue = t.range;
+                    sp.FindPropertyRelative("aura").boolValue = t.aura;
+                    if (t.aura) sp.FindPropertyRelative("auraColor").colorValue = t.auraColor;
                     if (slam)
                     {
                         sp.FindPropertyRelative("maxHeight").floatValue = t.clearHeight;
@@ -306,6 +332,62 @@ namespace RogueProtocol.EditorTools
                       $"{(info.attacks?.Special != null ? "jab, elbow, kick and special" : "jab, elbow and kick (no special yet)")}" +
                       (death ? ", KO fall." : "."));
             return true;
+        }
+
+        /// <summary>VOID CAESAR's extra moves: uppercut, heavy punch, crouching low kick, Scissor Kick, and his guard.
+        /// Close hits (like the Hurricane Kick's), each with its own path from the render.</summary>
+        private static void ExtraAttacks(SerializedProperty moves, EnemyInfo info, int rankIndex,
+                                         System.Func<string, Sprite[]> Group)
+        {
+            var a = info.attacks;
+            if (a == null) return;
+            float scale = DamageScale(rankIndex);
+            void One(string field, string prefix, AttackInfo ai, float damage, float reach, float maxHeight, Vector2 useRange, string callout)
+            {
+                var p = moves.FindPropertyRelative(field);
+                SetArray(p.FindPropertyRelative("frames"), ai != null ? Group(prefix) : new Sprite[0]);
+                if (ai == null) return;
+                p.FindPropertyRelative("fps").floatValue = ai.fps;
+                var hits = p.FindPropertyRelative("hits");
+                hits.arraySize = ai.hits?.Length ?? 0;
+                for (int k = 0; k < hits.arraySize; k++) hits.GetArrayElementAtIndex(k).intValue = ai.hits[k];
+                p.FindPropertyRelative("damage").floatValue = damage * scale;
+                p.FindPropertyRelative("reach").floatValue = reach;
+                p.FindPropertyRelative("maxHeight").floatValue = maxHeight;
+                p.FindPropertyRelative("effect").enumValueIndex = (int)EnemyAttack.Effect.None;
+                p.FindPropertyRelative("useRange").vector2Value = useRange;
+                if (callout != null) p.FindPropertyRelative("callout").stringValue = callout;
+                p.FindPropertyRelative("impactHeight").floatValue =
+                    ai.origin?.Length == 2 ? ai.origin[1] : 3f;
+                var curve = ai.travelCurve;
+                var curveProp = p.FindPropertyRelative("travelCurve");
+                curveProp.arraySize = curve?.Length ?? 0;
+                for (int k = 0; k < curveProp.arraySize; k++) curveProp.GetArrayElementAtIndex(k).floatValue = curve[k];
+                p.FindPropertyRelative("travel").floatValue = 0f;
+                p.FindPropertyRelative("travelFrames").vector2IntValue = Vector2Int.zero;
+            }
+            // (Reach: how far in front of him the hit lands; the render's origin x is where the fist / foot is.)
+            float R(AttackInfo ai, float min) => ai?.origin?.Length == 2 ? Mathf.Max(min, ai.origin[0] + 0.5f) : min;
+            One("uppercut", "Uppercut", a.Uppercut, 10f, R(a.Uppercut, 2.2f), 2.6f, default, null);
+            One("heavy", "Heavy", a.Heavy, 12f, R(a.Heavy, 2.8f), 2.6f, default, null);
+            One("crouchKick", "LowKick", a.LowKick, 9f, R(a.LowKick, 3f), 1.2f, default, null);
+            One("scissor", "Scissor", a.Scissor, 12f, R(a.Scissor, 3.2f), 2.4f, new Vector2(2.2f, 5.5f), "SCISSOR KICK!");
+            moves.FindPropertyRelative("chain").boolValue = a.Uppercut != null;
+            if (a.Uppercut != null)        // VOID CAESAR: the purple aura comes out with every attack
+                foreach (var field in new[] { "jab", "elbow", "kick", "uppercut", "heavy", "crouchKick", "scissor" })
+                {
+                    var p = moves.FindPropertyRelative(field);
+                    p.FindPropertyRelative("aura").boolValue = true;
+                    p.FindPropertyRelative("auraColor").colorValue = new Color(0.7f, 0.25f, 1f);
+                }
+            var g = moves.FindPropertyRelative("guard");
+            if (a.Guard != null && a.Guard.frames > 0)
+            {
+                SetArray(g, Group("Guard"));
+                moves.FindPropertyRelative("guardHold").intValue = a.Guard.hold;
+                moves.FindPropertyRelative("guardFps").floatValue = a.Guard.fps;
+            }
+            else SetArray(g, new Sprite[0]);
         }
 
         /// <summary>GRUNT's attack tuning from his stage scene (the attacks every rank shares), or defaults.</summary>

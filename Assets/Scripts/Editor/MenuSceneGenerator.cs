@@ -945,6 +945,7 @@ namespace RogueProtocol.EditorTools
                 foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { CampaignMusicFolder }))
                 {
                     string path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (path.Contains("BossTheme")) continue;       // a boss's own theme: played by its stage (CampaignStage)
                     // Long music: stream it from disk, compressed, instead of decoding it all into memory.
                     if (AssetImporter.GetAtPath(path) is AudioImporter importer &&
                         importer.defaultSampleSettings.loadType != AudioClipLoadType.Streaming)

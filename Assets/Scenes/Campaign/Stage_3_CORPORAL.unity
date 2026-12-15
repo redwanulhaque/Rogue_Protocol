@@ -150,8 +150,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RogueProtocol.Gameplay.CampaignStage
   rankIndex: 2
   background: {fileID: 21300000, guid: c502c31ee86e491abfae0ddfe82038fd, type: 3}
+  backgroundFit: 0
   ambience: {fileID: 8300000, guid: 985cbf3c8a0667b45afc61033945eb22, type: 3}
   ambienceVolume: 0.35
+  bossMusic: {fileID: 0}
+  bossMusicVolume: 0.5
+  endsCampaign: 0
+  victoryMusic: {fileID: 0}
+  victoryMusicVolume: 0.5
+  victoryFont: {fileID: 0}
+  victoryArt: {fileID: 0}
   enemyName: CORPORAL
   enemyIdle:
   - {fileID: 21300000, guid: f25a1a27c05fb1440ab5c0cd130912a2, type: 3}
@@ -481,6 +489,8 @@ MonoBehaviour:
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
       useRange: {x: 0, y: 0}
       callout: 
+      aura: 1
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     elbow:
       frames:
       - {fileID: 21300000, guid: 48c9d563c9775304ca14ba7acb10dc54, type: 3}
@@ -573,6 +583,8 @@ MonoBehaviour:
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
       useRange: {x: 0, y: 0}
       callout: 
+      aura: 1
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     kick:
       frames:
       - {fileID: 21300000, guid: 9f66f63514a4edb4887bee234c5fe152, type: 3}
@@ -669,6 +681,92 @@ MonoBehaviour:
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
       useRange: {x: 0, y: 0}
       callout: 
+      aura: 1
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    uppercut:
+      frames: []
+      fps: 60
+      hits: 
+      damage: 10
+      reach: 2.2
+      maxHeight: 2.6
+      impactHeight: 3
+      travelFrames: {x: 0, y: 0}
+      travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
+      aura: 1
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    heavy:
+      frames: []
+      fps: 60
+      hits: 
+      damage: 12
+      reach: 2.8
+      maxHeight: 2.6
+      impactHeight: 3
+      travelFrames: {x: 0, y: 0}
+      travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
+      aura: 1
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    crouchKick:
+      frames: []
+      fps: 60
+      hits: 
+      damage: 9
+      reach: 3
+      maxHeight: 1.2
+      impactHeight: 3
+      travelFrames: {x: 0, y: 0}
+      travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
+      aura: 1
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    scissor:
+      frames: []
+      fps: 60
+      hits: 
+      damage: 12
+      reach: 3.2
+      maxHeight: 2.4
+      impactHeight: 3
+      travelFrames: {x: 0, y: 0}
+      travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 2.2, y: 5.5}
+      callout: SCISSOR KICK!
+      aura: 1
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    chain: 1
+    guard: []
+    guardHold: 10
+    guardFps: 60
     special:
       frames:
       - {fileID: 21300000, guid: d1e60f95625c7944eb54a70aae634d52, type: 3}
@@ -767,6 +865,8 @@ MonoBehaviour:
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
       useRange: {x: 3.5, y: 14}
       callout: SHOCK PISTOL!
+      aura: 0
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     skyStrike: 0
     skyStrikeDamage: 18
     skyStrikeRadius: 2.4

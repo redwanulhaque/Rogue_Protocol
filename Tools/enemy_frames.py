@@ -43,6 +43,7 @@ test = len(args) > 1 and args[1] == 'test'
 move_test = len(args) > 1 and args[1] == 'movetest'
 only_moves = len(args) > 1 and args[1] == 'moves'
 only_attacks = len(args) > 1 and args[1] == 'attacks'
+extras_mode = len(args) > 1 and args[1] == 'extras'     # VOID CAESAR's other moves, merged into attacks.json
 attack_test = len(args) > 1 and args[1] == 'attacktest'     # sample frames of his own attack clips + their reach
 ATTACK_CLIPS = {"jabcross": "Jab Cross.fbx", "elbow": "Elbow Punch.fbx", "kick": "Mma Kick.fbx"}   # GRUNT's, in STAGE_DIR
 # (clip, prefix, first frame, last frame, hit frames, speed x the clip's). Trimmed where he is back in his guard.
@@ -67,10 +68,30 @@ HURRICANE = None            # GRUNT's spin is his alone
 SPECIALS = {"CORPORAL": {"kind": "projectile", "speed": 1.2, "clip": (1, 40), "gun": True},
             "SERGEANT": {"kind": "slam", "speed": 1.3, "clip": (5, 92), "ease_in": 12},   # from 5: arms already up, as his guard
             "LIEUTENANT": {"kind": "kick", "speed": 1.3, "clip": (1, 70), "ease_out": 14},
-            "CAPTAIN": {"kind": "kick", "speed": 1.3, "clip": (1, 71), "hit": 34, "hold_forward": True}}
-SPECIAL = SPECIALS.get(RANK)
+            "CAPTAIN": {"kind": "kick", "speed": 1.3, "clip": (1, 71), "hit": 34, "hold_forward": True},
+            # COMMANDER "SPIRAL-X": Mixamo "Flip Kick" (a backflip into a kick), 61 frames.
+            "COMMANDER": {"kind": "kick", "speed": 1.3, "clip": (1, 61), "ease_out": 12},
+            # GENERAL "VOID CAESAR": Mixamo "Stomp" (a hard floor stomp), 56 frames.
+            # VOID CAESAR: hand-keyed (Tools/general_moves.py, posed by Tools/handkey.py; no Mixamo clip has them).
+            # "dive" (Psycho Crusher): a charge, body flat and fists first; hits where his fists lead, at "hit".
+            "GENERAL": {"kind": "dive", "speed": 1.0, "clip": (1, 56), "hit": 36, "hits": (30, 36, 40), "keys": "crusher",
+                        "ease_out": 10},
+            "GENERAL:scissor": {"kind": "kick", "speed": 1.0, "clip": (1, 28), "hit": 17, "keys": "scissor",
+                                "ease_out": 8},
+            # His other moves: Mixamo "Uppercut" and "Cross Punch" (hit at the fist furthest out), and a hand-keyed
+            # crouching low kick (Tools/general_moves.py). "extras" mode renders them (prefixes below).
+            "GENERAL:uppercut": {"kind": "punch", "speed": 1.2, "clipfile": "general uppercut.fbx", "ease_out": 8},
+            "GENERAL:heavy": {"kind": "punch", "speed": 1.4, "clip": (14, 52), "clipfile": "general punch.fbx", "ease_out": 8},
+            "GENERAL:lowkick": {"kind": "kick", "speed": 1.0, "clip": (1, 28), "hit": 12, "keys": "lowkick",
+                                "ease_out": 8}}
+EXTRA_LIST = [("Scissor", "scissor"), ("Uppercut", "uppercut"), ("Heavy", "heavy"), ("LowKick", "lowkick")] \
+    if RANK == "GENERAL" else []
+GUARD_CLIP = os.path.join(ROOT, "SourceArt", "Enemies", RANK, f"{RANK.lower()} block.fbx")
+SPECIALS["GENERAL:crusher"] = SPECIALS["GENERAL"]
+_variant = args[2] if len(args) > 2 and args[1] == 'specialtest' else None
+SPECIAL = SPECIALS.get(RANK + ":" + _variant) if _variant else SPECIALS.get(RANK)
 SPECIAL_CLIP = os.path.join(ROOT, "SourceArt", "Enemies", RANK, f"{RANK.lower()} special.fbx")
-if SPECIAL is not None and not os.path.exists(SPECIAL_CLIP):
+if SPECIAL is not None and not SPECIAL.get("keys") and not SPECIAL.get("clipfile") and not os.path.exists(SPECIAL_CLIP):
     print("no special clip yet:", SPECIAL_CLIP)
     SPECIAL = None
 ATTACK_PLAY_FPS = 60
@@ -118,6 +139,17 @@ def load_clip(path):
     return act
 
 
+def load_keys(name):
+    """A hand-keyed move (Tools/general_moves.py) as an action on this rig."""
+    import importlib
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import handkey, general_moves
+    importlib.reload(handkey); importlib.reload(general_moves)
+    return handkey.build(arm, general_moves.MOVES[name], name)
+
+
 def load_move(name):
     return load_clip(os.path.join(SENTRY, name))
 
@@ -127,7 +159,7 @@ CLIP_FPS = sc.render.fps / sc.render.fps_base          # the import sets the sce
 GRUNT_IDLE = os.path.join(STAGE_DIR, "Ninja Idle.fbx")
 print(f"clip {IDLE.name} frames {tuple(IDLE.frame_range)} at {CLIP_FPS} fps")
 
-ACT = {key: load_move(clip) for key, clip in MOVE_CLIPS.items()} if not (test or attack_test or only_attacks) else {}
+ACT = {key: load_move(clip) for key, clip in MOVE_CLIPS.items()} if not (test or attack_test or only_attacks or extras_mode) else {}
 if only_attacks:
     ACT["crouch"] = load_move(MOVE_CLIPS["crouch"])
 
@@ -137,10 +169,17 @@ def load_own(name):
     return load_clip(os.path.join(STAGE_DIR, name))
 
 
-if attack_test or not (test or move_test or only_moves):
+if extras_mode:
+    for _p, _v in EXTRA_LIST:
+        _sp = SPECIALS[RANK + ":" + _v]
+        ACT[_v] = load_keys(_sp["keys"]) if _sp.get("keys") else load_clip(
+            os.path.join(ROOT, "SourceArt", "Enemies", RANK, _sp["clipfile"]))
+    ACT["guard"] = load_clip(GUARD_CLIP)
+elif attack_test or not (test or move_test or only_moves):
     ACT.update({key: load_own(clip) for key, clip in ATTACK_CLIPS.items()})
     if SPECIAL is not None:
-        ACT["special"] = load_clip(SPECIAL_CLIP)
+        ACT["special"] = load_keys(SPECIAL["keys"]) if SPECIAL.get("keys") else load_clip(
+            os.path.join(ROOT, "SourceArt", "Enemies", RANK, SPECIAL["clipfile"]) if SPECIAL.get("clipfile") else SPECIAL_CLIP)
 
 
 def world(n, tail=False):
@@ -156,7 +195,10 @@ def use_action(action):
 
 
 IDLE_YAW = 0.0      # turn applied to his own idle at the hips (radians), so he stands the way GRUNT's idle does
-IDLE_TOWARD_FIGHT = -60.0   # degrees, on top of matching GRUNT's hips
+IDLE_TOWARD_FIGHT = -90.0   # degrees, on top of matching GRUNT's hips
+
+
+YAWS = {}           # id(action) -> turn applied at the hips, so a clip starts facing the way the idle does
 
 
 def set_frame(frame, action=None):
@@ -169,6 +211,8 @@ def set_frame(frame, action=None):
     arm.animation_data.action = None
     if (action or IDLE) is IDLE and IDLE_YAW:
         turn_hips(IDLE_YAW)
+    elif action is not None and id(action) in YAWS:
+        turn_hips(YAWS[id(action)])
 
 
 def turn_hips(angle):
@@ -463,15 +507,16 @@ def make_gun(act, a, b, place):
     return gun
 
 
-def special_frames(idle_pose, idle_loc):
-    """Special_NN: eased in from the idle stance, the whole clip at SPECIAL["speed"] with any travel removed (the hips
+def special_frames(idle_pose, idle_loc, spec=None, key="special", pfx="Special"):
+    """Special_NN: eased in from the idle stance, the whole clip at spec["speed"] with any travel removed (the hips
     held over one spot, height kept), eased out. Finds the moment it fires and where the effect starts (metres from
     the ground point, x toward the way he faces, y up): the furthest-forward hand (projectile), or the floor in front
     of his lowest landing after the leap (slam). For a slam, also where the leap carries him: from when his hips start
     moving forward to the landing, and how far (the game moves him; the frames stay in place)."""
-    act = ACT["special"]
+    spec = spec or SPECIAL
+    act = ACT[key]
     a, b = rng(act)
-    a, b = SPECIAL.get("clip", (a, b))
+    a, b = spec.get("clip", (a, b))
     set_frame(a, act); pin_feet(); loc, hips0 = arm.location.copy(), world('Hips')
     start_pose = capture()
 
@@ -492,23 +537,32 @@ def special_frames(idle_pose, idle_loc):
                      "front": max([h[0] for h in hands] + feet), "fists": min(h[1].z for h in hands) - FLOOR,
                      "feet": min(feet), "feetZ": min(world(t).z for t in ("LeftToeBase", "RightToeBase")) - FLOOR,
                      "lead": max(zip(feet, (world(t).z - FLOOR for t in ("LeftToeBase", "RightToeBase"))))})
-    gun = make_gun(act, a, b, place) if SPECIAL.get("gun") else None
-    if SPECIAL["kind"] == "projectile":
+    gun = make_gun(act, a, b, place) if spec.get("gun") else None
+    if spec["kind"] == "projectile":
         fire = max(rows, key=lambda r: r["hand"][0])
         muzzle = fire["hand"][1]
         if gun is not None:                     # the bolt leaves the gun's muzzle
             place(fire["f"])
             muzzle = gun.matrix_world @ GUN_MUZZLE
         origin = [round(ahead_x(muzzle - HOME), 3), round(muzzle.z - FLOOR, 3)]
-    elif SPECIAL["kind"] == "kick":
+    elif spec["kind"] == "dive":
+        # The Psycho Crusher: a set frame; the hit is where his fists lead (reach, height).
+        fire = next(r for r in rows if r["f"] == spec["hit"])
+        origin = [round(fire["front"], 3), round(fire["hand"][1].z - FLOOR, 3)]
+    elif spec["kind"] == "kick":
         # Both feet up high (off the floor, past knee height) and driven furthest forward: the double kick.
-        if "hit" in SPECIAL:                    # a set frame, at the leading foot (CAPTAIN's single-foot drop kick)
-            fire = next(r for r in rows if r["f"] == SPECIAL["hit"])
+        if "hit" in spec:                    # a set frame, at the leading foot (CAPTAIN's single-foot drop kick)
+            fire = next(r for r in rows if r["f"] == spec["hit"])
             origin = [round(fire["lead"][0], 3), round(fire["lead"][1], 3)]
         else:
             high = [r for r in rows if r["feetZ"] > 0.6] or rows
             fire = max(high, key=lambda r: r["feet"])
             origin = [round(fire["feet"], 3), round(fire["feetZ"], 3)]  # the feet at the hit (reach, height)
+    elif spec["kind"] == "punch":
+        # A punch: the fist furthest in front (or a set frame); the spark goes there.
+        fire = next((r for r in rows if r["f"] == spec["hit"]), None) if "hit" in spec else None
+        fire = fire or max(rows, key=lambda r: r["hand"][0])
+        origin = [round(fire["hand"][0], 3), round(fire["hand"][1].z - FLOOR, 3)]
     else:
         # The slam: the first frame after the top of the leap where his fists reach the floor.
         apex = max(rows, key=lambda r: r["hips"])
@@ -520,22 +574,25 @@ def special_frames(idle_pose, idle_loc):
     n = 0
     if gun is not None:
         gun.hide_render = True                  # drawn once the clip starts, put away as he returns to his guard
-    ease_in = SPECIAL.get("ease_in", ATTACK_EASE_IN)
+    ease_in = spec.get("ease_in", ATTACK_EASE_IN)
     for i in range(ease_in):
         t = ss(i / ease_in)
         apply_blend(idle_pose, start_pose, t); arm.location = idle_loc.lerp(loc, t)
-        bpy.context.view_layer.update(); render(f"Special_{n:02d}"); n += 1
+        bpy.context.view_layer.update(); render(f"{pfx}_{n:02d}"); n += 1
     if gun is not None:
         gun.hide_render = False
-    step = CLIP_FPS * SPECIAL["speed"] / ATTACK_PLAY_FPS
+    step = CLIP_FPS * spec["speed"] / ATTACK_PLAY_FPS
     frames, f = [], float(a)
     while f < b:
         frames.append(f); f += step
     frames.append(float(b))
     hit = n + min(range(len(frames)), key=lambda i: abs(frames[i] - fire["f"]))
+    hit_list = [hit]
+    if spec.get("hits"):                     # several hits (the Psycho Crusher's, as he barrels through)
+        hit_list = [n + min(range(len(frames)), key=lambda i, h=h: abs(frames[i] - h)) for h in spec["hits"]]
     travel = None
-    ease_out = SPECIAL.get("ease_out", ATTACK_EASE_OUT)
-    if SPECIAL["kind"] in ("slam", "kick"):
+    ease_out = spec.get("ease_out", ATTACK_EASE_OUT)
+    if spec["kind"] in ("slam", "kick", "dive", "punch"):
         # His path: how far forward the clip has carried his hips at every rendered frame (the frames are rendered
         # with it taken out; the game puts it back). 0 through the wind-up blend, the last value through the recovery.
         def forward(f):
@@ -543,25 +600,25 @@ def special_frames(idle_pose, idle_loc):
             return ahead_x(world('Hips') - HOME)
         f_start = forward(frames[0])
         path = [0.0] * n + [round(max(0.0, forward(f) - f_start), 4) for f in frames]
-        if SPECIAL.get("hold_forward"):
+        if spec.get("hold_forward"):
             for i in range(1, len(path)):
                 path[i] = max(path[i], path[i - 1])
         path += [path[-1]] * ease_out
         lift = next((i for i, v in enumerate(path) if v > 0.05), n)
         travel = {"travelCurve": path, "travelFrames": [lift, hit], "travel": round(path[-1], 3)}
     for f in frames:
-        place(f); render(f"Special_{n:02d}"); n += 1
+        place(f); render(f"{pfx}_{n:02d}"); n += 1
     end_loc = arm.location.copy()
     if gun is not None:
         gun.hide_render = True
     for i in range(1, ease_out + 1):
         t = ss(i / ease_out)
         apply_blend(end_pose, idle_pose, t); arm.location = end_loc.lerp(idle_loc, t)
-        bpy.context.view_layer.update(); render(f"Special_{n:02d}"); n += 1
+        bpy.context.view_layer.update(); render(f"{pfx}_{n:02d}"); n += 1
     if gun is not None:
         gun.hide_render = True
     print(f"special: fires at frame {hit} (clip frame {fire['f']}), effect from {origin} m")
-    out = {"frames": n, "hits": [hit], "fps": ATTACK_PLAY_FPS, "effect": SPECIAL["kind"], "origin": origin,
+    out = {"frames": n, "hits": hit_list, "fps": ATTACK_PLAY_FPS, "effect": "kick" if spec["kind"] in ("dive", "punch") else spec["kind"], "origin": origin,
            "telegraph": travel["travelFrames"][0] if travel else hit}
     if travel:
         out.update(travel)
@@ -662,6 +719,64 @@ def attack_frames():
         json.dump(info, fh, indent=2)
     print("attacks:", info)
 
+
+
+def guard_frames(idle_pose, idle_loc):
+    """Guard_NN: eased from the idle stance into his boxing guard (Mixamo block clip), the clip, eased out. "hold": the
+    frame the guard is up highest; the game waits there while he is guarding."""
+    act = ACT["guard"]
+    a, b = rng(act)
+    set_frame(a, act); pin_feet(); loc = arm.location.copy(); start_pose = capture()
+    set_frame(b, act); end_pose = capture()
+    n = 0
+    for i in range(ATTACK_EASE_IN):
+        t = ss(i / ATTACK_EASE_IN)
+        apply_blend(idle_pose, start_pose, t); arm.location = idle_loc.lerp(loc, t)
+        bpy.context.view_layer.update(); render(f"Guard_{n:02d}"); n += 1
+    step = CLIP_FPS / ATTACK_PLAY_FPS
+    frames, f = [], float(a)
+    while f < b:
+        frames.append(f); f += step
+    frames.append(float(b))
+    first, best, hold = n, -1e9, n
+    for f in frames:
+        set_frame(f, act); arm.location = loc; bpy.context.view_layer.update()
+        h = world('LeftHand').z + world('RightHand').z
+        if h > best:
+            best, hold = h, n
+        render(f"Guard_{n:02d}"); n += 1
+    for i in range(1, ATTACK_EASE_OUT + 1):
+        t = ss(i / ATTACK_EASE_OUT)
+        apply_blend(end_pose, idle_pose, t); arm.location = loc.lerp(idle_loc, t)
+        bpy.context.view_layer.update(); render(f"Guard_{n:02d}"); n += 1
+    print(f"guard: {n} frames, hold {hold}")
+    return {"frames": n, "fps": ATTACK_PLAY_FPS, "hold": hold}
+
+
+if extras_mode:
+    _only = args[2].split(",") if len(args) > 2 else None
+    # The Mixamo clips start in their own stance, turned another way than his idle: turn each to face as the idle does.
+    _base = hips_heading(IDLE) + IDLE_YAW
+    for _k in ("uppercut", "heavy", "guard"):
+        _d = _base - hips_heading(ACT[_k])
+        YAWS[id(ACT[_k])] = math.atan2(math.sin(_d), math.cos(_d))
+        print(f"{_k}: turned {math.degrees(YAWS[id(ACT[_k])]):.1f} degrees to face like the idle")
+    set_frame(i0); pin_feet(); _ip, _il = capture(), arm.location.copy()
+    _path = os.path.join(out_dir, "attacks.json")
+    _info = json.load(open(_path)) if os.path.exists(_path) else {}
+    for _p, _v in EXTRA_LIST:
+        if _only and _v not in _only:
+            continue
+        set_frame(i0); pin_feet()
+        _info[_p] = special_frames(_ip, _il, SPECIALS[RANK + ":" + _v], _v, _p)
+        print(_p, _info[_p]["frames"], "frames, hits", _info[_p]["hits"], "origin", _info[_p].get("origin"))
+    set_frame(i0); pin_feet()
+    if not _only or "guard" in _only:
+        _info["Guard"] = guard_frames(_ip, _il)
+    with open(_path, "w") as fh:
+        json.dump(_info, fh, indent=2)
+    print("extras done")
+    sys.exit(0)
 
 if len(args) > 1 and args[1] == 'specialtest' and SPECIAL is not None:
     sc.render.resolution_x = sc.render.resolution_y = 700

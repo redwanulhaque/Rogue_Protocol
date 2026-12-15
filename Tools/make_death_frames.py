@@ -24,6 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARENA_PPU = 108.0
 UNITS_PER_METRE = {1: 2.2, 2: 2.4, 3: 2.2, 4: 2.2}     # as each fighter's make_fighterN_arena_frames.py
 PAD = 12
+HEIGHT = {"general": 1.2}      # VOID CAESAR stands taller than the other ranks (as make_enemy_frames.py)
 SINK = 0.02          # metres below the floor that may still show (soles); below that the floor hides the body,
 FADE = 0.03          # fading out over this many metres (AQUASTAR's hair lies thicker than her head)
 
@@ -31,7 +32,8 @@ FADE = 0.03          # fading out over this many metres (AQUASTAR's hair lies th
 # Campaign enemies: their stage folder and whether their renders face left (and are flipped to face right).
 ENEMIES = {"grunt": ("Stage_1_GRUNT", True), "electro": ("Stage_2_SOLDIER", False),
            "corporal": ("Stage_3_CORPORAL", True), "sergeant": ("Stage_4_SERGEANT", True),
-           "lieutenant": ("Stage_5_LIEUTENANT", True), "captain": ("Stage_6_CAPTAIN", True)}
+           "lieutenant": ("Stage_5_LIEUTENANT", True), "captain": ("Stage_6_CAPTAIN", True),
+           "commander": ("Stage_7_COMMANDER", True), "general": ("Stage_8_GENERAL", True)}
 
 
 def main(raw_dir, fighter):
@@ -39,7 +41,7 @@ def main(raw_dir, fighter):
         dv = json.load(fh)
     if fighter in ENEMIES:
         stage, mirror = ENEMIES[fighter]
-        upm = 2.2
+        upm = 2.2 * HEIGHT.get(fighter, 1.0)
         out_dir = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", stage, "DeathFrames")
     else:
         upm, mirror = UNITS_PER_METRE[fighter], False

@@ -22,9 +22,23 @@ namespace RogueProtocol.Gameplay
         [Header("The stage's own place (replaces the training room)")]
         [Tooltip("Full-screen background art. Set: the training room's art and its light effects are hidden.")]
         [SerializeField] private Sprite background;
+        [Tooltip("0: the art fills the screen by cropping its sides. Up to 1: it is squeezed sideways to show more of the width (no bars).")]
+        [Range(0f, 1f)] [SerializeField] private float backgroundFit = 0f;
         [Tooltip("Looping ambience. Set: plays instead of the training room's hum.")]
         [SerializeField] private AudioClip ambience;
         [Range(0f, 1f)] [SerializeField] private float ambienceVolume = 0.35f;
+        [Tooltip("A boss's own theme: loops through the fight in place of the campaign's shuffled songs.")]
+        [SerializeField] private AudioClip bossMusic;
+        [Range(0f, 1f)] [SerializeField] private float bossMusicVolume = 0.5f;
+
+        [Header("The last stage: the campaign's victory screen")]
+        [Tooltip("Winning this stage plays the victory sequence (VictorySequence) in place of the CONTINUE sign, then returns to the main menu.")]
+        [SerializeField] private bool endsCampaign;
+        [SerializeField] private AudioClip victoryMusic;
+        [Range(0f, 1f)] [SerializeField] private float victoryMusicVolume = 0.5f;
+        [SerializeField] private Font victoryFont;
+        [Tooltip("The final title card's picture (empty: the stage background).")]
+        [SerializeField] private Sprite victoryArt;
 
         [Header("The enemy (empty: the hologram training dummy stands in)")]
         [SerializeField] private string enemyName = "";
@@ -103,6 +117,7 @@ namespace RogueProtocol.Gameplay
             _hud = hud;
             if (background != null) ReplaceBackground();
             if (HasAmbience) StartAmbience();
+            if (bossMusic != null) StartBossMusic();
             if (tintStrength > 0f && background == null) CreateTint();     // a placeholder: not over the stage's own art
             if (hud != null && CampaignRoster.UsesLives) hud.SetLives(CampaignRoster.Lives, CampaignRoster.MaxLives);
             if (kitRoot == null) return;
@@ -148,6 +163,17 @@ namespace RogueProtocol.Gameplay
         private IEnumerator Won()
         {
             yield return new WaitForSeconds((_enemy != null ? _enemy.DeathSeconds : 0f) + continuePause);
+            if (endsCampaign)
+            {
+                if (_fighter != null) _fighter.InputLocked = true;
+                if (victoryMusic != null) PlayStageMusic(victoryMusic, victoryMusicVolume);
+                RogueProtocol.UI.VictorySequence.Begin(victoryFont, background, () =>
+                {
+                    _leaving = true;
+                    SceneLoader.Load(SceneNames.MainMenu);
+                }, victoryArt);
+                yield break;
+            }
             if (_hud != null) _hud.ShowContinue(Leave);
             else Leave();
             while (!_leaving)
@@ -210,11 +236,35 @@ namespace RogueProtocol.Gameplay
             sr.transform.position = new Vector3(centre.x, centre.y, 0f);
             var size = background.bounds.size;
             float cover = Mathf.Max(width / size.x, height / size.y) * 1.06f; // a little extra for camera shake
-            sr.transform.localScale = new Vector3(cover, cover, 1f);
+            float coverX = Mathf.Lerp(cover, Mathf.Min(cover, width / size.x * 1.06f), backgroundFit);
+            sr.transform.localScale = new Vector3(coverX, cover, 1f);
             sr.sprite = background;
             sr.sortingOrder = -100;                     // where the arena's background was
             if (material != null) sr.sharedMaterial = material;
         }
+
+        private GameObject _ownMusic;
+
+        /// <summary>The boss theme: through the campaign's music player (so it also follows the Music setting and
+        /// the shuffle resumes afterwards); on its own when the arena was opened without it.</summary>
+        private void StartBossMusic() => PlayStageMusic(bossMusic, bossMusicVolume);
+
+        private void PlayStageMusic(AudioClip clip, float level)
+        {
+            if (RogueProtocol.Audio.CampaignMusic.PlayBoss(clip, level)) return;
+            if (_ownMusic != null) Destroy(_ownMusic);
+            // The stage may still be switched off (Begin runs before it is); playOnAwake starts it once it is live.
+            _ownMusic = new GameObject("StageMusic");
+            _ownMusic.transform.SetParent(transform, false);
+            var src = _ownMusic.AddComponent<AudioSource>();
+            src.clip = clip;
+            src.loop = true;
+            src.playOnAwake = true;
+            src.spatialBlend = 0f;
+            src.volume = level * RogueProtocol.Core.GameSettings.MusicVolume;
+        }
+
+        private void OnDestroy() => RogueProtocol.Audio.CampaignMusic.EndBoss();
 
         private void StartAmbience()
         {

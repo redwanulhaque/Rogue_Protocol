@@ -139,26 +139,26 @@ namespace RogueProtocol.EditorTools
         private static void AquaStar(SerializedObject f)
         {
             // J, J, J: pistol whip, punch, MMA kick (the finisher).
-            Float(f, "attackDamage", 4f);
+            Float(f, "attackDamage", 6f);
             Vector(f, "punchKnock", new Vector2(2.5f, 0f));
-            Float(f, "comboFinisherBonus", 1.5f);
+            Float(f, "comboFinisherBonus", 2f);
 
             // W + J: uppercut (launches).
-            Float(f, "uppercutDamage", 7f);
+            Float(f, "uppercutDamage", 10f);
 
             // A / D + J: point-blank pistol shot (pushes back, light damage).
-            Float(f, "kickDamage", 7f);
+            Float(f, "kickDamage", 10f);
             Vector(f, "kickKnock", new Vector2(11f, 0f));
 
             // S + J: down kick.
             Vector(f, "sweepKnock", new Vector2(5f, 4.5f));
 
             // L: Pistol Shot, a bullet (see PistolShot). Gun-heavy playstyle: light, fast shots off a bar that is
-            // always reloading. A shot costs a tenth of the bar and it refills at 20 / s (full in 5 s, so about two
-            // shots a second sustained, or a ten-shot burst from full); the short cooldown sets the fire rate.
-            Float(f, "specialDamage", 5f);
+            // always reloading. A shot costs 30 of the 100 bar and it refills at 20 / s (full in 5 s, so about one
+            // shot every 1.5 s sustained, or a three-shot burst from full); the short cooldown sets the fire rate.
+            Float(f, "specialDamage", 10f);
             Vector(f, "laserKnock", new Vector2(3f, 0.5f));
-            Float(f, "specialCost", 10f);
+            Float(f, "specialCost", 30f);
             Float(f, "specialCooldown", 0.25f);
             Float(f, "energyRegen", 20f);
 

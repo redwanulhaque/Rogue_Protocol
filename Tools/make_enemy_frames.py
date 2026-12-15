@@ -22,6 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Order matches Assets/Scripts/Core/CampaignRoster.cs (the stage scene / folder is Stage_<n>_<RANK>).
 RANKS = ["GRUNT", "SOLDIER", "CORPORAL", "SERGEANT", "LIEUTENANT", "CAPTAIN", "COMMANDER", "GENERAL"]
 UNITS_PER_METRE = 2.2     # the fighters' and GRUNT's scale
+HEIGHT = {"GENERAL": 1.2}     # VOID CAESAR stands taller than the other ranks (arena units per metre x this)
 ARENA_PPU = 108.0
 PAD = 12
 PORTRAIT_HEIGHT = 940     # about GRUNT's
@@ -29,12 +30,21 @@ PORTRAIT_HEIGHT = 940     # about GRUNT's
 
 def main(rank, raw_dir):
     rank = rank.upper()
+    upm = UNITS_PER_METRE * HEIGHT.get(rank, 1.0)
     stage = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", f"Stage_{RANKS.index(rank) + 1}_{rank}")
     out_dir = os.path.join(stage, "Frames")
     with open(os.path.join(raw_dir, "pivot.json")) as fh:
         pv = json.load(fh)
-    paths = sorted(p for pre in ("Idle", "Run", "CrouchWalk", "Crouch", "Jump", "Jab", "Elbow", "Kick", "Special")
+    paths = sorted(p for pre in ("Idle", "Run", "CrouchWalk", "Crouch", "Jump", "Jab", "Elbow", "Kick", "Special", "Scissor", "Uppercut", "Heavy", "LowKick", "Guard")
                    for p in glob.glob(os.path.join(raw_dir, pre + "_*.png")))
+    # Frames left over from an earlier, longer render of an attack (its attacks.json says how many it has now).
+    with open(os.path.join(raw_dir, "attacks.json")) as fh:
+        counts = {k: v["frames"] for k, v in json.load(fh).items() if isinstance(v, dict) and "frames" in v}
+
+    def current(p):
+        pre, num = os.path.basename(p)[:-4].rsplit("_", 1)
+        return pre not in counts or int(num) < counts[pre]
+    paths = [p for p in paths if current(p)]
     boxes = []
     for p in paths:
         with Image.open(p) as im:
@@ -42,7 +52,7 @@ def main(rank, raw_dir):
     union = [min(b[0] for b in boxes) - PAD, min(b[1] for b in boxes) - PAD,
              max(b[2] for b in boxes) + PAD, max(b[3] for b in boxes) + PAD]
     union[3] = max(union[3], int(pv["y"]) + PAD)
-    scale = ARENA_PPU * UNITS_PER_METRE / pv["pxPerMetre"]
+    scale = ARENA_PPU * upm / pv["pxPerMetre"]
     w = round((union[2] - union[0]) * scale)
     h = round((union[3] - union[1]) * scale)
 
@@ -63,7 +73,7 @@ def main(rank, raw_dir):
 
     px = (pv["x"] - union[0]) / (union[2] - union[0])
     pivot = [1 - px, 1 - (pv["y"] - union[1]) / (union[3] - union[1])]     # x mirrored with the frames
-    ppu = pv["pxPerMetre"] * scale / UNITS_PER_METRE
+    ppu = pv["pxPerMetre"] * scale / upm
     info = {"madeBy": "enemy_frames", "rank": rank,
             "pivot": [round(pivot[0], 4), round(pivot[1], 4)], "pixelsPerUnit": round(ppu, 2),
             "idleFps": pv.get("idleFps", 30)}
@@ -71,17 +81,17 @@ def main(rank, raw_dir):
         mv = json.load(fh)
     sub = mv.get("subframes", 2)
     info.update({"runFps": 24 * sub, "crouchWalkFps": 24 * sub, "crouchFps": 60 * sub,
-                 "runSpeed": round(mv["runSpeed"] * UNITS_PER_METRE, 2),
-                 "crouchWalkSpeed": round(mv["crouchWalkSpeed"] * UNITS_PER_METRE, 2)})
+                 "runSpeed": round(mv["runSpeed"] * upm, 2),
+                 "crouchWalkSpeed": round(mv["crouchWalkSpeed"] * upm, 2)})
     with open(os.path.join(raw_dir, "attacks.json")) as fh:
         atk = json.load(fh)
     for a in atk.values():
         if "travel" in a:
-            a["travel"] = round(a["travel"] * UNITS_PER_METRE, 2)
+            a["travel"] = round(a["travel"] * upm, 2)
         if "origin" in a:          # where the special's effect starts: metres -> arena units (facing right)
-            a["origin"] = [round(v * UNITS_PER_METRE, 3) for v in a["origin"]]
+            a["origin"] = [round(v * upm, 3) for v in a["origin"]]
         if "travelCurve" in a:     # the special's own path, per frame: metres -> arena units
-            a["travelCurve"] = [round(v * UNITS_PER_METRE, 3) for v in a["travelCurve"]]
+            a["travelCurve"] = [round(v * upm, 3) for v in a["travelCurve"]]
     info["attacks"] = atk
     with open(os.path.join(out_dir, "Enemy.json"), "w") as fh:
         json.dump(info, fh, indent=2)

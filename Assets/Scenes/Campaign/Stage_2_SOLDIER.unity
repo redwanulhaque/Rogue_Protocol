@@ -492,6 +492,8 @@ MonoBehaviour:
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
       useRange: {x: 0, y: 0}
       callout: 
+      aura: 0
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     elbow:
       frames:
       - {fileID: 21300000, guid: 849168feec6012e42b3f2fb760e068ea, type: 3}
@@ -584,6 +586,8 @@ MonoBehaviour:
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
       useRange: {x: 0, y: 0}
       callout: 
+      aura: 0
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     kick:
       frames:
       - {fileID: 21300000, guid: 28e2588649379d84a9b7c7b9bbd6d6be, type: 3}
@@ -680,6 +684,92 @@ MonoBehaviour:
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
       useRange: {x: 0, y: 0}
       callout: 
+      aura: 0
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    uppercut:
+      frames: []
+      fps: 60
+      hits: 
+      damage: 6
+      reach: 2.5
+      maxHeight: 2.6
+      impactHeight: 3.5
+      travelFrames: {x: 0, y: 0}
+      travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
+      aura: 0
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    heavy:
+      frames: []
+      fps: 60
+      hits: 
+      damage: 6
+      reach: 2.5
+      maxHeight: 2.6
+      impactHeight: 3.5
+      travelFrames: {x: 0, y: 0}
+      travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
+      aura: 0
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    crouchKick:
+      frames: []
+      fps: 60
+      hits: 
+      damage: 6
+      reach: 2.5
+      maxHeight: 2.6
+      impactHeight: 3.5
+      travelFrames: {x: 0, y: 0}
+      travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
+      aura: 0
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    scissor:
+      frames: []
+      fps: 60
+      hits: 
+      damage: 6
+      reach: 2.5
+      maxHeight: 2.6
+      impactHeight: 3.5
+      travelFrames: {x: 0, y: 0}
+      travel: 0
+      travelCurve: []
+      effect: 0
+      effectOrigin: {x: 0, y: 0}
+      effectSpeed: 22
+      effectRange: 12
+      effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      useRange: {x: 0, y: 0}
+      callout: 
+      aura: 0
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    chain: 0
+    guard: []
+    guardHold: 10
+    guardFps: 60
     special:
       frames: []
       fps: 60
@@ -698,6 +788,8 @@ MonoBehaviour:
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
       useRange: {x: 0, y: 0}
       callout: 
+      aura: 0
+      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     skyStrike: 1
     skyStrikeDamage: 18
     skyStrikeRadius: 2.4

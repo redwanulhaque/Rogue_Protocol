@@ -33,6 +33,22 @@ RIGS = {
         "LeftHand": (0.82, 0.05, 1.42), "HandTip": (1.00, 0.04, 1.42),
         "LeftUpLeg": (0.15, 0, 0.88), "LeftLeg": (0.185, 0, 0.45), "LeftFoot": (0.22, 0.03, 0.12),
         "LeftToeBase": (0.24, -0.09, 0.03), "LeftToe_End": (0.24, -0.20, 0.01)}),
+    # COMMANDER "SPIRAL-X" (cybersoldier.fbx, 1.75 m, T-pose, arms out at 1.33 m, wide stance): measured from the mesh.
+    "COMMANDER": ("cybersoldier.fbx", {
+        "Hips": (0, 0, 0.92), "Spine": (0, 0, 1.00), "Spine1": (0, 0, 1.10), "Spine2": (0, 0, 1.20),
+        "Neck": (0, 0, 1.46), "Head": (0, 0, 1.55), "HeadTop_End": (0, 0, 1.75),
+        "LeftShoulder": (0.06, 0.03, 1.36), "LeftArm": (0.20, 0.03, 1.33), "LeftForeArm": (0.47, 0.03, 1.33),
+        "LeftHand": (0.68, 0.02, 1.33), "HandTip": (0.85, 0.02, 1.33),
+        "LeftUpLeg": (0.12, 0, 0.88), "LeftLeg": (0.17, 0, 0.50), "LeftFoot": (0.22, 0.01, 0.11),
+        "LeftToeBase": (0.24, -0.10, 0.03), "LeftToe_End": (0.24, -0.19, 0.01)}),
+    # GENERAL "VOID CAESAR" (cyborgofficer.fbx, 1.79 m, big pauldrons, arms out at 1.33 m): measured from the mesh.
+    "GENERAL": ("cyborgofficer.fbx", {
+        "Hips": (0, 0, 0.92), "Spine": (0, 0, 1.00), "Spine1": (0, 0, 1.10), "Spine2": (0, 0, 1.20),
+        "Neck": (0, 0, 1.48), "Head": (0, 0, 1.58), "HeadTop_End": (0, 0, 1.79),
+        "LeftShoulder": (0.06, 0.03, 1.37), "LeftArm": (0.25, 0.04, 1.34), "LeftForeArm": (0.52, 0.05, 1.34),
+        "LeftHand": (0.75, 0.03, 1.32), "HandTip": (0.91, 0.03, 1.31),
+        "LeftUpLeg": (0.13, 0, 0.86), "LeftLeg": (0.16, 0, 0.50), "LeftFoot": (0.21, 0.02, 0.12),
+        "LeftToeBase": (0.23, -0.15, 0.03), "LeftToe_End": (0.23, -0.27, 0.01)}),
 }
 # Models already rigged by Mixamo (its skeleton is the clips' own): (rigged, untextured file; textured, unrigged file
 # of the same mesh). Their skeleton and weights are kept; only the texture is brought over (see from_mixamo).

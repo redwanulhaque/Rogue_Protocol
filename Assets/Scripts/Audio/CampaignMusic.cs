@@ -26,17 +26,48 @@ namespace RogueProtocol.Audio
         private int _last = -1;
         private AudioSource _source;
         private float _level;
+        private float songVolume = 0.3f;                       // the songs' level, restored after a boss theme
         private Coroutine _fade;
         private bool _leaving;
+        private bool _boss;                                    // a boss's own theme is playing, on loop
 
         // Domain reload is disabled in this project: clear the statics between Play sessions.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => _current = null;
 
+        /// <summary>
+        /// A boss fight's own theme in place of the shuffled songs: loops until <see cref="EndBoss"/> (the fight's
+        /// scene closing). Returns false when the campaign music isn't running (the stage opened on its own).
+        /// </summary>
+        public static bool PlayBoss(AudioClip clip, float level)
+        {
+            if (_current == null || _current._source == null || clip == null) return false;
+            var m = _current;
+            m._boss = true;
+            m.volume = level;
+            m._source.clip = clip;
+            m._source.loop = true;
+            m._source.Play();
+            return true;
+        }
+
+        /// <summary>The boss fight is over: back to the shuffled songs.</summary>
+        public static void EndBoss()
+        {
+            var m = _current;
+            if (m == null || !m._boss) return;
+            m._boss = false;
+            m.volume = m.songVolume;
+            if (m._source == null) return;
+            m._source.loop = false;
+            if (!m._leaving) m.PlayNext();
+        }
+
         public void Configure(AudioClip[] clips, float level)
         {
             songs = clips;
             volume = level;
+            songVolume = level;
         }
 
         /// <summary>Scenes the campaign's music plays in.</summary>
@@ -52,6 +83,7 @@ namespace RogueProtocol.Audio
                 return;
             }
             _current = this;
+            songVolume = volume;
             DontDestroyOnLoad(gameObject);
             _source = GetComponent<AudioSource>();
             _source.loop = false;
@@ -87,7 +119,7 @@ namespace RogueProtocol.Audio
             if (_source == null) return;
             _source.volume = volume * GameSettings.MusicVolume * _level;
             // A song ended: the next one (not while the game is out of focus, when the audio is paused).
-            if (!_leaving && !_source.isPlaying && Application.isFocused) PlayNext();
+            if (!_leaving && !_boss && !_source.isPlaying && Application.isFocused) PlayNext();
         }
 
         /// <summary>The next song from the shuffled round; a new round when every song has played.</summary>
