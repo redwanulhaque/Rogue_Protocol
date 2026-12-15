@@ -1199,11 +1199,9 @@ namespace RogueProtocol.EditorTools
             var hover = LoadClip("UiHover");
             var click = LoadClip("UiClick");
             var campaign = CreateNeonButton(canvas, "CampaignButton", "CAMPAIGN",
-                new Vector2(0, 60), false, mono, 0.3f, hover, click);
-            var multiplayer = CreateNeonButton(canvas, "MultiplayerButton", "MULTIPLAYER",
-                new Vector2(0, -70), true, mono, 0.4f, hover, click);
+                new Vector2(0, 0), false, mono, 0.3f, hover, click);
             var training = CreateNeonButton(canvas, "TrainingButton", "TRAINING",
-                new Vector2(0, -200), false, mono, 0.5f, hover, click);
+                new Vector2(0, -140), false, mono, 0.4f, hover, click);
             var back = CreateNeonButton(canvas, "BackButton", "BACK",
                 new Vector2(-760, -450), false, mono, 0.7f, hover, click, new Vector2(240, 84));
 
@@ -1214,7 +1212,6 @@ namespace RogueProtocol.EditorTools
 
             var menu = new GameObject("MainMenu").AddComponent<MainMenu>();
             Assign(menu, "campaignButton", campaign);
-            Assign(menu, "multiplayerButton", multiplayer);
             Assign(menu, "trainingButton", training);
             Assign(menu, "backButton", back);
             var menuSo = new SerializedObject(menu);
@@ -2058,15 +2055,14 @@ namespace RogueProtocol.EditorTools
 
         // ---------- Campaign: the chain of command, and the VS screen ----------
 
-        private const string CampaignArtFolder = "Assets/Art/Campaign/";      // Tools/make_campaign_art.py
+        private const string CampaignArtFolder = "Assets/Art/Campaign/";
         private const string CityBlurPath = "Assets/Art/UI/IntroReveal/IntroBackgroundBlur.png";
         private static readonly Color CampaignRed = new Color(1f, 0.22f, 0.3f);
 
         /// <summary>An enemy's portrait (facing left, feet at the bottom): their own art in their stage's art folder,
-        /// Assets/Art/Campaign/Stages/Stage_N_RANK/Portrait.png, if it exists, else the placeholder black silhouette.</summary>
+        /// Assets/Art/Campaign/Stages/Stage_N_RANK/Portrait.png, or none (shown as a silhouette).</summary>
         private static Sprite EnemyPortrait(int index, out bool silhouette)
         {
-            string rank = CampaignRoster.Ranks[index].Name;
             string own = $"{CampaignArtFolder}Stages/{CampaignRoster.StageScene(index)}/Portrait.png";
             if (SceneFingerprint.Exists(own))
             {
@@ -2078,8 +2074,7 @@ namespace RogueProtocol.EditorTools
                 }
             }
             silhouette = true;
-            string placeholder = $"{CampaignArtFolder}Silhouette_{rank}.png";
-            return SceneFingerprint.Exists(placeholder) ? LoadSprite(placeholder) : null;
+            return null;
         }
 
         /// <summary>An enemy's idle loop for their campaign card: their arena frames

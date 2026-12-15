@@ -10,6 +10,8 @@ processing as GRUNT's (Tools/make_grunt_enemy_frames.py), into the enemy's own s
   Assets/Art/Campaign/Stages/Stage_N_RANK/Portrait.png   the three-quarter-front render, cropped (facing left)
 
 Run:  python Tools/make_enemy_frames.py <RANK> <raw_dir>
+With "wide" after it, only the attacks rendered by enemy_frames.py's wide mode are replaced: they are cropped to their
+own (larger) box, and Enemy.json gets their own pivot (attacks.<Prefix>.pivot).
 """
 import glob
 import json
@@ -26,6 +28,42 @@ HEIGHT = {"GENERAL": 1.2}     # VOID CAESAR stands taller than the other ranks (
 ARENA_PPU = 108.0
 PAD = 12
 PORTRAIT_HEIGHT = 940     # about GRUNT's
+
+
+def wide(rank, raw_dir):
+    """Replaces the attacks in raw_dir, each with its own box and pivot. Their timing must not have changed."""
+    rank = rank.upper()
+    upm = UNITS_PER_METRE * HEIGHT.get(rank, 1.0)
+    out_dir = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", f"Stage_{RANKS.index(rank) + 1}_{rank}", "Frames")
+    with open(os.path.join(raw_dir, "pivot.json")) as fh:
+        pv = json.load(fh)
+    with open(os.path.join(raw_dir, "attacks.json")) as fh:
+        rendered = json.load(fh)
+    with open(os.path.join(out_dir, "Enemy.json")) as fh:
+        info = json.load(fh)
+    scale = ARENA_PPU * upm / pv["pxPerMetre"]
+    for prefix in sorted({os.path.basename(p).rsplit("_", 1)[0] for p in glob.glob(os.path.join(raw_dir, "*_*.png"))}):
+        paths = sorted(glob.glob(os.path.join(raw_dir, prefix + "_*.png")))
+        attack = info["attacks"][prefix]
+        if len(paths) != attack["frames"] or rendered[prefix]["hits"] != attack["hits"]:
+            sys.exit(f"{rank} {prefix}: {len(paths)} frames, hits {rendered[prefix]['hits']}; the game has {attack}")
+        boxes = []
+        for p in paths:
+            with Image.open(p) as im:
+                boxes.append(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+        x0, y0 = min(b[0] for b in boxes) - PAD, min(b[1] for b in boxes) - PAD
+        x1, y1 = max(b[2] for b in boxes) + PAD, max(max(b[3] for b in boxes), int(pv["y"])) + PAD
+        size = (round((x1 - x0) * scale), round((y1 - y0) * scale))
+        for p in paths:
+            with Image.open(p) as im:
+                small = im.convert("RGBA").crop((x0, y0, x1, y1)).resize(size, Image.LANCZOS)
+            rgb = small.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.8, percent=80, threshold=1))
+            rgb.putalpha(small.getchannel("A"))
+            ImageOps.mirror(rgb).save(os.path.join(out_dir, os.path.basename(p)), optimize=True)
+        attack["pivot"] = [round(1 - (pv["x"] - x0) / (x1 - x0), 4), round(1 - (pv["y"] - y0) / (y1 - y0), 4)]
+        print(f"{rank} {prefix}: {len(paths)} frames at {size[0]}x{size[1]}, pivot {attack['pivot']}")
+    with open(os.path.join(out_dir, "Enemy.json"), "w") as fh:
+        json.dump(info, fh, indent=2)
 
 
 def main(rank, raw_dir):
@@ -110,4 +148,4 @@ def main(rank, raw_dir):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    (wide if sys.argv[3:] == ["wide"] else main)(sys.argv[1], sys.argv[2])

@@ -10,6 +10,8 @@ Writes <raw_dir>/death.json: the feet point in render pixels, pxPerMetre, playba
 The campaign's enemies use it too, all with GRUNT's own clip (ZOMBIE_DEATH): GRUNT (Tools/grunt_enemy_frames.py
 <raw_dir> death), ELECTRO (electro_enemy_frames.py) and the enemies of Tools/enemy_frames.py (VEKTOR, AEGIS, ...).
 run() takes the clip, its frames and speed, and which way he falls on screen.
+run_rise() renders the opposite, Rise_NN: VOID CAESAR getting back up for round 2 (Tools/enemy_frames.py GENERAL
+<raw_dir> rise), from where the fall left him.
 """
 import json
 import math
@@ -27,6 +29,11 @@ PLAY_FPS = 30
 # The campaign enemies' fall: GRUNT's Mixamo "Zombie Death", clip frames the hit .. lying still.
 ZOMBIE_DEATH = dict(clip=os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", "Stage_1_GRUNT", "Zombie Death.fbx"),
                     first=1, last=68, speed=1.25)
+# VOID CAESAR getting up between the rounds: Mixamo "Stand Up", from lying on his back (it lies still until about 44)
+# to standing (from about 198 he only breathes).
+STAND_UP = dict(clip=os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", "Stage_8_GENERAL", "Stand Up.fbx"),
+                first=44, last=198, speed=1.2)
+RISE_IN, RISE_OUT = 16, 12      # rendered frames blending from the fall's last pose, and into the stance
 EASE_IN = 5                     # rendered frames blending from the stance into the clip
 WIDE_ORTHO = 4.6                # metres the widened camera sees (the standard ones see 2.6 - 3.4)
 BACK_SHIFT = 0.9                # metres the widened camera moves back (screen left): he falls that way
@@ -124,24 +131,12 @@ class _Floor:
 
 def run(g, test=False, clip=CLIP, first=FIRST, last=LAST, speed=SPEED, back=-1.0):
     """back: the screen direction he falls toward (-1: screen left, as the fighters, filmed facing right)."""
-    arm, sc, cam = g["arm"], g["sc"], g["cam"]
+    arm, sc = g["arm"], g["sc"]
     set_frame, capture, apply_blend, pin_feet = g["set_frame"], g["capture"], g["apply_blend"], g["pin_feet"]
-    out_dir, HOME, ACT = g["out_dir"], g["HOME"], g["ACT"]
+    out_dir, ACT = g["out_dir"], g["ACT"]
     ss = g["ss"]
-    from bpy_extras.object_utils import world_to_camera_view
-
     act = _load(arm, clip)
-
-    # Widen the camera, keeping its pixels per metre, and move it back over where he will lie.
-    px_per_m = sc.render.resolution_x / cam.data.ortho_scale
-    if test:
-        px_per_m *= 0.5
-    res = int(math.ceil(WIDE_ORTHO * px_per_m))
-    cam.data.ortho_scale = res / px_per_m
-    sc.render.resolution_x = sc.render.resolution_y = res
-    screen_x = cam.matrix_world.to_3x3() @ Vector((1.0, 0.0, 0.0))
-    cam.location = cam.location + screen_x * (back * BACK_SHIFT) + Vector((0.0, 0.0, -0.4))
-    bpy.context.view_layer.update()
+    px_per_m, res = _widen(g, test, back)
 
     def render(name):
         sc.render.filepath = os.path.join(out_dir, name + ".png")
@@ -152,12 +147,7 @@ def run(g, test=False, clip=CLIP, first=FIRST, last=LAST, speed=SPEED, back=-1.0
     floor = _Floor(g.get("floor_skip")); floor.settle(arm)          # the stance's soles set the floor
     set_frame(act, first); pin_feet(); start, loc = capture(), arm.location.copy()
 
-    frames, f = [], float(first)
-    step = CLIP_FPS * speed / PLAY_FPS
-    while f < last:
-        frames.append(f)
-        f += step
-    frames.append(float(last))
+    frames = _samples(first, last, speed)
     if test:
         frames = frames[::6] + [float(last)]
 
@@ -170,7 +160,80 @@ def run(g, test=False, clip=CLIP, first=FIRST, last=LAST, speed=SPEED, back=-1.0
         set_frame(act, f); arm.location = loc; bpy.context.view_layer.update()
         floor.settle(arm); render(f"Death_{n:02d}"); n += 1
 
-    p = world_to_camera_view(sc, cam, HOME)
-    with open(os.path.join(out_dir, "death.json"), "w") as fh:
-        json.dump({"x": p.x * res, "y": (1 - p.y) * res, "pxPerMetre": px_per_m, "fps": PLAY_FPS, "frames": n}, fh)
+    _write_info(g, "death.json", px_per_m, res, n)
     print(f"death: {n} frames at {res}px")
+
+
+def run_rise(g, test=False, clip=None, first=1, last=1, speed=1.0, back=-1.0, fall=None):
+    """Getting back up after the fall: from the last pose of `fall` (run()'s clip and frames), through the stand-up
+    clip, into the stance. Same camera as the fall, so the two sets join without a jump."""
+    arm, sc = g["arm"], g["sc"]
+    set_frame, capture, apply_blend, pin_feet = g["set_frame"], g["capture"], g["apply_blend"], g["pin_feet"]
+    ACT, ss = g["ACT"], g["ss"]
+    fall_act, act = _load(arm, fall["clip"]), _load(arm, clip)
+    px_per_m, res = _widen(g, test, back)
+
+    set_frame(ACT["stance"], int(ACT["stance"].frame_range[0])); pin_feet()
+    stance, stance_loc = capture(), arm.location.copy()
+    floor = _Floor(g.get("floor_skip")); floor.settle(arm)
+    set_frame(fall_act, fall["first"]); pin_feet(); fall_loc = arm.location.copy()
+    set_frame(fall_act, fall["last"]); lying = capture()
+    set_frame(act, last); pin_feet(); end, loc = capture(), arm.location.copy()      # he ends standing on the spot
+
+    n = 0
+
+    def render():
+        nonlocal n
+        bpy.context.view_layer.update(); floor.settle(arm)
+        if not test or n % 6 == 0:
+            sc.render.filepath = os.path.join(g["out_dir"], f"Rise_{n:03d}.png")
+            bpy.ops.render.render(write_still=True)
+        n += 1
+
+    # The clip is already moving while the fall's pose fades out of it, so he stirs rather than slides.
+    for i, f in enumerate(_samples(first, last, speed)):
+        set_frame(act, f)
+        if i < RISE_IN:
+            t = ss(i / RISE_IN)
+            apply_blend(lying, capture(), t); arm.location = fall_loc.lerp(loc, t)
+        else:
+            arm.location = loc
+        render()
+    for i in range(1, RISE_OUT + 1):
+        t = ss(i / RISE_OUT)
+        apply_blend(end, stance, t); arm.location = loc.lerp(stance_loc, t)
+        render()
+    _write_info(g, "rise.json", px_per_m, res, n)
+    print(f"rise: {n} frames at {res}px")
+
+
+def _samples(first, last, speed):
+    """The clip frames to render for PLAY_FPS at this speed."""
+    frames, f = [], float(first)
+    while f < last:
+        frames.append(f)
+        f += CLIP_FPS * speed / PLAY_FPS
+    return frames + [float(last)]
+
+
+def _widen(g, test, back):
+    """Widens the camera, keeping its pixels per metre, and moves it back over where he lies. -> (px per metre, size)"""
+    sc, cam = g["sc"], g["cam"]
+    px_per_m = sc.render.resolution_x / cam.data.ortho_scale
+    if test:
+        px_per_m *= 0.5
+    res = int(math.ceil(WIDE_ORTHO * px_per_m))
+    cam.data.ortho_scale = res / px_per_m
+    sc.render.resolution_x = sc.render.resolution_y = res
+    screen_x = cam.matrix_world.to_3x3() @ Vector((1.0, 0.0, 0.0))
+    cam.location = cam.location + screen_x * (back * BACK_SHIFT) + Vector((0.0, 0.0, -0.4))
+    bpy.context.view_layer.update()
+    return px_per_m, res
+
+
+def _write_info(g, name, px_per_m, res, frames):
+    """The feet point in render pixels, the scale and the playback rate, for Tools/make_death_frames.py."""
+    from bpy_extras.object_utils import world_to_camera_view
+    p = world_to_camera_view(g["sc"], g["cam"], g["HOME"])
+    with open(os.path.join(g["out_dir"], name), "w") as fh:
+        json.dump({"x": p.x * res, "y": (1 - p.y) * res, "pxPerMetre": px_per_m, "fps": PLAY_FPS, "frames": frames}, fh)

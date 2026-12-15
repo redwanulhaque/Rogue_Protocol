@@ -54,8 +54,6 @@ namespace RogueProtocol.Core
             }
         }
 
-        public static string PresetName => PresetNames[_preset];
-
         /// <summary>The main key for an action in the current layout.</summary>
         public static Key KeyFor(ControlAction action) =>
             _preset == CustomPreset ? Custom[(int)action] : PresetPrimary[_preset][(int)action];

@@ -254,11 +254,12 @@ namespace RogueProtocol.Gameplay
         /// <summary>Mid-backflip: hits pass through him.</summary>
         public bool Evading => _action == Action.Backflip || (soulRush != null && soulRush.Dashing);
         public bool Blocking => _blocking;
+        /// <summary>Down in the crouch (or nearly): high shots pass overhead.</summary>
+        public bool Crouching => _grounded && Has(crouch) && _crouchFrame >= Mathf.Min(crouchWalkMatch, crouch.Length - 1) * 0.6f;
         /// <summary>The guard meter, 0..1 (blocked hits and holding block wear it down; empty breaks the guard).</summary>
         public float Guard01 => maxGuard > 0f ? _guard / maxGuard : 1f;
         /// <summary>Guard just broke: stunned and open.</summary>
         public bool GuardBroken => _guardBroken > 0f;
-        public bool Hurt => _hurt > 0f;
         public bool FacingRight => _facingRight;
         public float VelocityX => _vx;
         /// <summary>His longest normal attack's reach.</summary>
@@ -1105,6 +1106,14 @@ namespace RogueProtocol.Gameplay
                 _health = maxHealth;            // training: no knockouts, just a refill
                 if (hud != null) hud.Popup("KO - HEALTH RESET", HeadPosition() + Vector3.up * 0.6f, Color.white, 34);
             }
+        }
+
+        /// <summary>A new round: full health and guard again (the energy is kept).</summary>
+        public void Refill()
+        {
+            if (Dying) return;
+            _health = maxHealth;
+            _guard = maxGuard;
         }
 
         /// <summary>Knocked out: controls off, the attack / block dropped, and the death fall starts.</summary>

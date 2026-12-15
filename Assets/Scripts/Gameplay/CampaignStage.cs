@@ -51,6 +51,20 @@ namespace RogueProtocol.Gameplay
         [SerializeField] private Sprite[] enemyDeath;
         [SerializeField] private float enemyDeathFps = 30f;
 
+        [Header("Rounds (VOID CAESAR)")]
+        [Tooltip("How many times the enemy has to be knocked out. Between rounds he gets back up and both have full health again.")]
+        [Min(1)] [SerializeField] private int rounds = 1;
+        [Tooltip("Every hit on the enemy does its damage x this. Below 1: he takes less.")]
+        [Range(0.1f, 1f)] [SerializeField] private float enemyDamageTaken = 1f;
+        [Tooltip("The round he starts using his ranged attacks in (the enemy moves' Ranged list).")]
+        [Min(1)] [SerializeField] private int rangedFromRound = 2;
+        [Tooltip("Getting back up after the KO fall, facing right (Tools/enemy_frames.py rise + make_death_frames.py).")]
+        [SerializeField] private Sprite[] enemyRise;
+        [SerializeField] private float enemyRiseFps = 30f;
+        [Tooltip("Knocked out with a round to go: how long he lies there before he starts to get up.")]
+        [SerializeField] private float lyingPause = 0.8f;
+        [SerializeField] private AudioClip fightSound;
+
         [Header("Placeholder look (until the stage has its own art)")]
         [SerializeField] private Color tint = new Color(0.3f, 0.9f, 0.6f);
         [Range(0f, 1f)] [SerializeField] private float tintStrength = 0.07f; // UI and sprites blend in linear space here: a little goes a long way
@@ -66,7 +80,6 @@ namespace RogueProtocol.Gameplay
         [Tooltip("Won: after the enemy's KO fall, a beat before the CONTINUE sign comes up.")]
         [SerializeField] private float continuePause = 0.5f;
 
-        public int RankIndex => rankIndex;
         /// <summary>The stage has its own sound: the training room's hum stays off.</summary>
         public bool HasAmbience => ambience != null;
         private string RankName =>
@@ -89,6 +102,7 @@ namespace RogueProtocol.Gameplay
         private TrainingHud _hud;
         private TrainingFighter _fighter;
         private TrainingDummy _enemy;
+        private int _round = 1;
         private bool _over, _leaving;
         private int _livesLeft = -1;        // after losing a fight (-1: not played with lives)
 
@@ -130,8 +144,52 @@ namespace RogueProtocol.Gameplay
                 if (enemyDeath != null && enemyDeath.Length > 0) enemy.SetDeath(enemyDeath, enemyDeathFps);
                 if (hud != null) hud.SetDummyName(HudName);
             }
-            if (enemy != null) enemy.KnockedOut += () => End(true, enemy.HeadPosition());
+            if (enemy != null)
+            {
+                enemy.DamageTaken = enemyDamageTaken;
+                enemy.UsesRanged = _round >= rangedFromRound;
+                enemy.SetRise(enemyRise, enemyRiseFps);
+                enemy.KnockedOut += () =>
+                {
+                    if (_round < rounds) StartCoroutine(NextRound());
+                    else End(true, enemy.HeadPosition());
+                };
+            }
             if (_fighter != null) _fighter.KnockedOut += () => End(false, _fighter.HeadPosition());
+        }
+
+        private static readonly Color RoundColor = new Color(0.85f, 0.95f, 1f), FightColor = new Color(1f, 0.3f, 0.4f);
+
+        /// <summary>A fight with rounds says so once the intro is over and the player can move.</summary>
+        private IEnumerator Start()
+        {
+            if (rounds < 2 || _hud == null || _fighter == null) yield break;
+            for (float t = 0f; !_fighter.InputLocked && t < 2f; t += Time.deltaTime) yield return null;   // the intro takes over
+            while (_fighter.InputLocked) yield return null;
+            if (!_over) _hud.Banner("ROUND 1", RoundColor, seconds: 1.1f);
+        }
+
+        /// <summary>
+        /// The enemy is down with a round to go: he lies there, gets back up as his health refills, then ROUND 2, FIGHT!
+        /// with the player's health full again too.
+        /// </summary>
+        private IEnumerator NextRound()
+        {
+            _round++;
+            yield return new WaitForSeconds(_enemy.DeathSeconds + lyingPause);
+            if (_over) yield break;
+            _enemy.UsesRanged = _round >= rangedFromRound;
+            _enemy.Rise();
+            while (_enemy.Rising) yield return null;
+            if (_over || _fighter == null) yield break;
+            _fighter.InputLocked = true;                // neither can fight until FIGHT!
+            _fighter.Refill();
+            if (_hud != null) _hud.Banner($"ROUND {_round}", RoundColor, seconds: 1.2f);
+            yield return new WaitForSeconds(1.25f);
+            if (_hud != null) _hud.Banner("FIGHT!", FightColor, seconds: 0.6f);
+            if (fightSound != null) RogueProtocol.Audio.UiAudio.Play(fightSound, 0.6f);
+            yield return new WaitForSeconds(0.3f);
+            _fighter.InputLocked = false;
         }
 
         private void End(bool won, Vector3 at)

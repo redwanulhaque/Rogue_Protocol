@@ -229,6 +229,16 @@ with open(os.path.join(out_dir, "pivot.json"), "w") as fh:
     json.dump({"x": p.x * res, "y": (1 - p.y) * res, "pxPerMetre": res / cam.data.ortho_scale,
                "idleFps": CLIP_FPS}, fh)
 
+if len(args) > 1 and args[1] == 'guard':
+    # His boxing guard (Tools/guard_frames.py).
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import guard_frames
+    _clip = load_move(guard_frames.CLIP)
+    guard_frames.run(dict(arm=arm, sc=sc, capture=capture, apply_blend=apply_blend, pin_feet=pin_feet, ss=ss, world=world,
+                          render=render, out_dir=out_dir, set_frame=set_frame, idle_first=i0, clip_fps=30.0),
+                     _clip, "SOLDIER", test=len(args) > 2 and args[2] == 'test')
+    sys.exit(0)
+
 if death:
     # GRUNT's KO fall on his rig (GRUNT's skeleton). Filmed facing screen right, he falls backward toward screen left.
     import death_frames

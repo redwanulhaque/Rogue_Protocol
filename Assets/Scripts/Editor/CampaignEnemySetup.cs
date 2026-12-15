@@ -33,6 +33,7 @@ namespace RogueProtocol.EditorTools
             public float fps = 60f;
             public string effect;           // the special's: "projectile" or "slam"
             public float[] origin;          // where its effect happens (arena units from the feet, facing right)
+            public float[] pivot;           // its frames' own (Tools/make_enemy_frames.py wide), else the enemy's
             public int telegraph;           // frame the telegraph (orange glow) ends
             public int[] travelFrames;      // a slam's leap: the frames the game carries him forward over
             public float travel;            // and how far (arena units)
@@ -49,8 +50,6 @@ namespace RogueProtocol.EditorTools
             public Color color;
             public float travelScale;       // slam: how far the leap carries him, x the animation's own distance
             public float clearHeight;       // slam: a player whose feet are this high is jumping clear of it
-            public bool aura;               // a glowing halo and afterimages through the special (Psycho Crusher)
-            public Color auraColor;
         }
 
         private static readonly System.Collections.Generic.Dictionary<string, SpecialTuning> Specials =
@@ -79,12 +78,12 @@ namespace RogueProtocol.EditorTools
                 // or jump it (clearHeight).
                 ["COMMANDER"] = new SpecialTuning { callout = "SPIRAL KICK!", damage = 20f, range = 3.2f,
                     useRange = new Vector2(4f, 10f), color = new Color(1f, 0.35f, 0.15f), travelScale = 1f, clearHeight = 2.2f },
-                // VOID CAESAR's Psycho Crusher: a spinning charge across the stage in a purple aura. Three hits as he
+                // VOID CAESAR's Psycho Crusher: a spinning charge across the stage. Three hits as he
                 // barrels through (damage is per hit: 6.7 x the 1.2 damage scale = 8, so 24 if all three land, the next rung
                 // above SPIRAL-X's 22); block it, or jump it. Used from mid range, far enough to run up.
                 ["GENERAL"] = new SpecialTuning { callout = "PSYCHO CRUSHER!", damage = 6.7f, range = 3.8f,
                     useRange = new Vector2(3.5f, 10f), color = new Color(0.7f, 0.25f, 1f), travelScale = 1f,
-                    clearHeight = 2.4f, aura = true, auraColor = new Color(0.7f, 0.25f, 1f) },
+                    clearHeight = 2.4f },
             };
         [System.Serializable] private class Attacks { public AttackInfo Jab, Elbow, Kick, Special, Scissor, Uppercut, Heavy, LowKick; public GuardInfo Guard; }
         [System.Serializable] private class GuardInfo { public int frames, hold; public float fps; }
@@ -164,17 +163,82 @@ namespace RogueProtocol.EditorTools
             Debug.Log($"Rogue Protocol: {done} campaign stage{(done == 1 ? "" : "s")} given their enemy's KO fall.");
         }
 
+        // How often each rank raises his guard against an attack, on Normal (GRUNT ... VOID CAESAR).
+        private static readonly float[] GuardChance = { 0.25f, 0.30f, 0.35f, 0.40f, 0.45f, 0.50f, 0.55f, 0.60f };
+
+        [MenuItem("Rogue Protocol/Set Up Campaign Guards", priority = 23)]
+        public static void SetUpGuards()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            int done = 0;
+            for (int i = 0; i < CampaignRoster.Count; i++)
+            {
+                string stage = CampaignRoster.StageScene(i);
+                string scenePath = $"{StageScenes}/{stage}.unity";
+                if (!File.Exists(scenePath)) continue;
+                bool wasOpen = SceneManager.GetSceneByPath(scenePath).isLoaded;
+                var scene = wasOpen ? SceneManager.GetSceneByPath(scenePath)
+                                    : EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+                var stageComponent = scene.GetRootGameObjects()
+                    .Select(g => g.GetComponentInChildren<CampaignStage>(true)).FirstOrDefault(c => c != null);
+                if (stageComponent != null)
+                {
+                    var so = new SerializedObject(stageComponent);
+                    SetGuard(so, stage, i);
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    EditorSceneManager.MarkSceneDirty(scene);
+                    EditorSceneManager.SaveScene(scene);
+                    done++;
+                }
+                if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
+            }
+            Debug.Log($"Rogue Protocol: {done} campaign stages given their enemy's guard.");
+        }
+
+        /// <summary>
+        /// How often the enemy guards, and his guard frames (Stage_N_RANK/GuardFrames: Guard_NN.png and Guard.json,
+        /// Tools/make_guard_frames.py). VOID CAESAR's are among his other frames (ExtraAttacks).
+        /// </summary>
+        private static void SetGuard(SerializedObject stage, string stageName, int rankIndex)
+        {
+            var moves = stage.FindProperty("enemyMoves");
+            moves.FindPropertyRelative("guardChance").floatValue = GuardChance[Mathf.Min(rankIndex, GuardChance.Length - 1)];
+            var frames = OneShotFrames(stageName, "Guard", out var info);
+            if (frames.Length == 0) return;
+            SetArray(moves.FindPropertyRelative("guard"), frames);
+            moves.FindPropertyRelative("guardHold").intValue = frames.Length - 1;
+            moves.FindPropertyRelative("guardFps").floatValue = info.fps;
+        }
+
         /// <summary>
         /// The stage's KO fall (Stage_N_RANK/DeathFrames: Death_NN.png and Death.json), imported as sprites at its
         /// own size and pivot, into the CampaignStage's enemyDeath. False if the enemy has none.
         /// </summary>
         private static bool SetDeath(SerializedObject stage, string stageName)
         {
-            string folder = $"{StageArt}/{stageName}/DeathFrames";
-            if (!File.Exists(folder + "/Death.json")) return false;
-            var info = JsonUtility.FromJson<DeathInfo>(File.ReadAllText(folder + "/Death.json"));
+            SetOneShot(stage, stageName, "Rise");           // VOID CAESAR getting back up for round 2
+            return SetOneShot(stage, stageName, "Death");
+        }
+
+        /// <summary>Stage_N_RANK/(kind)Frames: (kind)_NN.png and (kind).json, into the CampaignStage's enemy(kind).</summary>
+        private static bool SetOneShot(SerializedObject stage, string stageName, string kind)
+        {
+            var frames = OneShotFrames(stageName, kind, out var info);
+            if (frames.Length == 0) return false;
+            SetArray(stage.FindProperty("enemy" + kind), frames);
+            stage.FindProperty($"enemy{kind}Fps").floatValue = info.fps;
+            return true;
+        }
+
+        /// <summary>The frames of Stage_N_RANK/(kind)Frames, imported as sprites at their own size and pivot.</summary>
+        private static Sprite[] OneShotFrames(string stageName, string kind, out DeathInfo info)
+        {
+            info = null;
+            string folder = $"{StageArt}/{stageName}/{kind}Frames";
+            if (!File.Exists($"{folder}/{kind}.json")) return new Sprite[0];
+            info = JsonUtility.FromJson<DeathInfo>(File.ReadAllText($"{folder}/{kind}.json"));
             var pivot = info.pivot?.Length == 2 ? new Vector2(info.pivot[0], info.pivot[1]) : new Vector2(0.5f, 0f);
-            var paths = Directory.GetFiles(folder, "Death_*.png").Select(p => p.Replace('\\', '/'))
+            var paths = Directory.GetFiles(folder, kind + "_*.png").Select(p => p.Replace('\\', '/'))
                 .OrderBy(FrameNumber).ToArray();
             AssetDatabase.StartAssetEditing();
             try
@@ -185,11 +249,7 @@ namespace RogueProtocol.EditorTools
             {
                 AssetDatabase.StopAssetEditing();
             }
-            var frames = paths.Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(s => s != null).ToArray();
-            if (frames.Length == 0) return false;
-            SetArray(stage.FindProperty("enemyDeath"), frames);
-            stage.FindProperty("enemyDeathFps").floatValue = info.fps;
-            return true;
+            return paths.Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(s => s != null).ToArray();
         }
 
         private static bool SetUp(int rankIndex, string stage, string framesFolder, EnemyInfo info,
@@ -209,7 +269,22 @@ namespace RogueProtocol.EditorTools
             AssetDatabase.StartAssetEditing();
             try
             {
-                foreach (var p in paths) ImportSprite(p, info.pixelsPerUnit, pivot);
+                // An attack that needed more room than the shared box has its own pivot (SERGEANT's leap).
+                var own = new System.Collections.Generic.Dictionary<string, Vector2>();
+                void Own(string prefix, AttackInfo a)
+                {
+                    if (a?.pivot?.Length == 2) own[prefix] = new Vector2(a.pivot[0], a.pivot[1]);
+                }
+                Own("Jab", info.attacks?.Jab);
+                Own("Elbow", info.attacks?.Elbow);
+                Own("Kick", info.attacks?.Kick);
+                Own("Special", info.attacks?.Special);
+                foreach (var p in paths)
+                {
+                    string name = Path.GetFileName(p);
+                    ImportSprite(p, info.pixelsPerUnit,
+                        own.TryGetValue(name.Substring(0, name.LastIndexOf('_')), out var ownPivot) ? ownPivot : pivot);
+                }
             }
             finally
             {
@@ -306,8 +381,6 @@ namespace RogueProtocol.EditorTools
                     sp.FindPropertyRelative("useRange").vector2Value = t.useRange;
                     sp.FindPropertyRelative("effectColor").colorValue = t.color;
                     sp.FindPropertyRelative("reach").floatValue = t.range;
-                    sp.FindPropertyRelative("aura").boolValue = t.aura;
-                    if (t.aura) sp.FindPropertyRelative("auraColor").colorValue = t.auraColor;
                     if (slam)
                     {
                         sp.FindPropertyRelative("maxHeight").floatValue = t.clearHeight;
@@ -323,6 +396,7 @@ namespace RogueProtocol.EditorTools
                 }
             }
             bool death = SetDeath(so, stage);
+            SetGuard(so, stage, rankIndex);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -372,14 +446,49 @@ namespace RogueProtocol.EditorTools
             One("heavy", "Heavy", a.Heavy, 12f, R(a.Heavy, 2.8f), 2.6f, default, null);
             One("crouchKick", "LowKick", a.LowKick, 9f, R(a.LowKick, 3f), 1.2f, default, null);
             One("scissor", "Scissor", a.Scissor, 12f, R(a.Scissor, 3.2f), 2.4f, new Vector2(2.2f, 5.5f), "SCISSOR KICK!");
-            moves.FindPropertyRelative("chain").boolValue = a.Uppercut != null;
-            if (a.Uppercut != null)        // VOID CAESAR: the purple aura comes out with every attack
-                foreach (var field in new[] { "jab", "elbow", "kick", "uppercut", "heavy", "crouchKick", "scissor" })
+            // VOID CAESAR only: his strikes chain. (Told by the frames:
+            // JsonUtility fills in an empty AttackInfo, never null, for an attack the enemy's Enemy.json doesn't have.)
+            bool caesar = a.Uppercut != null && a.Uppercut.frames > 0;
+            moves.FindPropertyRelative("chain").boolValue = caesar;
+            var ranged = moves.FindPropertyRelative("ranged");
+            ranged.arraySize = caesar ? 3 : 0;
+            if (caesar)
+            {
+                var purple = new Color(0.7f, 0.25f, 1f);
+                // His fists throw from 3.35 up, over a crouching player's head; the wave runs half a unit off the floor.
+                void Shot(int i, string prefix, AttackInfo ai, string callout, EnemySpecialFx.Look look, float damage,
+                          float speed, Vector2 origin, float size, Vector2 useRange, string sound, float pitch)
                 {
-                    var p = moves.FindPropertyRelative(field);
-                    p.FindPropertyRelative("aura").boolValue = true;
-                    p.FindPropertyRelative("auraColor").colorValue = new Color(0.7f, 0.25f, 1f);
+                    var p = ranged.GetArrayElementAtIndex(i);
+                    SetArray(p.FindPropertyRelative("frames"), Group(prefix));
+                    p.FindPropertyRelative("fps").floatValue = ai.fps;
+                    var hits = p.FindPropertyRelative("hits");
+                    hits.arraySize = ai.hits.Length;
+                    for (int k = 0; k < ai.hits.Length; k++) hits.GetArrayElementAtIndex(k).intValue = ai.hits[k];
+                    p.FindPropertyRelative("damage").floatValue = damage * scale;
+                    p.FindPropertyRelative("effect").enumValueIndex = (int)EnemyAttack.Effect.Projectile;
+                    p.FindPropertyRelative("effectLook").enumValueIndex = (int)look;
+                    p.FindPropertyRelative("effectOrigin").vector2Value = origin;
+                    p.FindPropertyRelative("effectSpeed").floatValue = speed;
+                    p.FindPropertyRelative("effectRange").floatValue = 18f;
+                    p.FindPropertyRelative("effectSize").floatValue = size;
+                    p.FindPropertyRelative("effectColor").colorValue = purple;
+                    p.FindPropertyRelative("effectSound").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Audio/SFX/{sound}.wav");
+                    p.FindPropertyRelative("effectSoundPitch").floatValue = pitch;
+                    p.FindPropertyRelative("useRange").vector2Value = useRange;
+                    p.FindPropertyRelative("callout").stringValue = callout;
+                    p.FindPropertyRelative("travelCurve").arraySize = 0;
+                    p.FindPropertyRelative("travel").floatValue = 0f;
                 }
+                // The cross punch hurls one big ball, the one-two two small quick ones, the low kick a floor shockwave.
+                Shot(0, "Heavy", a.Heavy, "ENERGY BLAST!", EnemySpecialFx.Look.Orb, 10f, 15f, new Vector2(1.6f, 3.35f), 1f,
+                     new Vector2(3.5f, 16f), "Combat/WhooshHeavy", 0.7f);
+                Shot(1, "Jab", a.Jab, "TWIN BLAST!", EnemySpecialFx.Look.Orb, 5f, 20f, new Vector2(1.6f, 3.35f), 0.6f,
+                     new Vector2(3.5f, 16f), "Combat/WhooshHeavy", 1.1f);
+                Shot(2, "LowKick", a.LowKick, "SHOCKWAVE!", EnemySpecialFx.Look.Wave, 8f, 13f, new Vector2(2f, 0.5f), 1f,
+                     new Vector2(3.5f, 16f), "Combat/Land", 0.7f);
+            }
             var g = moves.FindPropertyRelative("guard");
             if (a.Guard != null && a.Guard.frames > 0)
             {

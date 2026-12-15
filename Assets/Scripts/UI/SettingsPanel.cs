@@ -21,7 +21,6 @@ namespace RogueProtocol.UI
         private static readonly Color Cyan = new Color(0.0f, 0.95f, 1.0f);
         private static readonly Color Magenta = new Color(1.0f, 0.15f, 0.75f);
         private static readonly Color TextLight = new Color(0.90f, 0.95f, 1.0f);
-        private static readonly Color TextDim = new Color(0.55f, 0.62f, 0.72f);
         private static readonly Color PanelFill = new Color(0.02f, 0.04f, 0.09f, 1f); // opaque: the project blends UI in linear space, so any see-through leaks a lot
 
         private const float RowHeight = 74f;

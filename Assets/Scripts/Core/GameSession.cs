@@ -1,6 +1,6 @@
 namespace RogueProtocol.Core
 {
-    public enum GameType { None, Campaign, Multiplayer, Training }
+    public enum GameType { None, Campaign, Training }
 
     /// <summary>Order must match the options on the mode select screen.</summary>
     public enum Difficulty { Easy, Medium, Hard }

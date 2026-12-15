@@ -150,8 +150,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RogueProtocol.Gameplay.CampaignStage
   rankIndex: 0
   background: {fileID: 21300000, guid: 4e432ba80b0a42b489757c7993efbfcf, type: 3}
+  backgroundFit: 0
   ambience: {fileID: 8300000, guid: fc99aeed45cb5bb4ba506885f15da5c0, type: 3}
   ambienceVolume: 0.35
+  bossMusic: {fileID: 0}
+  bossMusicVolume: 0.5
+  endsCampaign: 0
+  victoryMusic: {fileID: 0}
+  victoryMusicVolume: 0.5
+  victoryFont: {fileID: 0}
+  victoryArt: {fileID: 0}
   enemyName: GRUNT
   enemyIdle:
   - {fileID: 21300000, guid: d34f08871abb25b48b2bfb4ebcf8f87e, type: 3}
@@ -515,10 +523,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     elbow:
       frames:
       - {fileID: 21300000, guid: 995a4794984040b4dacdc337e99d06cb, type: 3}
@@ -609,10 +619,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     kick:
       frames:
       - {fileID: 21300000, guid: 5757682d3ce94e44db97306134b2efc8, type: 3}
@@ -707,10 +719,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     uppercut:
       frames: []
       fps: 60
@@ -727,10 +741,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     heavy:
       frames: []
       fps: 60
@@ -747,10 +763,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     crouchKick:
       frames: []
       fps: 60
@@ -767,10 +785,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     scissor:
       frames: []
       fps: 60
@@ -787,14 +807,39 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    ranged: []
     chain: 0
-    guard: []
-    guardHold: 10
+    guard:
+    - {fileID: 21300000, guid: 089518a0ba5948440afc0a28c7e6e390, type: 3}
+    - {fileID: 21300000, guid: 032a4217a9c51334181c8c9b3b8ede03, type: 3}
+    - {fileID: 21300000, guid: 38be5782958c7e144a26966276753a2c, type: 3}
+    - {fileID: 21300000, guid: 460dfa069e7c06e44a20e9840011ac93, type: 3}
+    - {fileID: 21300000, guid: 72e68300ef5090c4caac8c8f6db05b53, type: 3}
+    - {fileID: 21300000, guid: 35750ca1e2cd90d40b21603c641dd18c, type: 3}
+    - {fileID: 21300000, guid: 89359d0cafd3fce40ba82ad2a2d08fba, type: 3}
+    - {fileID: 21300000, guid: 7b5768beb2b9fa345960e3ecb87da9fe, type: 3}
+    - {fileID: 21300000, guid: e8075bff5c7cc44458a6253366bf8887, type: 3}
+    - {fileID: 21300000, guid: 35364224314a76e4d84f38c99cb19d32, type: 3}
+    - {fileID: 21300000, guid: 6f5532177453b4542ae21587900dd01a, type: 3}
+    - {fileID: 21300000, guid: 277d57137912ca0439ce96246860d09e, type: 3}
+    - {fileID: 21300000, guid: e3d481dafb6516e4d9dbb8de341b7e82, type: 3}
+    - {fileID: 21300000, guid: 978b5314491828747ac393a458985fb4, type: 3}
+    - {fileID: 21300000, guid: edd02b6ddb752dd48bf99192c84c4a5c, type: 3}
+    - {fileID: 21300000, guid: a16f36d2a1aba9d428584f78ca8a54a1, type: 3}
+    - {fileID: 21300000, guid: 18059fcb755119b428c16d8f47b58c54, type: 3}
+    - {fileID: 21300000, guid: 261a1c02298425b4e87e55e21e6a4141, type: 3}
+    - {fileID: 21300000, guid: ed0e49be227d1e14289d4bc9b773a253, type: 3}
+    - {fileID: 21300000, guid: 55832869fec3669479a39ffe8704dda8, type: 3}
+    - {fileID: 21300000, guid: 0c5404964439e334abbeb1654ea4c366, type: 3}
+    guardHold: 20
     guardFps: 60
+    guardChance: 0.25
     special:
       frames:
       - {fileID: 21300000, guid: 1f04d46c67d96c5499d66ac7fe012cd9, type: 3}
@@ -903,10 +948,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     skyStrike: 0
     skyStrikeDamage: 18
     skyStrikeRadius: 2.4
@@ -973,6 +1020,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 78073cae4767ca34b85a9dc056ce9449, type: 3}
   - {fileID: 21300000, guid: 093e1f7a5d535364eb6085e3c83708e0, type: 3}
   enemyDeathFps: 30
+  rounds: 1
+  enemyDamageTaken: 1
+  rangedFromRound: 2
+  enemyRise: []
+  enemyRiseFps: 30
+  lyingPause: 0.8
+  fightSound: {fileID: 0}
   tint: {r: 0.35, g: 0.85, b: 0.45, a: 1}
   tintStrength: 0
   material: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}

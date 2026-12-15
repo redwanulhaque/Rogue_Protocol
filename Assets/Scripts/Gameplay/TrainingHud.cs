@@ -205,9 +205,10 @@ namespace RogueProtocol.Gameplay
 
         /// <summary>
         /// A big word across the middle of the screen (DEFEATED) on a dark band: slams in and stays until the scene
-        /// ends. <paramref name="under"/>: an optional smaller line below it.
+        /// ends, or for <paramref name="seconds"/> when given (ROUND 2). <paramref name="under"/>: an optional smaller
+        /// line below it, for one that stays.
         /// </summary>
-        public void Banner(string text, Color color, int size = 130, string under = null)
+        public void Banner(string text, Color color, int size = 130, string under = null, float seconds = 0f)
         {
             if (popupTemplate == null) return;
             var parent = popupTemplate.transform.parent;
@@ -243,7 +244,7 @@ namespace RogueProtocol.Gameplay
                 NewText((RectTransform)parent, under, 34, Color.white, new Vector2(0f, 40f - size * 0.62f))
                     .rectTransform.sizeDelta = new Vector2(1600f, 50f);
             }
-            StartCoroutine(Slam(t, color, bandImage));
+            StartCoroutine(Slam(t, color, bandImage, seconds));
         }
 
         private static readonly Color LifeColor = new Color(1f, 0f, 0.55f);      // neon pink
@@ -331,12 +332,13 @@ namespace RogueProtocol.Gameplay
             return _heart;
         }
 
-        private static IEnumerator Slam(Text t, Color color, Image band)
+        private static IEnumerator Slam(Text t, Color color, Image band, float seconds)
         {
             const float slam = 0.22f;
-            for (float age = 0f; ; age += Time.unscaledDeltaTime)
+            for (float age = 0f; seconds <= 0f || age < seconds; age += Time.unscaledDeltaTime)
             {
                 float k = Mathf.Clamp01(age / slam);
+                if (seconds > 0f) k = Mathf.Min(k, Mathf.Clamp01((seconds - age) / 0.15f));      // and out again
                 t.transform.localScale = Vector3.one * Mathf.Lerp(1.8f, 1f, 1f - (1f - k) * (1f - k));
                 // In, then a slow glow pulse while it stays up.
                 float glow = k < 1f ? k : 0.85f + 0.15f * Mathf.Sin((age - slam) * 4f);
@@ -345,6 +347,8 @@ namespace RogueProtocol.Gameplay
                 band.rectTransform.localScale = new Vector3(1f, Mathf.Lerp(0.2f, 1f, k), 1f);
                 yield return null;
             }
+            Destroy(t.gameObject);
+            Destroy(band.gameObject);
         }
 
         private static readonly Color ContinueColor = new Color(0.3f, 0.9f, 1f);

@@ -90,13 +90,9 @@ namespace RogueProtocol.UI
             if (Effects.SatelliteUplinkTransition.Busy) return;
             GameSession.ModeIndex = Index;
             GameSession.ModeName = Current;
-            // Campaign opens through the satellite uplink; Multiplayer (not built yet) still goes to the arena.
-            // No game type at all means Play was pressed with this scene open: treat it as the campaign.
-            if (GameSession.GameType == GameType.None) GameSession.GameType = GameType.Campaign;
-            if (GameSession.GameType == GameType.Campaign)
-                Effects.SatelliteUplinkTransition.LoadScene(SceneNames.Campaign, transitionFont, uplinkSounds, Current);
-            else
-                SceneLoader.Load(SceneNames.Gameplay);
+            // Only the campaign picks a difficulty (also when Play was pressed with this scene open).
+            GameSession.GameType = GameType.Campaign;
+            Effects.SatelliteUplinkTransition.LoadScene(SceneNames.Campaign, transitionFont, uplinkSounds, Current);
         }
 
         protected override void OnBack()

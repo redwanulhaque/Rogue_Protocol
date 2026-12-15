@@ -20,7 +20,6 @@ namespace RogueProtocol.UI
         private static readonly Color Magenta = new Color(1f, 0.2f, 0.75f);
         private static readonly Color Red = new Color(1f, 0.2f, 0.28f);
         private static readonly Color Green = new Color(0.3f, 1f, 0.6f);
-        private static readonly Color Ink = new Color(0.02f, 0.04f, 0.07f);
 
         private Font _font;
         private Sprite _city, _group;

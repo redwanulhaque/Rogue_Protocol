@@ -150,8 +150,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RogueProtocol.Gameplay.CampaignStage
   rankIndex: 1
   background: {fileID: 21300000, guid: fd5ad65b3cb3585438dd9af2f47abb70, type: 3}
+  backgroundFit: 0
   ambience: {fileID: 8300000, guid: 8cf38e1222d2e7e4e8babb145508c668, type: 3}
   ambienceVolume: 0.35
+  bossMusic: {fileID: 0}
+  bossMusicVolume: 0.5
+  endsCampaign: 0
+  victoryMusic: {fileID: 0}
+  victoryMusicVolume: 0.5
+  victoryFont: {fileID: 0}
+  victoryArt: {fileID: 0}
   enemyName: SOLDIER
   enemyIdle:
   - {fileID: 21300000, guid: 6ed26fdd9a963974f9898a6f671d22eb, type: 3}
@@ -490,10 +498,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     elbow:
       frames:
       - {fileID: 21300000, guid: 849168feec6012e42b3f2fb760e068ea, type: 3}
@@ -584,10 +594,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     kick:
       frames:
       - {fileID: 21300000, guid: 28e2588649379d84a9b7c7b9bbd6d6be, type: 3}
@@ -682,10 +694,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     uppercut:
       frames: []
       fps: 60
@@ -702,10 +716,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     heavy:
       frames: []
       fps: 60
@@ -722,10 +738,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     crouchKick:
       frames: []
       fps: 60
@@ -742,10 +760,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     scissor:
       frames: []
       fps: 60
@@ -762,14 +782,41 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    ranged: []
     chain: 0
-    guard: []
-    guardHold: 10
+    guard:
+    - {fileID: 21300000, guid: f3ec256a91117f2418a073b61a8294fa, type: 3}
+    - {fileID: 21300000, guid: ff44696693322864bb40e7c173a7fd3c, type: 3}
+    - {fileID: 21300000, guid: 146bfe38cd0d82045b77b291a217eecc, type: 3}
+    - {fileID: 21300000, guid: fb0eac2f434fa474a8160605fa4e234f, type: 3}
+    - {fileID: 21300000, guid: 4c8d5e4d56724b948bc3ecba6eb7c629, type: 3}
+    - {fileID: 21300000, guid: e8a0711afd51a0943b11329d969399ba, type: 3}
+    - {fileID: 21300000, guid: 04470f0d2ca0434448987a85fd602185, type: 3}
+    - {fileID: 21300000, guid: ea0e1fd621c82524c8312cb2d794eb53, type: 3}
+    - {fileID: 21300000, guid: 2e663b27ba3c4c441a579f5b180a8776, type: 3}
+    - {fileID: 21300000, guid: 06742c9cef52088468b0e5edb352ca8c, type: 3}
+    - {fileID: 21300000, guid: 58692d6845df832458f10f61e36f8a1d, type: 3}
+    - {fileID: 21300000, guid: fe68b99c30310a84a9e0a282559eb490, type: 3}
+    - {fileID: 21300000, guid: 47a3f24d821bfed48b28c221e83fb528, type: 3}
+    - {fileID: 21300000, guid: 7945e8696ac8a844783a54e4b93eeccd, type: 3}
+    - {fileID: 21300000, guid: e55ccfdadb01ba846bdbae8d9ff864f4, type: 3}
+    - {fileID: 21300000, guid: ea25c33a7332e1a4c97d9bb97b55de7d, type: 3}
+    - {fileID: 21300000, guid: 07782dca92304f148ab7b72586156d31, type: 3}
+    - {fileID: 21300000, guid: 41ffd74922ea6594cb1b902895d4f06d, type: 3}
+    - {fileID: 21300000, guid: 2b57133e03ed06f44abf4de538f273cb, type: 3}
+    - {fileID: 21300000, guid: 975345128c806174a90e54e5b50e8590, type: 3}
+    - {fileID: 21300000, guid: 188a3bbf63425ba40b4fb5008b9bf826, type: 3}
+    - {fileID: 21300000, guid: ec1401a190e88ed43be362bf3a92bb58, type: 3}
+    - {fileID: 21300000, guid: c1322f008b57bf7408ccb9db4870d16d, type: 3}
+    guardHold: 22
     guardFps: 60
+    guardChance: 0.3
     special:
       frames: []
       fps: 60
@@ -786,10 +833,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     skyStrike: 1
     skyStrikeDamage: 18
     skyStrikeRadius: 2.4
@@ -856,6 +905,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: b4601bc319632f947a845af7ae0a46c5, type: 3}
   - {fileID: 21300000, guid: 88396a92ca7b3ae449608ffc2bafb8c0, type: 3}
   enemyDeathFps: 30
+  rounds: 1
+  enemyDamageTaken: 1
+  rangedFromRound: 2
+  enemyRise: []
+  enemyRiseFps: 30
+  lyingPause: 0.8
+  fightSound: {fileID: 0}
   tint: {r: 0.2, g: 0.85, b: 0.8, a: 1}
   tintStrength: 0
   material: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}

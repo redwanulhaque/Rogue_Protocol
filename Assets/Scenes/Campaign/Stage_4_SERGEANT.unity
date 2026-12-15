@@ -478,10 +478,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 1
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     elbow:
       frames:
       - {fileID: 21300000, guid: 9dfdfd46703380644aad18487c3f1df1, type: 3}
@@ -572,10 +574,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 1
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     kick:
       frames:
       - {fileID: 21300000, guid: be8f9722eebeed643866e47801c4a583, type: 3}
@@ -670,10 +674,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 1
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     uppercut:
       frames: []
       fps: 60
@@ -690,10 +696,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 1
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     heavy:
       frames: []
       fps: 60
@@ -710,10 +718,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 1
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     crouchKick:
       frames: []
       fps: 60
@@ -730,10 +740,12 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 0, y: 0}
       callout: 
-      aura: 1
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     scissor:
       frames: []
       fps: 60
@@ -750,14 +762,41 @@ MonoBehaviour:
       effectSpeed: 22
       effectRange: 12
       effectColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 2.2, y: 5.5}
       callout: SCISSOR KICK!
-      aura: 1
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
-    chain: 1
-    guard: []
-    guardHold: 10
+    ranged: []
+    chain: 0
+    guard:
+    - {fileID: 21300000, guid: e867dc22d8f9e6342b3f176e3476c8d6, type: 3}
+    - {fileID: 21300000, guid: 4a07be87c31230942936f0feeaf50f04, type: 3}
+    - {fileID: 21300000, guid: e04b110090767414c9b7069f3ceff078, type: 3}
+    - {fileID: 21300000, guid: 24ed351f40353ed4888eca385575fb82, type: 3}
+    - {fileID: 21300000, guid: 8edefa44f800315408661d9c07eac46c, type: 3}
+    - {fileID: 21300000, guid: daa1abe8cbe200c49ada74771e80c337, type: 3}
+    - {fileID: 21300000, guid: 26369a6a3f9532c4b82d1e34f72d6180, type: 3}
+    - {fileID: 21300000, guid: 9d1cbc22a65fd0745aab225471fffc12, type: 3}
+    - {fileID: 21300000, guid: 3392589a8fc53c04abd450cb62040001, type: 3}
+    - {fileID: 21300000, guid: 50ea1649b7651d740931ca2a48cc72be, type: 3}
+    - {fileID: 21300000, guid: 84a72e0a5b54698408c0e9d7119f8deb, type: 3}
+    - {fileID: 21300000, guid: c0246b3bb963da84c9ecb68e9c6180dc, type: 3}
+    - {fileID: 21300000, guid: fc23b48e15ef4aa47bd2eacabea16d8a, type: 3}
+    - {fileID: 21300000, guid: 8f3ba782d6e0d334f9710837a25c587b, type: 3}
+    - {fileID: 21300000, guid: 3c4006976c5107a4fb986cbc7f4a9bfe, type: 3}
+    - {fileID: 21300000, guid: 1a3211433bc86bc44b6e0c4f6b78b3b2, type: 3}
+    - {fileID: 21300000, guid: 2dc7b96dfe0e5e74fa856a5460a99d90, type: 3}
+    - {fileID: 21300000, guid: 5f56e7215bf936049aff02d4a957fbb0, type: 3}
+    - {fileID: 21300000, guid: 7880eaadf0a66c845998d5022633fc03, type: 3}
+    - {fileID: 21300000, guid: acd2869bf216aa0469889cf62de4cb5b, type: 3}
+    - {fileID: 21300000, guid: 289c65a1fc7293d4f88c23e26d1ff609, type: 3}
+    - {fileID: 21300000, guid: fc9bd584dec8543449a9cf5fdd0a558f, type: 3}
+    - {fileID: 21300000, guid: 5c0c7ff645c43804cb0c01d85bbafc53, type: 3}
+    guardHold: 22
     guardFps: 60
+    guardChance: 0.4
     special:
       frames:
       - {fileID: 21300000, guid: 5f4325fe309cc5d42b30585d7f8f777d, type: 3}
@@ -1084,10 +1123,12 @@ MonoBehaviour:
       effectSpeed: 0
       effectRange: 2.2
       effectColor: {r: 1, g: 0.6, b: 0.2, a: 1}
+      effectLook: 0
+      effectSize: 1
+      effectSound: {fileID: 0}
+      effectSoundPitch: 1
       useRange: {x: 3, y: 9}
       callout: GROUND POUND!
-      aura: 0
-      auraColor: {r: 0.7, g: 0.25, b: 1, a: 1}
     skyStrike: 0
     skyStrikeDamage: 18
     skyStrikeRadius: 2.4
@@ -1154,6 +1195,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: a3ca36fb0ebccb846a2f3ff530582998, type: 3}
   - {fileID: 21300000, guid: 8c16136b83cf57848a372f2ee8fa376c, type: 3}
   enemyDeathFps: 30
+  rounds: 1
+  enemyDamageTaken: 1
+  rangedFromRound: 2
+  enemyRise: []
+  enemyRiseFps: 30
+  lyingPause: 0.8
+  fightSound: {fileID: 0}
   tint: {r: 0.55, g: 0.35, b: 1, a: 1}
   tintStrength: 0.07
   material: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}

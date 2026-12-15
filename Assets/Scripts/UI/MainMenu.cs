@@ -6,11 +6,10 @@ using UnityEngine.UI;
 
 namespace RogueProtocol.UI
 {
-    /// <summary>Scene 2: choose Campaign, Multiplayer or Training. Escape goes back.</summary>
+    /// <summary>Scene 2: choose Campaign or Training. Escape goes back.</summary>
     public class MainMenu : MonoBehaviour
     {
         [SerializeField] private Button campaignButton;
-        [SerializeField] private Button multiplayerButton;
         [SerializeField] private Button trainingButton;
         [SerializeField] private Button backButton;
 
@@ -21,12 +20,8 @@ namespace RogueProtocol.UI
         private void Awake()
         {
             campaignButton.onClick.AddListener(() => Choose(GameType.Campaign));
-            multiplayerButton.onClick.AddListener(OnMultiplayer);
             if (trainingButton != null) trainingButton.onClick.AddListener(() => Choose(GameType.Training));
             backButton.onClick.AddListener(GoBack);
-
-            // The multiplayer flow isn't designed yet.
-            multiplayerButton.interactable = false;
         }
 
         private void Update()
@@ -44,12 +39,6 @@ namespace RogueProtocol.UI
             else
                 CameraFeedTransition.LoadScene(SceneNames.CharacterSelect, "CAM 03  //  LOCKER ROOM", transitionFont,
                     transitionSounds);
-        }
-
-        private void OnMultiplayer()
-        {
-            GameSession.GameType = GameType.Multiplayer;
-            Debug.Log("Multiplayer flow not implemented yet.");
         }
 
         private static void GoBack() => SceneLoader.Load(SceneNames.Intro);

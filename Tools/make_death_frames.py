@@ -10,6 +10,7 @@ frames keep theirs. Writes Death_NN.png and Death.json:
 Run:  python Tools/make_death_frames.py <raw_dir> <fighter number 1-4>
 A campaign enemy (Tools/grunt_enemy_frames.py, electro_enemy_frames.py or enemy_frames.py ... death):
       python Tools/make_death_frames.py <raw_dir> grunt | electro | corporal | sergeant | lieutenant | captain
+(add "rise" for the frames of him getting back up, Rise_NNN into RiseFrames)
 writes Assets/Art/Campaign/Stages/Stage_N_RANK/DeathFrames, facing right like their other frames (GRUNT and the
 enemy_frames.py enemies are filmed facing left and flipped; ELECTRO is filmed facing right).
 """
@@ -36,17 +37,17 @@ ENEMIES = {"grunt": ("Stage_1_GRUNT", True), "electro": ("Stage_2_SOLDIER", Fals
            "commander": ("Stage_7_COMMANDER", True), "general": ("Stage_8_GENERAL", True)}
 
 
-def main(raw_dir, fighter):
-    with open(os.path.join(raw_dir, "death.json")) as fh:
+def main(raw_dir, fighter, kind="Death"):
+    with open(os.path.join(raw_dir, kind.lower() + ".json")) as fh:
         dv = json.load(fh)
     if fighter in ENEMIES:
         stage, mirror = ENEMIES[fighter]
         upm = 2.2 * HEIGHT.get(fighter, 1.0)
-        out_dir = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", stage, "DeathFrames")
+        out_dir = os.path.join(ROOT, "Assets", "Art", "Campaign", "Stages", stage, kind + "Frames")
     else:
         upm, mirror = UNITS_PER_METRE[fighter], False
-        out_dir = os.path.join(ROOT, "Assets", "Art", "Characters", f"Fighter{fighter}", "DeathFrames")
-    paths = sorted(glob.glob(os.path.join(raw_dir, "Death_*.png")))
+        out_dir = os.path.join(ROOT, "Assets", "Art", "Characters", f"Fighter{fighter}", kind + "Frames")
+    paths = sorted(glob.glob(os.path.join(raw_dir, kind + "_*.png")))
     cut0 = dv["y"] + SINK * dv["pxPerMetre"]
     cut1 = cut0 + FADE * dv["pxPerMetre"]
 
@@ -74,7 +75,7 @@ def main(raw_dir, fighter):
     h = round((union[3] - union[1]) * downsample)
 
     os.makedirs(out_dir, exist_ok=True)
-    for old in glob.glob(os.path.join(out_dir, "Death_*.png")):
+    for old in glob.glob(os.path.join(out_dir, kind + "_*.png")):
         os.remove(old)
     for p in paths:
         with Image.open(p) as im:
@@ -89,12 +90,12 @@ def main(raw_dir, fighter):
     if mirror:
         pivot[0] = 1 - pivot[0]
     ppu = dv["pxPerMetre"] * downsample / upm
-    with open(os.path.join(out_dir, "Death.json"), "w") as fh:
+    with open(os.path.join(out_dir, kind + ".json"), "w") as fh:
         json.dump({"pivot": [round(pivot[0], 4), round(pivot[1], 4)], "pixelsPerUnit": round(ppu, 2),
                    "fps": dv["fps"]}, fh, indent=2)
-    print(f"{fighter}: {len(paths)} death frames at {w}x{h}, pivot {pivot}, ppu {ppu:.1f}")
+    print(f"{fighter}: {len(paths)} {kind.lower()} frames at {w}x{h}, pivot {pivot}, ppu {ppu:.1f}")
 
 
 if __name__ == "__main__":
     who = sys.argv[2].lower()
-    main(sys.argv[1], who if who in ENEMIES else int(who))
+    main(sys.argv[1], who if who in ENEMIES else int(who), *(a.title() for a in sys.argv[3:4]))

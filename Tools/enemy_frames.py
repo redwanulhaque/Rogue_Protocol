@@ -14,9 +14,15 @@
 # Run with Blender:
 #   blender -b --factory-startup -P Tools/enemy_frames.py -- <RANK> <out_dir> [test | movetest | moves | attacks | portrait]
 # ("portrait": only the campaign portrait, Portrait.png, from three-quarters front)
+# An attack that leaves the picture (SERGEANT's leap went out of the top) is rendered again with a camera that sees
+# twice as far, at the same scale; those frames get their own box and pivot:
+#   blender -b --factory-startup -P Tools/enemy_frames.py -- <RANK> <wide_raw_dir> wide Special[,Elbow,...]
+#   python Tools/make_enemy_frames.py <RANK> <wide_raw_dir> wide
 # His KO fall, GRUNT's "Zombie Death" (Tools/death_frames.py; into its own folder, the camera is widened):
 #   blender -b --factory-startup -P Tools/enemy_frames.py -- <RANK> <death_raw_dir> death [test]
 #   python Tools/make_death_frames.py <death_raw_dir> <rank>
+# VOID CAESAR getting back up for round 2 (Mixamo "Stand Up"): the same two commands with "rise" for "death", and
+#   python Tools/make_death_frames.py <rise_raw_dir> general rise
 import bpy, sys, math, os, json
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
@@ -44,6 +50,7 @@ move_test = len(args) > 1 and args[1] == 'movetest'
 only_moves = len(args) > 1 and args[1] == 'moves'
 only_attacks = len(args) > 1 and args[1] == 'attacks'
 extras_mode = len(args) > 1 and args[1] == 'extras'     # VOID CAESAR's other moves, merged into attacks.json
+WIDE = args[2].split(",") if len(args) > 2 and args[1] == 'wide' else None      # only these attacks, with a wide camera
 attack_test = len(args) > 1 and args[1] == 'attacktest'     # sample frames of his own attack clips + their reach
 ATTACK_CLIPS = {"jabcross": "Jab Cross.fbx", "elbow": "Elbow Punch.fbx", "kick": "Mma Kick.fbx"}   # GRUNT's, in STAGE_DIR
 # (clip, prefix, first frame, last frame, hit frames, speed x the clip's). Trimmed where he is back in his guard.
@@ -338,10 +345,16 @@ a = math.radians(78)                        # almost pure side view, from his fr
 look = Vector((HOME.x, HOME.y, 1.0))
 cam.location = look + Vector((math.sin(a) * 6, -math.cos(a) * 6, 0.25))
 cam.rotation_euler = (math.radians(87.6), 0, a)
+if WIDE:
+    cam.data.ortho_scale *= 2
+    sc.render.resolution_x = sc.render.resolution_y = sc.render.resolution_x * 2
+    cam.location.z += 1.2                   # the room is needed above him: the floor stays in the picture
 bpy.context.view_layer.update()
 
 
 def render(name):
+    if WIDE and name.rsplit("_", 1)[0] not in WIDE:
+        return
     sc.render.filepath = os.path.join(out_dir, name + ".png")
     bpy.ops.render.render(write_still=True)
 
@@ -352,13 +365,27 @@ with open(os.path.join(out_dir, "pivot.json"), "w") as fh:
     json.dump({"x": p.x * res, "y": (1 - p.y) * res, "pxPerMetre": res / cam.data.ortho_scale,
                "idleFps": CLIP_FPS}, fh)
 
-if len(args) > 1 and args[1] == 'death':
+if len(args) > 1 and args[1] == 'guard':
+    # His boxing guard (Tools/guard_frames.py).
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import guard_frames
+    _clip = load_clip(guard_frames.CLIP)
+    guard_frames.run(dict(arm=arm, sc=sc, capture=capture, apply_blend=apply_blend, pin_feet=pin_feet, ss=ss, world=world,
+                          render=render, out_dir=out_dir, set_frame=set_frame, idle_first=i0, clip_fps=30.0),
+                     _clip, RANK, test=len(args) > 2 and args[2] == 'test')
+    sys.exit(0)
+
+if len(args) > 1 and args[1] in ('death', 'rise'):
     # GRUNT's KO fall. Filmed facing screen left (as GRUNT), he falls backward toward screen right.
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import death_frames
     g = dict(arm=arm, sc=sc, cam=cam, capture=capture, apply_blend=apply_blend, pin_feet=pin_feet, ss=ss,
              out_dir=out_dir, HOME=HOME, ACT={"stance": IDLE}, set_frame=lambda act, f: set_frame(f, act))
-    death_frames.run(g, test=len(args) > 2 and args[2] == 'test', **death_frames.ZOMBIE_DEATH, back=1.0)
+    quick = len(args) > 2 and args[2] == 'test'
+    if args[1] == 'rise':                       # getting back up for another round
+        death_frames.run_rise(g, test=quick, **death_frames.STAND_UP, back=1.0, fall=death_frames.ZOMBIE_DEATH)
+    else:
+        death_frames.run(g, test=quick, **death_frames.ZOMBIE_DEATH, back=1.0)
     sys.exit(0)
 
 def travel_speed(action):
@@ -804,7 +831,7 @@ if len(args) > 1 and args[1] == 'portrait':
     render("Portrait")
     sys.exit(0)
 
-if only_attacks:
+if only_attacks or WIDE:
     attack_frames()
     sys.exit(0)
 
