@@ -60,9 +60,14 @@ HURRICANE = None            # GRUNT's spin is his alone
 # driven forward at chest height, down on his back and a kip-up). It lands when both feet are furthest in front of
 # him while up high; the run-up's path goes to attacks.json like a slam's leap (the game carries him over it).
 # Trimmed at 70, crouched after the kip-up (the clip walks on from there); "ease_out": a longer rise to his guard.
+# CAPTAIN's Drop Kick: a run-up, a jump and one foot driven out at head height, then down and up again. "hit": the clip
+# frame it lands (his leading foot furthest out, frame 34; the other foot is already dropping, so the both-feet rule
+# misses it), measured at that foot. "hold_forward": his path keeps its furthest point (he falls back as far as he
+# jumped, so the clip's path ends where it began and the game could not aim it at the player).
 SPECIALS = {"CORPORAL": {"kind": "projectile", "speed": 1.2, "clip": (1, 40), "gun": True},
             "SERGEANT": {"kind": "slam", "speed": 1.3, "clip": (5, 92), "ease_in": 12},   # from 5: arms already up, as his guard
-            "LIEUTENANT": {"kind": "kick", "speed": 1.3, "clip": (1, 70), "ease_out": 14}}
+            "LIEUTENANT": {"kind": "kick", "speed": 1.3, "clip": (1, 70), "ease_out": 14},
+            "CAPTAIN": {"kind": "kick", "speed": 1.3, "clip": (1, 71), "hit": 34, "hold_forward": True}}
 SPECIAL = SPECIALS.get(RANK)
 SPECIAL_CLIP = os.path.join(ROOT, "SourceArt", "Enemies", RANK, f"{RANK.lower()} special.fbx")
 if SPECIAL is not None and not os.path.exists(SPECIAL_CLIP):
@@ -485,7 +490,8 @@ def special_frames(idle_pose, idle_loc):
         feet = [ahead_x(world(t) - HOME) for t in ("LeftToeBase", "RightToeBase")]
         rows.append({"f": f, "hips": world('Hips').z, "hand": max(hands, key=lambda t: t[0]),
                      "front": max([h[0] for h in hands] + feet), "fists": min(h[1].z for h in hands) - FLOOR,
-                     "feet": min(feet), "feetZ": min(world(t).z for t in ("LeftToeBase", "RightToeBase")) - FLOOR})
+                     "feet": min(feet), "feetZ": min(world(t).z for t in ("LeftToeBase", "RightToeBase")) - FLOOR,
+                     "lead": max(zip(feet, (world(t).z - FLOOR for t in ("LeftToeBase", "RightToeBase"))))})
     gun = make_gun(act, a, b, place) if SPECIAL.get("gun") else None
     if SPECIAL["kind"] == "projectile":
         fire = max(rows, key=lambda r: r["hand"][0])
@@ -496,9 +502,13 @@ def special_frames(idle_pose, idle_loc):
         origin = [round(ahead_x(muzzle - HOME), 3), round(muzzle.z - FLOOR, 3)]
     elif SPECIAL["kind"] == "kick":
         # Both feet up high (off the floor, past knee height) and driven furthest forward: the double kick.
-        high = [r for r in rows if r["feetZ"] > 0.6] or rows
-        fire = max(high, key=lambda r: r["feet"])
-        origin = [round(fire["feet"], 3), round(fire["feetZ"], 3)]      # the feet at the hit (reach, height)
+        if "hit" in SPECIAL:                    # a set frame, at the leading foot (CAPTAIN's single-foot drop kick)
+            fire = next(r for r in rows if r["f"] == SPECIAL["hit"])
+            origin = [round(fire["lead"][0], 3), round(fire["lead"][1], 3)]
+        else:
+            high = [r for r in rows if r["feetZ"] > 0.6] or rows
+            fire = max(high, key=lambda r: r["feet"])
+            origin = [round(fire["feet"], 3), round(fire["feetZ"], 3)]  # the feet at the hit (reach, height)
     else:
         # The slam: the first frame after the top of the leap where his fists reach the floor.
         apex = max(rows, key=lambda r: r["hips"])
@@ -533,6 +543,9 @@ def special_frames(idle_pose, idle_loc):
             return ahead_x(world('Hips') - HOME)
         f_start = forward(frames[0])
         path = [0.0] * n + [round(max(0.0, forward(f) - f_start), 4) for f in frames]
+        if SPECIAL.get("hold_forward"):
+            for i in range(1, len(path)):
+                path[i] = max(path[i], path[i - 1])
         path += [path[-1]] * ease_out
         lift = next((i for i, v in enumerate(path) if v > 0.05), n)
         travel = {"travelCurve": path, "travelFrames": [lift, hit], "travel": round(path[-1], 3)}

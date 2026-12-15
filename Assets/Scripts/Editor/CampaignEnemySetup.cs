@@ -67,6 +67,11 @@ namespace RogueProtocol.EditorTools
                 // after it is the time to punish him.
                 ["LIEUTENANT"] = new SpecialTuning { callout = "HANDSPRING KICK!", damage = 18f, range = 3f,
                     useRange = new Vector2(4f, 10f), color = new Color(1f, 0.8f, 0.2f), travelScale = 1f, clearHeight = 2.0f },
+                // DOMINUS: a run-up, a jump and one boot into the player's head, then down on the floor and up again.
+                // A shorter leap than DESTRUDO's (stretched to land him in front of the player), so he uses it closer;
+                // it hits harder. Block it or jump it; punish him while he gets up.
+                ["CAPTAIN"] = new SpecialTuning { callout = "DROP KICK!", damage = 20f, range = 3f,
+                    useRange = new Vector2(3f, 7.5f), color = new Color(1f, 0.35f, 0.25f), travelScale = 1f, clearHeight = 2.0f },
             };
         [System.Serializable] private class Attacks { public AttackInfo Jab, Elbow, Kick, Special; }
         [System.Serializable]
