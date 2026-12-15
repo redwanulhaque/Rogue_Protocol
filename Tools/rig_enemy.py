@@ -36,7 +36,8 @@ RIGS = {
 }
 # Models already rigged by Mixamo (its skeleton is the clips' own): (rigged, untextured file; textured, unrigged file
 # of the same mesh). Their skeleton and weights are kept; only the texture is brought over (see from_mixamo).
-PREMADE = {"LIEUTENANT": ("armoredrobot.fbx", "armoredrobot_textured.fbx")}
+PREMADE = {"LIEUTENANT": ("armoredrobot.fbx", "armoredrobot_textured.fbx"),
+           "CAPTAIN": ("powerarmorsoldier.fbx", "powerarmorsoldier_textured.fbx")}
 FALLBACK_BLEND = 0.05    # metres: nearest-bone skinning shares a vertex between bones this close to a joint
 P = "mixamorig:"
 

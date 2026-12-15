@@ -9,7 +9,7 @@ frames keep theirs. Writes Death_NN.png and Death.json:
 
 Run:  python Tools/make_death_frames.py <raw_dir> <fighter number 1-4>
 A campaign enemy (Tools/grunt_enemy_frames.py, electro_enemy_frames.py or enemy_frames.py ... death):
-      python Tools/make_death_frames.py <raw_dir> grunt | electro | corporal | sergeant | lieutenant
+      python Tools/make_death_frames.py <raw_dir> grunt | electro | corporal | sergeant | lieutenant | captain
 writes Assets/Art/Campaign/Stages/Stage_N_RANK/DeathFrames, facing right like their other frames (GRUNT and the
 enemy_frames.py enemies are filmed facing left and flipped; ELECTRO is filmed facing right).
 """
@@ -31,7 +31,7 @@ FADE = 0.03          # fading out over this many metres (AQUASTAR's hair lies th
 # Campaign enemies: their stage folder and whether their renders face left (and are flipped to face right).
 ENEMIES = {"grunt": ("Stage_1_GRUNT", True), "electro": ("Stage_2_SOLDIER", False),
            "corporal": ("Stage_3_CORPORAL", True), "sergeant": ("Stage_4_SERGEANT", True),
-           "lieutenant": ("Stage_5_LIEUTENANT", True)}
+           "lieutenant": ("Stage_5_LIEUTENANT", True), "captain": ("Stage_6_CAPTAIN", True)}
 
 
 def main(raw_dir, fighter):
